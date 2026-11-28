@@ -1,0 +1,234 @@
+#![expect(clippy::unwrap_used)]
+
+use crate::{Impl, Madara, Params, helpers, home};
+use aidoku::{
+	DeepLinkHandler, DeepLinkResult, FilterValue, HomeComponentValue, Source, alloc, alloc::vec,
+	imports::html::Html,
+};
+use aidoku_test::aidoku_test;
+
+const BASE_URL: &str = "https://example.com";
+
+struct Site;
+
+impl Impl for Site {
+	fn new() -> Self {
+		Self
+	}
+
+	fn params(&self) -> Params {
+		Params {
+			base_url: BASE_URL.into(),
+			..Default::default()
+		}
+	}
+}
+
+const HOME: &str = r#"
+<div class="widget widget-manga-popular-slider">
+	<div class="widget-heading"><h5 class="heading">MOST POPULAR</h5></div>
+	<div class="slider__item">
+		<div class="slider__thumb"><a href="https://example.com/manga/roxana/"><img src="https://example.com/roxana-9x12.webp" srcset="https://example.com/roxana-9x12.webp 9w, https://example.com/roxana-350x476.webp 350w, https://example.com/roxana-110x150.webp 110w"></a></div>
+		<div class="post-title"><h4><a href="https://example.com/manga/roxana/">Roxana</a></h4></div>
+	</div>
+</div>
+<div class="main-col">
+	<div class="c-blog__heading"><h1 class="h4"><i class="ion-star"></i> LATEST UPDATES </h1></div>
+	<div class="page-listing-item">
+		<div class="page-item-detail">
+			<div class="item-thumb"><a href="https://example.com/manga/lady-baby/"><img data-src="https://example.com/lady.webp"><span class="manga-title-badges custom"><span class="text">Novel (Completed)</span></span></a></div>
+			<div class="post-title"><h3><a href="https://example.com/manga/lady-baby/">Lady Baby</a></h3></div>
+			<div class="chapter-item"><span class="chapter"><a href="https://example.com/manga/lady-baby/chapter-48/"> Chapter 48 </a></span><span class="post-on"><a href="https://example.com/manga/lady-baby/chapter-48/" title="1 day ago" class="c-new-tag"></a></span></div>
+		</div>
+	</div>
+	<div class="page-listing-item">
+		<div class="page-item-detail">
+			<div class="item-thumb"><a href="/manga/be-the-sacrifice/"><img src="https://example.com/sacrifice.webp"></a></div>
+			<div class="post-title"><h3><a href="/manga/be-the-sacrifice/">Be the Sacrifice</a></h3></div>
+			<div class="chapter-item"><span class="chapter"><a href="/manga/be-the-sacrifice/ch-3/">Ch. 3 - The Altar</a></span><span class="post-on">November 22, 2026</span></div>
+		</div>
+	</div>
+</div>
+<div class="sidebar-col">
+	<div class="widget widget-manga-recent">
+		<div class="widget-heading"><h5 class="heading">TOP DAILY</h5></div>
+		<div class="popular-item-wrap">
+			<div class="popular-img"><a href="https://example.com/manga/shy/"><img src="https://example.com/shy.webp"></a></div>
+			<h5 class="widget-title"><a href="https://example.com/manga/shy/">Shy</a></h5>
+		</div>
+	</div>
+	<div class="widget widget-manga-recent">
+		<div class="widget-heading"><h5 class="heading">POPULAR MANGA</h5></div>
+		<div class="popular-item-wrap">
+			<div class="popular-img"><a href="https://example.com/manga/oak-tree/"><img src="https://example.com/oak.webp"></a></div>
+			<h5 class="widget-title"><a href="https://example.com/manga/oak-tree/">Under the Oak Tree</a></h5>
+			<div class="list-chapter"><div class="chapter-item"><span class="chapter"><a href="https://example.com/manga/oak-tree/chapter-171/"> Chapter 171 </a></span><span class="post-on"> October 17, 2026 </span></div></div>
+		</div>
+	</div>
+	<div class="widget widget-manga-recent">
+		<div class="widget-heading"><h5 class="heading">EMPTY</h5></div>
+	</div>
+</div>
+"#;
+
+#[aidoku_test]
+fn review_home_follows_the_page() {
+	let params = Site.params();
+	let html = Html::parse_with_url(HOME, BASE_URL).unwrap();
+	let layout = home::parse(&params, &html);
+	let titles: vec::Vec<_> = layout
+		.components
+		.iter()
+		.map(|c| c.title.as_deref().unwrap())
+		.collect();
+	assert_eq!(
+		titles,
+		[
+			"MOST POPULAR",
+			"LATEST UPDATES",
+			"TOP DAILY",
+			"POPULAR MANGA"
+		]
+	);
+
+	let HomeComponentValue::BigScroller { entries, .. } = &layout.components[0].value else {
+		panic!("the slider is a hero carousel");
+	};
+	assert_eq!(entries.len(), 1);
+
+	let HomeComponentValue::MangaChapterList {
+		entries, listing, ..
+	} = &layout.components[1].value
+	else {
+		panic!("the latest column is a chapter list");
+	};
+	assert_eq!(listing.as_ref().unwrap().id, "latest");
+	assert_eq!(entries.len(), 2);
+	assert_eq!(entries[0].manga.key, "/manga/lady-baby/");
+	assert_eq!(entries[0].manga.title, "Lady Baby (Novel)");
+	assert_eq!(entries[0].chapter.key, "/manga/lady-baby/chapter-48/");
+	assert_eq!(entries[0].chapter.chapter_number, Some(48.0));
+	assert!(entries[0].chapter.date_uploaded.is_some());
+	assert_eq!(entries[1].manga.key, "/manga/be-the-sacrifice/");
+	assert_eq!(entries[1].chapter.title.as_deref(), Some("The Altar"));
+	assert!(entries[1].chapter.date_uploaded.is_some());
+
+	assert!(matches!(
+		layout.components[2].value,
+		HomeComponentValue::MangaList { .. }
+	));
+	let HomeComponentValue::MangaChapterList { entries, .. } = &layout.components[3].value else {
+		panic!("a chart with chapter rows is a chapter list");
+	};
+	assert_eq!(entries[0].chapter.key, "/manga/oak-tree/chapter-171/");
+	assert!(entries[0].chapter.date_uploaded.is_some());
+}
+
+#[aidoku_test]
+fn review_srcset_takes_the_widest_image() {
+	let params = Site.params();
+	let html = Html::parse_with_url(HOME, BASE_URL).unwrap();
+	let layout = home::parse(&params, &html);
+	let HomeComponentValue::BigScroller { entries, .. } = &layout.components[0].value else {
+		panic!();
+	};
+	assert_eq!(
+		entries[0].cover.as_deref(),
+		Some("https://example.com/roxana-350x476.webp")
+	);
+}
+
+#[aidoku_test]
+fn review_deep_links_take_any_chapter_slug() {
+	let source = Madara::<Site>::new();
+	assert_eq!(
+		source
+			.handle_deep_link("https://example.com/manga/kekkon/ch-16/?style=list".into())
+			.unwrap(),
+		Some(DeepLinkResult::Chapter {
+			manga_key: "/manga/kekkon/".into(),
+			key: "/manga/kekkon/ch-16/".into(),
+		})
+	);
+	assert_eq!(
+		source
+			.handle_deep_link("https://example.com/manga/kekkon/".into())
+			.unwrap(),
+		Some(DeepLinkResult::Manga {
+			key: "/manga/kekkon/".into()
+		})
+	);
+	assert_eq!(
+		source
+			.handle_deep_link("https://example.com/manga/kekkon/chapter-1".into())
+			.unwrap(),
+		Some(DeepLinkResult::Chapter {
+			manga_key: "/manga/kekkon".into(),
+			key: "/manga/kekkon/chapter-1".into(),
+		})
+	);
+	assert_eq!(
+		source
+			.handle_deep_link("https://example.com/manga-genre/action/".into())
+			.unwrap(),
+		None
+	);
+}
+
+#[aidoku_test]
+fn review_sorts_use_the_site_parameter() {
+	let params = Site.params();
+	let request = helpers::get_search_request(
+		&params,
+		None,
+		1,
+		vec![FilterValue::Sort {
+			id: "m_orderby".into(),
+			index: 1,
+			ascending: false,
+		}],
+	)
+	.unwrap();
+	let url = request.url().unwrap();
+	assert!(url.contains("m_orderby=latest"), "{url}");
+
+	let params = Params {
+		search_page: |page| alloc::format!("?page={page}").into(),
+		..Site.params()
+	};
+	let request = helpers::get_search_request(&params, None, 2, vec![]).unwrap();
+	assert_eq!(
+		request.url().unwrap(),
+		"https://example.com/?page=2&s=&post_type=wp-manga"
+	);
+
+	let params = Params {
+		browse_path: "manga".into(),
+		..params
+	};
+	let browse = helpers::get_search_request(&params, None, 2, vec![]).unwrap();
+	assert_eq!(
+		browse.url().unwrap(),
+		"https://example.com/manga?page=2&s=&post_type=wp-manga"
+	);
+	let search = helpers::get_search_request(&params, Some("solo".into()), 2, vec![]).unwrap();
+	assert_eq!(
+		search.url().unwrap(),
+		"https://example.com/?page=2&s=solo&post_type=wp-manga"
+	);
+}
+
+#[aidoku_test]
+fn review_search_card_without_a_cover_stays() {
+	let params = Site.params();
+	let html = Html::parse_with_url(
+		r#"<div class="row c-tabs-item__content"><div class="tab-thumb"></div>
+		<div class="post-title"><h3><a href="https://example.com/manga/shy/">Shy</a></h3></div></div>"#,
+		BASE_URL,
+	)
+	.unwrap();
+	let card = html.select_first(".c-tabs-item__content").unwrap();
+	let manga = Site.parse_manga_element(&params, card).unwrap();
+	assert_eq!(manga.key, "/manga/shy/");
+	assert_eq!(manga.cover, None);
+}

@@ -30,8 +30,9 @@ def source_for_branch(branch):
 
 def template_for_branch(branch):
     """feat/<name>-template submits a template with the sources that show it working (#824)."""
-    if branch in {"fix-iken", "fix-vine"}:
-        return {"fix-iken": "iken", "fix-vine": "vinetheme"}[branch]
+    named = {"fix-iken": "iken", "fix-vine": "vinetheme", "fix-madara": "madara"}
+    if branch in named:
+        return named[branch]
     match = TEMPLATE_BRANCH.fullmatch(branch)
     return match.group(1) if match else None
 

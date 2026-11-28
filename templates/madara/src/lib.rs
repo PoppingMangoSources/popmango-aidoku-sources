@@ -10,8 +10,13 @@ use aidoku::{
 
 mod crypto;
 pub mod helpers;
+pub mod home;
 mod imp;
+mod markdown;
 mod models;
+pub mod settings;
+#[cfg(test)]
+mod test;
 
 pub use imp::Impl;
 
@@ -45,10 +50,15 @@ pub struct Params {
 	pub genre_endpoint: Cow<'static, str>,
 	// get the path for the search endpoint with a given page number
 	pub search_page: fn(i32) -> Cow<'static, str>,
+	// an archive that pages a query-less browse when the search page does not
+	pub browse_path: Cow<'static, str>,
+	// the search parameter that sorts, the id of the sort filter
+	pub order_parameter: Cow<'static, str>,
 	pub search_manga_selector: Cow<'static, str>,
 	pub search_manga_url_selector: Cow<'static, str>,
 	pub search_manga_title_selector: Cow<'static, str>,
 	pub search_manga_cover_selector: Cow<'static, str>,
+	pub next_page_selector: Cow<'static, str>,
 	pub details_title_selector: Cow<'static, str>,
 	pub details_cover_selector: Cow<'static, str>,
 	pub details_author_selector: Cow<'static, str>,
@@ -62,6 +72,10 @@ pub struct Params {
 	pub chapter_title_selector: Cow<'static, str>,
 	pub chapter_date_selector: Cow<'static, str>,
 	pub chapter_thumbnail_selector: Cow<'static, str>,
+	// matched inside a chapter row; rows with the `premium` class are locked too
+	pub chapter_locked_selector: Cow<'static, str>,
+	// appended to reader urls; `?style=list` shows every page of a paged reader
+	pub chapter_url_suffix: Cow<'static, str>,
 	pub page_list_selector: Cow<'static, str>,
 	pub chapter_protector_selector: Cow<'static, str>,
 	pub chapter_protector_password_prefix: Cow<'static, str>,
@@ -89,10 +103,13 @@ impl Default for Params {
 					format!("page/{page}/").into()
 				}
 			},
+			browse_path: "".into(),
+			order_parameter: "m_orderby".into(),
 			search_manga_selector: "div.c-tabs-item__content , .manga__item".into(),
 			search_manga_url_selector: "div.post-title a".into(),
 			search_manga_title_selector: "div.post-title a".into(),
 			search_manga_cover_selector: "img".into(),
+			next_page_selector: "div.nav-previous, nav.navigation-ajax, a.nextpostslink".into(),
 			details_title_selector: "div.post-title h3, div.post-title h1, #manga-title > h1"
 				.into(),
 			details_cover_selector: "div.summary_image img".into(),
@@ -111,6 +128,8 @@ impl Default for Params {
 			chapter_title_selector: "a".into(),
 			chapter_date_selector: "span.chapter-release-date".into(),
 			chapter_thumbnail_selector: "".into(),
+			chapter_locked_selector: ".required-login, .coin:not(.free)".into(),
+			chapter_url_suffix: "?style=list".into(),
 			page_list_selector: "div.page-break, li.blocks-gallery-item, \
 								 .reading-content .text-left:not(:has(.blocks-gallery-item)) img"
 				.into(),

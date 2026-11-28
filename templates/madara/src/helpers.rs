@@ -60,10 +60,18 @@ impl ElementImageAttr for Element {
 				.or_else(|| {
 					self.attr("srcset").and_then(|srcset| {
 						srcset
-							.split(" ")
-							.filter(|s| s.starts_with("http"))
-							.max() // find longest url (highest quality)
-							.map(|s| s.into())
+							.split(',')
+							.filter_map(|candidate| {
+								let mut parts = candidate.split_whitespace();
+								let url = parts.next()?;
+								let width = parts
+									.next()
+									.and_then(|w| w.strip_suffix('w')?.parse::<u32>().ok())
+									.unwrap_or(0);
+								Some((width, url))
+							})
+							.max_by_key(|(width, _)| *width)
+							.map(|(_, url)| url.into())
 					})
 				})
 				.or_else(|| self.attr("data-cfsrc"))
@@ -115,6 +123,11 @@ pub fn get_search_request(
 	page: i32,
 	filters: Vec<FilterValue>,
 ) -> Result<Request> {
+	let browse = !params.browse_path.is_empty()
+		&& query.as_deref().is_none_or(str::is_empty)
+		&& filters
+			.iter()
+			.all(|filter| matches!(filter, FilterValue::Sort { .. }));
 	let mut qs = QueryParameters::new();
 	qs.push("s", Some(&query.unwrap_or_default()));
 	qs.push("post_type", Some("wp-manga"));
@@ -145,12 +158,15 @@ pub fn get_search_request(
 			_ => {}
 		}
 	}
-	let url = format!(
-		"{}/{}{}{qs}",
-		params.base_url,
-		(params.search_page)(page),
-		if qs.is_empty() { "" } else { "?" }
-	);
+	let page = (params.search_page)(page);
+	// A page given as a query parameter (`?page=2`) carries its own `?`.
+	let separator = match (qs.is_empty(), page.contains('?')) {
+		(true, _) => "",
+		(false, true) => "&",
+		(false, false) => "?",
+	};
+	let path = if browse { &params.browse_path } else { "" };
+	let url = format!("{}/{path}{page}{separator}{qs}", params.base_url);
 	Ok(Request::get(url)?)
 }
 
@@ -303,6 +319,50 @@ pub fn get_search_load_more_request(
 		.body(qs.to_string())
 		.header("X-Requested-With", "XMLHttpRequest")
 		.header("Content-Type", "application/x-www-form-urlencoded"))
+}
+
+// An error page parses as an empty one, so a status other than 2xx is an error.
+pub fn get_html(request: Request) -> Result<Document> {
+	let response = request.send()?;
+	let status = response.status_code();
+	if !(200..300).contains(&status) {
+		bail!("HTTP {status}");
+	}
+	Ok(response.get_html()?)
+}
+
+// A new chapter's date is only the `c-new-tag` title ("1 day ago"); older ones are text.
+pub fn element_date(params: &Params, element: &Element) -> Option<i64> {
+	let date = element
+		.select_first(".c-new-tag")
+		.and_then(|tag| tag.attr("title"))
+		.or_else(|| element.text())
+		.filter(|date| !date.trim().is_empty())?;
+	Some(parse_chapter_date(params, date.trim()))
+}
+
+pub fn chapter_title(text: String) -> Option<String> {
+	match text.split_once('-') {
+		Some((_, title)) => Some(title.trim().into()),
+		None => Some(text),
+	}
+}
+
+// Cards carry no type; custom badges such as "Novel (Completed)" are all that names one.
+pub fn has_novel_badge(card: &Element) -> bool {
+	card.select(".manga-title-badges")
+		.into_iter()
+		.flatten()
+		.filter_map(|badge| badge.text())
+		.any(|badge| badge.to_ascii_lowercase().starts_with("novel"))
+}
+
+pub fn novel_label(title: String, is_novel: bool) -> String {
+	if is_novel && crate::settings::label_novels() {
+		format!("{title} (Novel)")
+	} else {
+		title
+	}
 }
 
 // parses chapter date string (either relative or with the configured format)

@@ -63,6 +63,10 @@ Running them:
   selector list containing one returns nothing there (the mangathemesia template's status, type,
   author and genre selectors; verified on `en.kingofshojo`). The app's SwiftSoup supports it, so
   check those fields in the app and test such filters by how they change the results.
+- `ElementHelpers::text_with_newlines()` re-parses the element as a fragment and reads its
+  `body`, which the runner's fragment lacks, so it returns `None` there for every input (verified
+  on the madara template, whose descriptions use it). The app's fragment has a `body`, so check
+  those descriptions in the app rather than asserting them.
 - Sites behind Cloudflare can refuse the sandbox outright (403 "Attention Required" for curl
   and headless Chromium alike, `en.novelarchive`). Their live tests then fail on the network, not
   the code; read the site through Firecrawl and say the live suite could not run. Firecrawl strips

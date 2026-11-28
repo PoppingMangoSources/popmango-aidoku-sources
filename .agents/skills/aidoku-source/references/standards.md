@@ -567,6 +567,18 @@ call: change it or say why not); **—** needs the site or the app, so it is rea
 | `kagane.org` answered API/manifest calls (`1 of 15`) while every reader page spun without loading (`multi.kagane`, owner's screenshot) | A mirror answering JSON and page-manifest endpoints does not prove its image CDN accepts that mirror's `Origin`. Verify actual chapter image loading in-app on the default mirror (`kagane.moe` ahead of `kagane.org`), and include the CDN's `/api/v2/books/page/original/` quality segment. | — |
 | Stripping comments and refactoring untouched lines in `multi.kagane` on a mirror-update branch ("u shouldnt have dleeted comments / code from kagane source that are already upstream unless its dead code or not working anymore that we’re fixing because that was approved and merged") | On an update or fix PR to an already-merged upstream source, preserve existing upstream comments and working code; change only what is broken, dead, or part of the fix. | — |
 
+### From the Madara template rework (owner's screenshots and live checks)
+
+| What was flagged | The rule | |
+|---|---|---|
+| Listings and home rows sorted with `id: "order"` while every Madara site reads `m_orderby`, so Top Rated and Trending came back in relevance order | A sort a listing or row sends uses the same id as the filter in `filters.json`; test the URL it builds (`review_sorts_use_the_site_parameter`). | R |
+| S2read's home shows "Scan by S2read" and "HOT NEW MANGA" one series at a time, and "POPULAR MANGA" with each series' newest chapters and dates (owner's screenshots), while the template drew card rows, a plain list and three search rows the site never shows | Build the home from the page in its own order and headings. A slider the site shows one series at a time is a hero `BigScroller`; a chart whose rows name chapters with dates is a `MangaChapterList`; add no row the site lacks. | R |
+| `srcset` picked by string comparison chose Gourmet's 9×12 thumbnail | Choose a `srcset` candidate by its width descriptor. | R |
+| `select_first(cover)?` dropped every MangaOwl card without a thumbnail, emptying its rating sort | A card's cover is optional; only key and title are required. | R |
+| A 429 page parsed as empty and reported "no sections" | Check the status of every fetch; an error page is not an empty catalogue. | R |
+| `madara_load_more` with fixed meta keys returned nothing for S2read's trending | Page with the site's own GET search form unless its load-more endpoint is verified for every sort. | R |
+| A per-site template need (ZazaManga's query-less paging, its `ul.pagination`) | Add a `Params` field with a default that leaves other consumers unchanged (`browse_path`, `next_page_selector`), and test it in the template. | R |
+
 ## Product rules
 
 Commercial price, sale, discount and purchasing controls are omitted from source forms,

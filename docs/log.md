@@ -299,3 +299,7 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 - 2026-11-27: Removed dead novel-checking fields (`medium`, `content_kind`, `kind`, `is_comic`) from
   `multi.onisaga` (`7169615`, v8) after live-site verification confirmed OniSaga serves only comics;
   synced [[onisaga]].
+
+- 2026-11-28: Reworked the madara template (home rows in page order, `m_orderby` listings, status
+  checks, list readers, locked and text chapters) and added eleven consumers plus `en.kenscans` on
+  iken; added [[madara-template]].
