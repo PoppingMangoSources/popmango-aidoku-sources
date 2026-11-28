@@ -674,6 +674,9 @@ fn review_chapter_labels_and_slugs() {
 	);
 	assert_eq!(slugify("LGBTQ+ Themes"), "lgbtq-themes");
 	assert_eq!(slugify("Girls' Love"), "girls-love");
+	// The site's own slugs for these taxonomy terms.
+	assert_eq!(slugify("Valentine's Day"), "valentine-s-day");
+	assert_eq!(slugify("Giving Up One’s Dream"), "giving-up-one-s-dream");
 	assert_eq!(slugify("Shōnen"), "shonen");
 	assert_eq!(
 		plain_synopsis("*Note:* [Official](https://x.test) line.\n(Source: Webtoons)"),

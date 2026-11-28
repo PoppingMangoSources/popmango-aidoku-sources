@@ -21,8 +21,11 @@ sandbox can reach, so the live tests in `src/test.rs` run here.
 
 > ⚠️ Paid chapter and episode rows link to `#` and carry `data-reason="login_required"`; their
 > real address is in `data-permalink`, which is what the chapter key comes from
-> (`sources/en.rinkocomics/src/helpers.rs:146`). Paid rows on the home page have no permalink at
-> all, so the home list shows each title's newest free chapter.
+> (`sources/en.rinkocomics/src/helpers.rs:146`). Paid rows on the home page have no permalink, only
+> `data-post-id` and `data-title`. With Show Locked Chapters on, the key is the title's WordPress
+> slug with apostrophes dropped (`It’s Just Business Chapter 148` →
+> `chapter/its-just-business-chapter-148`, `novel_chapter/` under a novel), which matched all 41
+> paid home rows checked on 2026-11-28; otherwise the row shows the newest free chapter.
 
 > ⚠️ A long comic lists 20 chapters and loads the rest from `wp-admin/admin-ajax.php` with
 > `action=load_more_chapters`, the nonce from `script#comicworld-loadmore-js-extra` (the page holds

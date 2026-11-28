@@ -109,6 +109,8 @@ fn review_home_layout_flight_refs_and_show_locked() {
 		&layout_with_locked.components[2].value
 	{
 		assert_eq!(entries.len(), 2);
+		assert_eq!(entries[0].chapter.chapter_number, Some(42.0));
+		assert!(entries[0].chapter.locked);
 		assert!(entries[1].chapter.locked);
 	} else {
 		panic!("Latest Updates must be MangaChapterList");

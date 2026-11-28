@@ -2,7 +2,7 @@
 	"info": {
 		"id": "en.templescan",
 		"name": "Temple Scan",
-		"version": 19,
+		"version": 20,
 		"url": "https://templetoons.com",
 		"contentRating": 2,
 		"languages": ["en"],

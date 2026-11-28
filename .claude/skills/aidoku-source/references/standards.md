@@ -579,6 +579,18 @@ call: change it or say why not); **—** needs the site or the app, so it is rea
 | `madara_load_more` with fixed meta keys returned nothing for S2read's trending | Page with the site's own GET search form unless its load-more endpoint is verified for every sort. | R |
 | A per-site template need (ZazaManga's query-less paging, its `ul.pagination`) | Add a `Params` field with a default that leaves other consumers unchanged (`browse_path`, `next_page_selector`), and test it in the template. | R |
 
+### From #934, #935 and #936 (`multi.onisaga`, `en.rinkocomics`, `en.templescan`)
+
+| What was flagged | The rule | |
+|---|---|---|
+| `manga.key = detail.slug` in an update that skipped details: "is the manga key subject to changes here? ... I don't think other sources modify the key value" | Keep the key the app passed in `get_manga_update`; `copy_from` with details from that key is the merged pattern. `check-sources.py` notes a reassignment. | I |
+| `'\''` matched after `_ if ch.is_ascii()`: "apostrophes are ascii, so I would expect this to be caught by the previous arm" | A match arm after a guard that already covers its pattern is dead; order arms so each can match, or drop it. OniSaga's taxonomy turns apostrophes into hyphens (`Valentine's Day` → `valentine-s-day`), so the arm went and `’` splits like `'`. | R |
+| `.then(\|\| label.clone())` while `label` was still borrowed by the chapter number | Compute the values that borrow first, then move the owned value with `then_some`. | R |
+| `if chapter.locked { bail!(..) }` at the top of `get_page_list`: "I think this check is unnecessary" (both PRs) | The reader requests the chapter and lets the site's page decide; report a lock only from what the page shows. `check-sources.py` fails the early bail. | R |
+| The home row skipped locked chapters even with Show Locked Chapters on: "it would be fine to select locked chapters here" | With `showLocked` on, home rows take each series' newest chapter, locked or not. Rinko's paid home rows link to `#`, but their `data-title` gives the WordPress slug (41 of 41 live rows matched the series page's permalink once apostrophes were dropped), so the key comes from it without a request. | I |
+| `labels.first().cloned().unwrap_or_else(\|\| slug.clone())`: "you should be able to borrow this as a `&str`" | Borrow a value that is only read (`map_or(slug.as_str(), String::as_str)`). | R |
+| `language` on a home row's chapter: "I don't think the app uses this field, so setting it isn't necessary" | Leave `language` off `MangaWithChapter` chapters; chapter lists of a multi-language source keep it. | I |
+
 ## Product rules
 
 Commercial price, sale, discount and purchasing controls are omitted from source forms,

@@ -108,6 +108,40 @@ class CardRuleTests(unittest.TestCase):
         )
         self.assertTrue(any('full details' in failure for failure in self.cards(text)))
 
+    def multi_language(self, base_json):
+        path = self.source / 'res/source.json'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('{\n\t"info": {"id": "en.example", "languages": ["multi"], "minAppVersion": "0.7.1"}\n}\n')
+        with patch.object(checks, 'git', return_value=base_json):
+            checks.check_source_json(path, 'en.example', 'upstream/main')
+        return [f for f in checks.failures if 'multi' in f], [n for n in checks.notes if 'multi' in n]
+
+    def test_new_multi_language_fails(self):
+        failures, _ = self.multi_language('{"info": {"languages": ["en"]}}')
+        self.assertTrue(failures)
+
+    def test_inherited_multi_language_is_a_note(self):
+        failures, notes = self.multi_language('{"info": {"languages": ["multi"]}}')
+        self.assertEqual(failures, [])
+        self.assertTrue(notes)
+
+    def test_locked_bail_in_reader_fails(self):
+        text = '\tfn get_page_list(&self, chapter: Chapter) -> Result<Vec<Page>> {\n\t\tif chapter.locked {\n\t\t\tbail!("locked");\n\t\t}\n\t}\n}\n'
+        self.assertTrue(any('locked chapter' in failure for failure in self.cards(text)))
+
+    def test_locked_page_notice_in_reader_passes(self):
+        text = '\tfn get_page_list(&self, chapter: Chapter) -> Result<Vec<Page>> {\n\t\tif doc.select_first(".locked").is_some() {\n\t\t\tbail!("locked");\n\t\t}\n\t}\n}\n'
+        self.assertEqual(self.cards(text), [])
+
+    def test_key_reassigned_in_update_fails(self):
+        text = '\tfn get_manga_update(&self, mut manga: Manga) -> Result<Manga> {\n\t\tmanga.key = detail.slug;\n\t}\n}\n'
+        self.assertEqual(self.cards(text), [])
+        self.assertTrue(any('reassigns the manga key' in n for n in checks.notes))
+
+    def test_key_compared_in_update_passes(self):
+        text = '\tfn get_manga_update(&self, mut manga: Manga) -> Result<Manga> {\n\t\tif manga.key == slug {}\n\t\tmanga.copy_from(other);\n\t}\n}\n'
+        self.assertEqual(self.cards(text), [])
+
     def test_justified_silence_passes(self):
         (self.source / 'src').mkdir()
         (self.source / 'src/lib.rs').write_text('// Tells the untagged variants apart.\n#[allow(dead_code)]\nheader: String,\n')

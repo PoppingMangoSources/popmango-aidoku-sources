@@ -20,7 +20,7 @@ use base64::prelude::*;
 
 fn row(html: &str) -> Option<aidoku::Chapter> {
 	let doc = Html::parse_fragment_with_url(html, BASE_URL).unwrap();
-	chapter(&doc.select_first("a").unwrap())
+	chapter(&doc.select_first("a").unwrap(), None)
 }
 
 #[aidoku_test]
@@ -53,16 +53,22 @@ fn review_chapter_rows() {
 	assert_eq!(episode.chapter_number, Some(50.0));
 	assert_eq!(episode.title.as_deref(), Some("Crown Prince Iovet (2)"));
 
-	// Home rows give an age; paid ones there have no address at all.
+	// Home rows give an age; paid ones there have only a title, which named every live slug.
 	let home = row(r#"<a class="chapter-item" href="https://rinkocomics.com/chapter/x-chapter-20/"><span>Ch. 20</span><span>7h</span></a>"#)
 		.unwrap();
 	assert_eq!(home.chapter_number, Some(20.0));
 	let age = current_date() - home.date_uploaded.unwrap();
 	assert!((7 * 3600..7 * 3600 + 60).contains(&age));
-	assert!(
-		row(r##"<a class="chapter-item" data-reason="login_required" href="#"><span>Ch. 22<span></span></span><span>7h</span></a>"##)
-			.is_none()
-	);
+	let paid_home = r##"<a class="chapter-item is-locked" data-post-id="1" data-title="It&#8217;s Just Business Chapter 148" data-reason="login_required" href="#"><span>Ch. 148<span></span></span><span>7h</span></a>"##;
+	assert!(row(paid_home).is_none());
+	let doc = Html::parse_fragment_with_url(paid_home, BASE_URL).unwrap();
+	let row = doc.select_first("a").unwrap();
+	let paid = chapter(&row, Some("comic/its-just-business")).unwrap();
+	assert_eq!(paid.key, "chapter/its-just-business-chapter-148");
+	assert_eq!(paid.chapter_number, Some(148.0));
+	assert!(paid.locked);
+	let episode = chapter(&row, Some("novel/its-just-business")).unwrap();
+	assert_eq!(episode.key, "novel_chapter/its-just-business-chapter-148");
 }
 
 #[aidoku_test]
@@ -117,7 +123,7 @@ fn review_home_order_and_shapes() {
 		<section aria-labelledby="cw-week-m"><a href="https://rinkocomics.com/comic/week-a/"><img src="https://rinkocomics.com/w.webp"><span class="line-clamp-2">Week A</span></a></section>
 		<section id="cw-latest"><article>
 			<a class="line-clamp-2" href="https://rinkocomics.com/comic/lat-c/">Latest Comic</a><img src="https://rinkocomics.com/lc.webp">
-			<a class="chapter-item" data-reason="login_required" href="#"><span>Ch. 6</span><span>1h</span></a>
+			<a class="chapter-item" data-reason="login_required" data-title="Latest Comic Chapter 6" href="#"><span>Ch. 6</span><span>1h</span></a>
 			<a class="chapter-item" href="https://rinkocomics.com/chapter/lat-c-chapter-5/"><span>Ch. 5</span><span>7h</span></a>
 		</article></section>
 		<section aria-labelledby="cw-novels">
@@ -140,7 +146,7 @@ fn review_home_order_and_shapes() {
 		BASE_URL,
 	)
 	.unwrap();
-	let built = layout(Some(&home), Some(&new), Some(&novels));
+	let built = layout(Some(&home), Some(&new), Some(&novels), false);
 	let titles: Vec<_> = built
 		.components
 		.iter()
@@ -178,8 +184,16 @@ fn review_home_order_and_shapes() {
 	};
 	assert_eq!(entries.len(), 1);
 
+	// Show Locked Chapters takes the newest chapter, paid or not.
+	let shown = layout(Some(&home), None, None, true);
+	let HomeComponentValue::MangaChapterList { entries, .. } = &shown.components[2].value else {
+		panic!("Latest Releases (Comics) must be a chapter list");
+	};
+	assert_eq!(entries[0].chapter.key, "chapter/latest-comic-chapter-6");
+	assert!(entries[0].chapter.locked);
+
 	// A failed page leaves its sections out.
-	let partial = layout(None, Some(&new), None);
+	let partial = layout(None, Some(&new), None, false);
 	assert_eq!(partial.components.len(), 1);
 }
 

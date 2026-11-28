@@ -78,7 +78,17 @@ def check_json(path: Path) -> object:
     return value
 
 
-def check_source_json(path: Path, source_id: str) -> dict:
+def base_languages(path: Path, base: str | None) -> list:
+    """The languages a base revision already listed, so inherited metadata is a note."""
+    if not base:
+        return []
+    try:
+        return json.loads(git("show", f"{base}:{path.relative_to(ROOT)}")).get("info", {}).get("languages", [])
+    except (subprocess.CalledProcessError, ValueError, AttributeError):
+        return []
+
+
+def check_source_json(path: Path, source_id: str, base: str | None = None) -> dict:
     info = check_json(path)
     if not isinstance(info, dict):
         return {}
@@ -90,7 +100,7 @@ def check_source_json(path: Path, source_id: str) -> dict:
     if meta.get("id") != source_id:
         fail(path, f"info.id is {meta.get('id')!r}, the folder is {source_id!r}")
     if "multi" in meta.get("languages", []):
-        fail(path, 'languages lists "multi"; list each language instead')
+        (note if "multi" in base_languages(path, base) else fail)(path, 'languages lists "multi"; list each language instead')
     if "url" in meta and meta.get("urls") in ([], [meta["url"]]):
         fail(path, 'urls only repeats url; leave it out unless the site has mirrors (kkantan: "this is not necessary when `url` is provided")')
     if info.get("config", {}).get("languageSelectType") == "multi":
@@ -241,6 +251,9 @@ LINE_RULES = [
 LINK_BLOCK = re.compile(r"\bLink\s*\{((?:[^{}]|\{[^{}]*\})*)\}")
 LINK_SUBTITLE = re.compile(r"\bsubtitle\b(?!:\s*None)")
 SEARCH_BODY = re.compile(r"fn get_search_manga_list\b(.*?)(?=\n\tfn |\n\}\n)", re.S)
+PAGE_LIST_BODY = re.compile(r"fn get_page_list\b(.*?)(?=\n\tfn |\n\}\n)", re.S)
+UPDATE_BODY = re.compile(r"fn get_manga_update\b(.*?)(?=\n\tfn |\n\}\n)", re.S)
+LOCKED_BAIL = re.compile(r"if\s+chapter\.locked\s*\{\s*bail!")
 IMAGE_SCROLLER = re.compile(r"ImageScroller\s*\{[^}]*\bwidth:\s*None")
 
 
@@ -253,6 +266,12 @@ def check_cards(path: Path, text: str) -> None:
     body = SEARCH_BODY.search(text)
     if body and "get_manga_update(" in body.group(1):
         fail(path, "search returns a series' full details as a card; look it up compactly instead")
+    body = PAGE_LIST_BODY.search(text)
+    if body and LOCKED_BAIL.search(body.group(1)):
+        fail(path, "the reader rejects a locked chapter before requesting it; let the site's page decide (kkantan)")
+    body = UPDATE_BODY.search(text)
+    if body and re.search(r"\bmanga\.key\s*=[^=]", body.group(1)):
+        note(path, "get_manga_update reassigns the manga key; keep the key the app passed unless the site renames series (kkantan asked)")
     for scroller in IMAGE_SCROLLER.finditer(text):
         line = text.count("\n", 0, scroller.start()) + 1
         note(path, f"line {line} leaves an image scroller unsized; set width and height when the banners have one size")
@@ -765,7 +784,7 @@ def check_source(source_id: str, base: str | None, upstream: bool = False) -> No
     check_template_locks(source)
     check_tests(source)
     check_test_dependencies(source)
-    info = check_source_json(source / "res" / "source.json", source_id)
+    info = check_source_json(source / "res" / "source.json", source_id, base)
     check_reviewed_consumer(source, info)
     check_icon(source / "res" / "icon.png")
     for name in ("filters.json",):
