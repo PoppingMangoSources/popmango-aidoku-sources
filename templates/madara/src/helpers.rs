@@ -190,8 +190,8 @@ pub fn get_search_load_more_request(
 		qs.push("vars[meta_query][0][key]", Some("_wp_manga_chapter_type"));
 		qs.push("vars[meta_query][0][value]", Some("manga"));
 	}
-	if let Some(query) = query {
-		qs.push("vars[s]", Some(&query));
+	if query.is_some() {
+		qs.push("vars[s]", query.as_deref());
 	}
 
 	let mut meta_query_idx = if params.filter_non_manga_items { 1 } else { 0 };
@@ -336,9 +336,10 @@ pub fn element_date(params: &Params, element: &Element) -> Option<i64> {
 	let date = element
 		.select_first(".c-new-tag")
 		.and_then(|tag| tag.attr("title"))
+		.map(|title| title.trim().into())
 		.or_else(|| element.text())
-		.filter(|date| !date.trim().is_empty())?;
-	Some(parse_chapter_date(params, date.trim()))
+		.filter(|date: &String| !date.is_empty())?;
+	Some(parse_chapter_date(params, &date))
 }
 
 pub fn chapter_title(text: String) -> Option<String> {

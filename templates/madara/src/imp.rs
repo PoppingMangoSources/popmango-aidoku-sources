@@ -470,6 +470,7 @@ pub trait Impl {
 				title: Some("Genres".into()),
 				is_genre: true,
 				can_exclude: false,
+				uses_tag_style: true,
 				options,
 				ids: Some(ids),
 				..Default::default()
