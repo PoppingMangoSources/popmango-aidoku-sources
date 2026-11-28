@@ -1,0 +1,13 @@
+{
+	"info": {
+		"id": "en.s2manga",
+		"name": "S2Manga",
+		"version": 1,
+		"url": "https://s2read.com",
+		"contentRating": 1,
+		"languages": [
+			"en"
+		],
+		"minAppVersion": "0.8.3"
+	}
+}

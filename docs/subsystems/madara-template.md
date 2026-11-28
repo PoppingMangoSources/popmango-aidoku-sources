@@ -13,7 +13,10 @@ sources:
   - code: templates/madara/src/test.rs
   - code: sources/en.zinmanga/src/lib.rs
   - code: sources/en.zazamanga/src/lib.rs
+  - code: sources/en.bunmanga/src/lib.rs
+  - code: sources/en.cocomic/src/lib.rs
   - ext: https://github.com/keiyoushi/extensions-source/tree/main/lib-multisrc/madara
+verified_at: 54b2083
 ---
 
 The Madara template covers WordPress sites on the Madara theme. Consumers on main: Bun Manga,
