@@ -7,9 +7,9 @@ mod test;
 
 const BASE_URL: &str = "https://s2read.com";
 
-struct S2Manga;
+struct S2Read;
 
-impl Impl for S2Manga {
+impl Impl for S2Read {
 	fn new() -> Self {
 		Self
 	}
@@ -24,7 +24,7 @@ impl Impl for S2Manga {
 }
 
 register_source!(
-	Madara<S2Manga>,
+	Madara<S2Read>,
 	ListingProvider,
 	Home,
 	DynamicFilters,

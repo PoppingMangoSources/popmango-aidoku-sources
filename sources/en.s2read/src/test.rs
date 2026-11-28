@@ -1,6 +1,6 @@
 #![expect(clippy::unwrap_used)]
 
-use super::{BASE_URL, S2Manga};
+use super::{BASE_URL, S2Read};
 use aidoku::{
 	DeepLinkHandler, DeepLinkResult, DynamicFilters, FilterValue, Home, HomeComponentValue, Source,
 	alloc::{String, format, vec},
@@ -10,7 +10,7 @@ use madara::Madara;
 
 #[aidoku_test]
 fn live_site_round_trip() {
-	let source = Madara::<S2Manga>::new();
+	let source = Madara::<S2Read>::new();
 
 	let home = source.get_home().unwrap();
 	assert!(

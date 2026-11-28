@@ -21,7 +21,7 @@ verified_at: 54b2083
 
 The Madara template covers WordPress sites on the Madara theme. Consumers on main: Bun Manga,
 Cocomic (its own redesigned home and reader), Gourmet Scans, KS Group Scans, MangaFree,
-MangaManiacs, MangaOwl.io, Manhua Next, Mangasushi, S2Manga, Tritinia Scans, and Zin Manga and
+MangaManiacs, MangaOwl.io, Manhua Next, Mangasushi, S2Read, Tritinia Scans, and Zin Manga and
 ZazaManga (a non-WordPress clone of the theme). Each consumer's `src/test.rs` runs one live round
 trip: home, two browse pages, every sort, title search, genres, details, chapters, pages and
 deep links.
