@@ -17,6 +17,7 @@ SOURCE_BRANCHES = {
     "feat/xcomic-update-mirrors": "multi.xcomic",
     "feat/aquamanga-update-domain": "en.aquamanga",
     "fix-flame-titles": "en.flamecomics",
+    "fix-siren-domain": "en.sirenscans",
 }
 TEMPLATE_BRANCH = re.compile(r"feat/([a-z0-9_]+)-template\Z")
 
