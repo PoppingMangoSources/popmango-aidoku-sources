@@ -19,8 +19,8 @@ impl Impl for MangaFree {
 			base_url: BASE_URL.into(),
 			use_new_chapter_endpoint: true,
 			use_load_more_request: LoadMoreStrategy::Never,
-			// No series carries a type, and nearly all are webtoons.
-			default_viewer: Viewer::Webtoon,
+			// Nearly every series is a webtoon, and none carries a type.
+			viewer_override: Some(Viewer::Webtoon),
 			..Default::default()
 		}
 	}
