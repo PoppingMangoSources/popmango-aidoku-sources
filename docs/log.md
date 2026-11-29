@@ -303,3 +303,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 - 2026-11-28: Reworked the madara template (home rows in page order, `m_orderby` listings, status
   checks, list readers, locked and text chapters) and added eleven consumers plus `en.kenscans` on
   iken; added [[madara-template]].
+
+- 2026-11-29: Audited the Madara template and thirteen new consumers against merged template
+  patterns; shared detail/tag parsing, kept complete reader pages and stable chapter keys, and
+  added portable regressions. Synced [[madara-template]] and [[source-checks]] with build, live
+  and device evidence boundaries.

@@ -2,13 +2,14 @@
 title: Source checks (check-sources.py)
 type: operation
 created: 2026-10-31
-updated: 2026-11-27
+updated: 2026-11-29
 sources:
   - code: scripts/check-sources.py
   - code: scripts/check-rule-tests.py
   - code: scripts/tests/test_check_rule_tests.py
   - code: scripts/test-http.py
   - code: scripts/review-contracts.py
+  - code: scripts/review-contracts/madara.rs
   - code: scripts/review-contracts/vinetheme.rs
   - code: scripts/review-contracts/keyoapp.rs
   - code: scripts/review-contracts/mangathemesia.rs
@@ -42,7 +43,7 @@ sources:
   - code: scripts/tests/test_archives.py
   - code: scripts/tests/test_live_test_report.py
   - code: scripts/tests/test_archive_gates.py
-verified_at: c071d71
+verified_at: e2cadc50152b00165ff7330f2577c49a3037fa1b
 ---
 
 `scripts/check-sources.py` checks the source rules from the root `CLAUDE.md` / `AGENTS.md`
@@ -390,3 +391,12 @@ The Iken review protections remain in place, including standard test scaffolds a
 The empty-string allocation note (`scripts/check-sources.py:482`) checks comment-stripped source
 bodies across line breaks so both `Some(x.into()).filter(...)` and `.map(|x| x.into()).filter(...)`
 are reported before `is_empty()`.
+
+
+Madara now uses the same portable contract runner for clean submissions and fork consumers.
+Its four contracts cover dynamic genre IDs with page 2, complete image and novel readers from
+keys, malformed pages and HTTP status errors, and details-only/chapter-only/combined updates.
+The fork template also covers lock visibility, relative/blank lazy attributes, chapter names,
+invalid identity, synopsis emphasis and safe encrypted-data parsing. Existing merged Madara
+is a known failing baseline for these fixes; candidate contracts must pass. Upstream advisory
+notes are not automatically failures or a reason to rewrite unrelated consumers.

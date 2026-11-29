@@ -2,7 +2,7 @@
 title: Madara template
 type: subsystem
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 sources:
   - code: templates/madara/src/lib.rs
   - code: templates/madara/src/imp.rs
@@ -16,7 +16,7 @@ sources:
   - code: sources/en.bunmanga/src/lib.rs
   - code: sources/en.cocomic/src/lib.rs
   - ext: https://github.com/keiyoushi/extensions-source/tree/main/lib-multisrc/madara
-verified_at: 54b2083
+verified_at: e2cadc50152b00165ff7330f2577c49a3037fa1b
 ---
 
 The Madara template covers WordPress sites on the Madara theme. Consumers on main: Bun Manga,
@@ -63,12 +63,11 @@ deep links.
 > with MangaThemesia, which needs app 0.8.3 for every consumer.
 
 > ⚠️ `srcset` is chosen by its width descriptor; the old string comparison picked Gourmet's
-> 9×12 thumbnail. A search card without a cover is kept (MangaOwl's rating sort). A relative
-> `data-src` (Zin Manga's `thumb/x.webp`, served from its CDN) is skipped for `data-backup` or
-> `src`, and `data-backup` wins over `src` because ZazaManga repeats `src` with a lazy placeholder
-> that a parser may keep (`helpers.rs`, `img_attr`). Reader pages pad `data-src` with tabs and
-> newlines before the URL, so the absolute-URL check trims first; without it every page of
-> Mangasushi and KSGroupScans read "No pages found".
+> 9×12 thumbnail. A search card without a cover is kept (MangaOwl's rating sort). A CDN
+> `data-backup` wins over lazy attributes when present; otherwise relative lazy paths resolve
+> against the page. Check raw attributes before `abs:` resolution, since an empty one can resolve
+> to the document URL. ZazaManga repeats `src` with a placeholder; reader lazy URLs can also be
+> padded with tabs and newlines (`helpers.rs`, `img_attr`).
 
 > ⚠️ Descriptions keep only the synopsis `<p>`s when there are any, converted to Markdown with
 > their italics and bold (`helpers::description`, `markdown::text`): Gourmet puts "Synopsis" and
@@ -89,10 +88,32 @@ deep links.
 > ⚠️ Zin Manga and ZazaManga: a query-less search pages badly (ZazaManga repeats page 1, Zin
 > overlaps it), so browsing uses their `/manga` archive (`browse_path`, `?page=N`). ZazaManga's
 > home is restyled and built in the source. Zin Manga loads chapters from
-> `/api/comics/<slug>/chapters`. Keys on both have no trailing slash, and deep links keep the
-> slash form of the link they get.
+> `/api/comics/<slug>/chapters`. Keys on both ordinarily have no trailing slash. Zin accepts a
+> trailing slash from a deep link for its API slug and chapter joins without changing the incoming
+> manga key. The chapter API was captured on 2026-11-29 with `chapter_num`, `chapter_name`,
+> `chapter_slug` and UTC `updated_at` values such as `2026-11-29T01:45:54.000000Z`.
 
 Not built: LinkManga (its WordPress answers "Error establishing a database connection"),
 MangaGG (Cloudflare refuses this sandbox), MadaraDex (a custom theme whose image CDN needs
 cookies from a web view), Sleepy Translations (left out by the owner). KenScans runs on the Iken
 template, not Madara.
+
+> ⚠️ Home and full chapter lists share lock detection; home selects the newest real permitted
+> chapter. COCOMIC keeps plain chapter keys when access changes, and the reader still accepts
+> stored `#lock` fragments. Access errors come from the fetched page, not a stored lock flag.
+
+> ⚠️ A selected image with no URL fails the whole reader instead of disappearing. Both image
+> elements and enclosing page containers are supported. Reader suffixes join existing queries
+> with `&` and remove fragments. Hex decoding and encrypted payload slices are checked; the
+> unused optional-IV and repeated-hash branches were removed.
+
+Dynamic genre tags resolve through the current filter options once per tapped search. Ordinary
+searches need no extra request. COCOMIC overrides genre cleanup rather than copying the shared
+details parser, while its redesigned home and reader remain local.
+
+Audit evidence (2026-11-29): all 24 submission consumers passed formatting, warning-failing
+Clippy, package and SDK verification. The 13 template tests and four portable public-API
+contracts passed, as did the COCOMIC and Zin regressions. Twelve new-source live round trips
+passed; MangaManiacs failed with HTTP 403. The nine advisory source-check notes in existing
+upstream consumers (eight sort positions and GrabberZone's language metadata) were retained.
+These checks do not establish device image loading, cookie behavior or rendered novel layout.
