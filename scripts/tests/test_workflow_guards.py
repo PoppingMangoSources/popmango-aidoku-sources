@@ -267,6 +267,12 @@ class ScopeTests(unittest.TestCase):
         self.assertIn('--upstream --base refs/remotes/upstream/main', branch)
         self.assertNotIn('--upstream "$source"', branch)
 
+    def test_push_refuses_an_uncommitted_readme(self):
+        hook = (SCRIPTS.parent / '.githooks/pre-push').read_text()
+        guard = next(line for line in hook.splitlines() if 'git status --porcelain' in line)
+        self.assertIn('README.md', guard)
+        self.assertIn('sources templates', guard)
+
     def test_independent_former_consumer_needs_a_separate_submission(self):
         self.template_consumer(3)
         (self.repo / 'sources/en.other/Cargo.toml').write_text('independent parser\n')

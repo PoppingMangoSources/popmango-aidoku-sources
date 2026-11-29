@@ -25,8 +25,9 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     fi
     # Validate the exact checkout that is being pushed, not an unrelated HEAD.
     [ "$local_sha" = "$(git rev-parse HEAD)" ] || { echo "Check out $local_ref before pushing so its source gates can run." >&2; exit 1; }
-    if [ -n "$(git status --porcelain -- sources templates)" ]; then
-        echo "Commit source/template changes before validating a push." >&2; exit 1
+    # The gates read the working tree; an uncommitted README fix would hide stale pushed links.
+    if [ -n "$(git status --porcelain -- sources templates README.md)" ]; then
+        echo "Commit source, template and README changes before validating a push." >&2; exit 1
     fi
     if [ -n "$source" ]; then
         python3 "$tooling/scripts/check-sources.py" --repo "$root" --upstream --base refs/remotes/upstream/main
