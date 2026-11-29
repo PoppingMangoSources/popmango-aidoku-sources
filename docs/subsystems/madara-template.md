@@ -66,7 +66,9 @@ deep links.
 > 9×12 thumbnail. A search card without a cover is kept (MangaOwl's rating sort). A relative
 > `data-src` (Zin Manga's `thumb/x.webp`, served from its CDN) is skipped for `data-backup` or
 > `src`, and `data-backup` wins over `src` because ZazaManga repeats `src` with a lazy placeholder
-> that a parser may keep (`helpers.rs`, `img_attr`).
+> that a parser may keep (`helpers.rs`, `img_attr`). Reader pages pad `data-src` with tabs and
+> newlines before the URL, so the absolute-URL check trims first; without it every page of
+> Mangasushi and KSGroupScans read "No pages found".
 
 > ⚠️ In `aidoku-test-runner`, `text_with_newlines()` returns `None` (its fragment has no
 > `body`), so descriptions cannot be checked in tests; check them in the app.
