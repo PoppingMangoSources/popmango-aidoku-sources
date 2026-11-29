@@ -1,6 +1,6 @@
 #![no_std]
-use aidoku::{HomeLayout, Manga, Result, Source, Viewer, imports::net::Request, prelude::*};
-use madara::{Impl, LoadMoreStrategy, Madara, Params, helpers, home};
+use aidoku::{HomeLayout, Manga, Result, Source, imports::net::Request, prelude::*};
+use madara::{Impl, Madara, Params, child_theme, helpers, home};
 
 mod models;
 #[cfg(test)]
@@ -19,22 +19,9 @@ impl Impl for ZinManga {
 
 	fn params(&self) -> Params {
 		Params {
-			base_url: BASE_URL.into(),
-			next_page_selector: "ul.pagination > li:last-child:not(.disabled) > a[href]".into(),
-			order_parameter: "orderby".into(),
-			search_page: |page| {
-				if page == 1 {
-					"".into()
-				} else {
-					format!("?page={page}").into()
-				}
-			},
-			browse_path: "manga".into(),
 			search_manga_selector: "div.c-tabs-item__content, .page-item-detail".into(),
 			details_description_selector: "div.summary__content h3:contains(Main Plot) + p".into(),
-			default_viewer: Viewer::Webtoon,
-			use_load_more_request: LoadMoreStrategy::Never,
-			..Default::default()
+			..child_theme::params(BASE_URL)
 		}
 	}
 

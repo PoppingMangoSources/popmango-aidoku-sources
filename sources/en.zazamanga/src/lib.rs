@@ -1,9 +1,9 @@
 #![no_std]
 use aidoku::{
 	HomeComponent, HomeComponentValue, HomeLayout, Link, Listing, MangaWithChapter, Result, Source,
-	Viewer, alloc::Vec, imports::net::Request, prelude::*,
+	alloc::Vec, imports::net::Request, prelude::*,
 };
-use madara::{Impl, LoadMoreStrategy, Madara, Params, helpers, home};
+use madara::{Impl, Madara, Params, child_theme, helpers, home};
 
 #[cfg(test)]
 mod test;
@@ -19,17 +19,6 @@ impl Impl for ZazaManga {
 
 	fn params(&self) -> Params {
 		Params {
-			base_url: BASE_URL.into(),
-			next_page_selector: "ul.pagination > li:last-child:not(.disabled) > a[href]".into(),
-			order_parameter: "orderby".into(),
-			search_page: |page| {
-				if page == 1 {
-					"".into()
-				} else {
-					format!("?page={page}").into()
-				}
-			},
-			browse_path: "manga".into(),
 			search_manga_selector: ".page-item-detail".into(),
 			search_manga_url_selector: ".widget-title a".into(),
 			search_manga_title_selector: ".widget-title a".into(),
@@ -37,9 +26,7 @@ impl Impl for ZazaManga {
 			details_description_selector: "div.summary__content h2:contains(Highlights) ~ p".into(),
 			details_tag_selector: "div.post-content div.tags a".into(),
 			chapter_selector: "div.wp-manga-chapter".into(),
-			default_viewer: Viewer::Webtoon,
-			use_load_more_request: LoadMoreStrategy::Never,
-			..Default::default()
+			..child_theme::params(BASE_URL)
 		}
 	}
 

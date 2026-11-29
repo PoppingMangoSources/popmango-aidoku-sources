@@ -8,6 +8,7 @@ use aidoku::{
 	prelude::*,
 };
 
+pub mod child_theme;
 mod crypto;
 pub mod helpers;
 pub mod home;
