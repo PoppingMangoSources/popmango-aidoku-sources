@@ -2,12 +2,15 @@
 	"info": {
 		"id": "en.tritiniascans",
 		"name": "Tritinia Scans",
-		"version": 5,
+		"version": 6,
 		"url": "https://tritinia.org",
 		"contentRating": 1,
 		"languages": [
 			"en"
 		],
 		"minAppVersion": "0.8.3"
+	},
+	"config": {
+		"supportsTagSearch": true
 	}
 }

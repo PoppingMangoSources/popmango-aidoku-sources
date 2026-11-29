@@ -9,6 +9,7 @@ madara = { path = "../../templates/madara" }
 serde = { version = "1.0", default-features = false, features = ["derive", "alloc"] }
 
 [dev-dependencies]
+serde_json = { version = "1.0", default-features = false, features = ["alloc"] }
 aidoku = { git = "https://github.com/Aidoku/aidoku-rs.git", features = ["test"] }
 aidoku-test = { git = "https://github.com/Aidoku/aidoku-rs.git" }
 

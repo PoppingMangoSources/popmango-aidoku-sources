@@ -1,5 +1,9 @@
 #![no_std]
-use aidoku::{HomeLayout, Manga, Result, Source, imports::net::Request, prelude::*};
+use aidoku::{
+	HomeLayout, Manga, Result, Source,
+	imports::{net::Request, std::send_partial_result},
+	prelude::*,
+};
 use madara::{Impl, Madara, Params, child_theme, helpers, home};
 
 mod models;
@@ -25,7 +29,7 @@ impl Impl for ZinManga {
 		}
 	}
 
-	// The site capitalizes its headings, and the popular one also names the formats it covers.
+	// Headings are uppercased by the site's CSS.
 	fn get_home(&self, params: &Params) -> Result<HomeLayout> {
 		let mut layout = home::parse(params, &helpers::get_html(Request::get(BASE_URL)?)?);
 		if layout.components.is_empty() {
@@ -51,19 +55,31 @@ impl Impl for ZinManga {
 		if needs_details {
 			let url = format!("{BASE_URL}{}", manga.key);
 			let html = helpers::get_html(Request::get(&url)?)?;
-			self.apply_manga_details(params, &mut manga, &html, &url);
+			self.apply_manga_details(params, &mut manga, &html, &url)?;
 		}
 		if needs_chapters {
-			let slug = manga.key.rsplit('/').next().unwrap_or_default();
-			let response: ChaptersResponse =
-				Request::get(format!("{BASE_URL}/api/comics/{slug}/chapters"))?.json_owned()?;
+			let slug = manga
+				.key
+				.trim_end_matches('/')
+				.rsplit('/')
+				.next()
+				.filter(|slug| !slug.is_empty())
+				.ok_or(error!("Missing manga slug"))?;
+			if needs_details {
+				send_partial_result(&manga);
+			}
+			let response: ChaptersResponse = helpers::response(self.modify_request(
+				params,
+				Request::get(format!("{BASE_URL}/api/comics/{slug}/chapters"))?,
+			)?)?
+			.get_json_owned()?;
 			manga.chapters = Some(
 				response
 					.data
 					.chapters
 					.into_iter()
 					.map(|chapter| chapter.into_chapter(BASE_URL, &manga.key))
-					.collect(),
+					.collect::<Result<_>>()?,
 			);
 		}
 		Ok(manga)

@@ -2,12 +2,15 @@
 	"info": {
 		"id": "en.mangamaniacs",
 		"name": "MangaManiacs",
-		"version": 5,
+		"version": 6,
 		"url": "https://mangamaniacs.org",
 		"contentRating": 2,
 		"languages": [
 			"en"
 		],
 		"minAppVersion": "0.8.3"
+	},
+	"config": {
+		"supportsTagSearch": true
 	}
 }

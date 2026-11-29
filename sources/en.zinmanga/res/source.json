@@ -2,12 +2,15 @@
 	"info": {
 		"id": "en.zinmanga",
 		"name": "Zin Manga",
-		"version": 5,
+		"version": 6,
 		"url": "https://www.zinmanga.net",
 		"contentRating": 2,
 		"languages": [
 			"en"
 		],
 		"minAppVersion": "0.8.3"
+	},
+	"config": {
+		"supportsTagSearch": true
 	}
 }

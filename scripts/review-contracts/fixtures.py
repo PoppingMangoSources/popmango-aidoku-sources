@@ -9,7 +9,30 @@ class Responses(http.server.BaseHTTPRequestHandler):
         kind = path.rsplit("/", 1)[-1]
         status = 200
         body = ""
-        if path.startswith("/vine"):
+        if path.startswith("/madara"):
+            query = parse_qs(urlsplit(self.path).query)
+            if kind == "search":
+                if query.get("genre[]") != ["action-id"] or "genre" in query or query.get("page") != ["2"]:
+                    status = 400
+                body = '<div class="c-tabs-item__content"><div class="post-title"><a href="/manga/title/">Title</a></div></div>' if status == 200 else 'Invalid genre or page'
+            elif kind == "genres":
+                body = '<div class="checkbox-group"><div class="checkbox"><label>Action</label><input type="checkbox" value="action-id"></div></div>'
+            elif kind == "blocked":
+                status = 429
+                body = '<div>Try again later</div>'
+            elif kind == "missing-image":
+                body = '<div class="page-break"><img src="/1.jpg"></div><div class="page-break"><img></div>'
+            elif kind == "novel":
+                body = '<div class="chapter-type-text"><div class="reading-content"><p><b><i>First</i></b><b><i>Second</i></b></p><p>Third</p></div></div>'
+            elif kind == "images":
+                if query.get("token") != ["a"] or query.get("style") != ["list"]: status = 400
+                body = '<div class="page-break"><img data-src="/1.jpg"></div><div class="page-break"><img src="/2.jpg"></div>'
+            elif kind in {"details", "blank-title"}:
+                title = "Title" if kind == "details" else " "
+                body = f'<div class="post-title"><h1>{title}</h1></div><ul><li class="wp-manga-chapter"><a href="/manga/title/chapter-1/">Chapter 1</a></li></ul>'
+            else:
+                status = 404
+        elif path.startswith("/vine"):
             query = parse_qs(urlsplit(self.path).query)
             series = {"slug": "title", "title": "Title", "coverImage": "/cover.webp", "type": "MANHWA", "status": "ONGOING", "description": "<p>Plain description.</p>", "author": "First & Second,First", "nsfw": True}
             def chapters(numbers):

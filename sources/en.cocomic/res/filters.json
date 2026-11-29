@@ -18,19 +18,22 @@
 		"type": "text",
 		"id": "author",
 		"title": "Author",
-		"placeholder": "Author"
+		"placeholder": "Author",
+		"hideFromHeader": true
 	},
 	{
 		"type": "text",
 		"id": "artist",
 		"title": "Artist",
-		"placeholder": "Artist"
+		"placeholder": "Artist",
+		"hideFromHeader": true
 	},
 	{
 		"type": "text",
 		"id": "release",
 		"title": "Release Year",
-		"placeholder": "Year"
+		"placeholder": "Year",
+		"hideFromHeader": true
 	},
 	{
 		"type": "select",
@@ -45,7 +48,8 @@
 			"",
 			"0",
 			"1"
-		]
+		],
+		"hideFromHeader": true
 	},
 	{
 		"type": "multi-select",
@@ -78,6 +82,7 @@
 		"ids": [
 			"",
 			"1"
-		]
+		],
+		"hideFromHeader": true
 	}
 ]

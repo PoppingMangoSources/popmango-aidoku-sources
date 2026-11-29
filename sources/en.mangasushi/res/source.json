@@ -2,12 +2,15 @@
 	"info": {
 		"id": "en.mangasushi",
 		"name": "Mangasushi",
-		"version": 5,
+		"version": 6,
 		"url": "https://mangasushi.org",
 		"contentRating": 1,
 		"languages": [
 			"en"
 		],
 		"minAppVersion": "0.8.3"
+	},
+	"config": {
+		"supportsTagSearch": true
 	}
 }

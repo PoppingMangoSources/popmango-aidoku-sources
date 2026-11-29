@@ -2,12 +2,15 @@
 	"info": {
 		"id": "en.mangafree",
 		"name": "MangaFree",
-		"version": 6,
+		"version": 7,
 		"url": "https://mangafree.info",
 		"contentRating": 1,
 		"languages": [
 			"en"
 		],
 		"minAppVersion": "0.8.3"
+	},
+	"config": {
+		"supportsTagSearch": true
 	}
 }

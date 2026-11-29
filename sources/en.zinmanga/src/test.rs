@@ -94,3 +94,34 @@ fn live_site_round_trip() {
 	);
 	assert!(!source.get_page_list(manga, chapter).unwrap().is_empty());
 }
+
+#[aidoku_test]
+fn review_chapter_keys_allow_trailing_slashes_and_reject_blank_slugs() {
+	for key in ["/manga/title", "/manga/title/"] {
+		let response: super::models::ChaptersResponse = serde_json::from_str(r#"{"data":{"chapters":[{"chapter_num":3,"chapter_name":"Chapter 3","chapter_slug":"chapter-3","updated_at":"2026-11-29T01:45:54.000000Z"}]}}"#).unwrap();
+		let chapter = response
+			.data
+			.chapters
+			.into_iter()
+			.next()
+			.unwrap()
+			.into_chapter(BASE_URL, key)
+			.unwrap();
+		assert_eq!(chapter.key, "/manga/title/chapter-3");
+		assert_eq!(chapter.title, None);
+	}
+	let response: super::models::ChaptersResponse = serde_json::from_str(
+		r#"{"data":{"chapters":[{"chapter_num":3,"chapter_name":"Chapter 3","chapter_slug":" "}]}}"#,
+	)
+	.unwrap();
+	assert!(
+		response
+			.data
+			.chapters
+			.into_iter()
+			.next()
+			.unwrap()
+			.into_chapter(BASE_URL, "/manga/title")
+			.is_err()
+	);
+}
