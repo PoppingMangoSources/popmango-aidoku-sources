@@ -11,7 +11,7 @@ use aidoku::{
 	MangaPageResult, MangaStatus, MultiSelectFilter, Page, PageContent, PageContext, Result,
 	Viewer,
 	alloc::{String, Vec, vec},
-	helpers::{element::ElementHelpers, string::StripPrefixOrSelf},
+	helpers::string::StripPrefixOrSelf,
 	imports::{
 		html::{Document, Element},
 		net::Request,
@@ -158,8 +158,22 @@ pub trait Impl {
 		});
 		manga.description = html
 			.select_first(&params.details_description_selector)
-			.and_then(|div| div.text_with_newlines())
-			.map(|t| t.trim().into());
+			.map(|div| {
+				// Headings ("Synopsis", "PV") and video embeds sit beside the synopsis paragraphs.
+				let paragraphs: Vec<Element> =
+					div.select("p").map(Iterator::collect).unwrap_or_default();
+				if paragraphs.is_empty() {
+					markdown::text(&div)
+				} else {
+					paragraphs
+						.iter()
+						.map(markdown::text)
+						.filter(|text| !text.is_empty())
+						.collect::<Vec<_>>()
+						.join("\n\n")
+				}
+			})
+			.filter(|text| !text.is_empty());
 		manga.tags = html
 			.select(&params.details_tag_selector)
 			.map(|els| els.filter_map(|el| el.text()).collect());
@@ -179,9 +193,21 @@ pub trait Impl {
 		{
 			manga.title = helpers::novel_label(core::mem::take(&mut manga.title), true);
 		}
-		manga.viewer = kind
-			.map(|text| self.get_manga_viewer(&text, params.default_viewer))
-			.unwrap_or(params.default_viewer);
+		// A webtoon genre outranks the type, which many sites leave at "Manga" (S2read).
+		let long_strip = manga.tags.iter().flatten().any(|tag| {
+			matches!(
+				tag.to_ascii_lowercase().as_str(),
+				"webtoon" | "webtoons" | "long strip" | "manhwa" | "manhua"
+			)
+		});
+		manga.viewer = params.viewer_override.unwrap_or_else(|| {
+			if long_strip {
+				Viewer::Webtoon
+			} else {
+				kind.map(|text| self.get_manga_viewer(&text, params.default_viewer))
+					.unwrap_or(params.default_viewer)
+			}
+		});
 		send_partial_result(manga);
 	}
 
@@ -329,7 +355,7 @@ pub trait Impl {
 		}
 
 		if let Some(content) = html.select_first(".chapter-type-text .reading-content") {
-			let text = markdown::novel_text(&content);
+			let text = markdown::text(&content);
 			if text.is_empty() {
 				bail!("No text found");
 			}
@@ -340,12 +366,17 @@ pub trait Impl {
 		}
 
 		let Some(chapter_protector) = html.select_first(&params.chapter_protector_selector) else {
-			let base_uri = html
-				.select_first("body")
-				.and_then(|body| body.base_uri())
-				.unwrap_or(url);
+			// Pages marked `referrerpolicy=origin` (Zin Manga, ZazaManga) are fetched with only the
+			// site as referer, as a browser and the clients that read them do.
+			let referer = if html.select_first("img[referrerpolicy=origin]").is_some() {
+				format!("{}/", params.base_url)
+			} else {
+				html.select_first("body")
+					.and_then(|body| body.base_uri())
+					.unwrap_or(url)
+			};
 			let mut context = PageContext::new();
-			context.insert("Referer".into(), base_uri);
+			context.insert("Referer".into(), referer);
 			let pages: Vec<Page> = html
 				.select(&params.page_list_selector)
 				.into_iter()

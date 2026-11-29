@@ -232,6 +232,51 @@ fn review_adult_setting_and_its_search_override() {
 }
 
 #[aidoku_test]
+fn review_details_description_and_viewer() {
+	use aidoku::{Manga, Viewer};
+	let details = |type_and_genres: &str| {
+		let html = Html::parse_with_url(
+			alloc::format!(
+				r#"<div class="post-title"><h1>X</h1></div>{type_and_genres}
+				<div class="description-summary"><div class="summary__content">
+					<h3>PV</h3><iframe src="https://www.youtube.com/embed/x"></iframe>
+					<h3>Synopsis</h3>
+					<p>I <em>tried</em> to divorce him.</p>
+					<p>***</p>
+					<p><strong>Never.</strong></p>
+				</div></div>"#
+			),
+			BASE_URL,
+		)
+		.unwrap();
+		let mut manga = Manga::default();
+		Site.apply_manga_details(&Site.params(), &mut manga, &html, BASE_URL);
+		manga
+	};
+	let manga = details(
+		r#"<div class="summary-content">Manga</div><div class="genres-content"><a>Webtoon</a></div>"#,
+	);
+	// Only the synopsis paragraphs, with their emphasis kept and markers escaped.
+	assert_eq!(
+		manga.description.as_deref(),
+		Some("I *tried* to divorce him.\n\n\\*\\*\\*\n\n**Never.**")
+	);
+	assert_eq!(manga.viewer, Viewer::Webtoon);
+	let override_viewer = Params {
+		viewer_override: Some(Viewer::Webtoon),
+		..Site.params()
+	};
+	let mut manga = Manga::default();
+	let html = Html::parse_with_url(
+		r#"<div class="post-content_item"><div class="summary-heading"><h5>Type</h5></div><div class="summary-content">Manga</div></div>"#,
+		BASE_URL,
+	)
+	.unwrap();
+	Site.apply_manga_details(&override_viewer, &mut manga, &html, BASE_URL);
+	assert_eq!(manga.viewer, Viewer::Webtoon);
+}
+
+#[aidoku_test]
 fn review_deep_links_take_any_chapter_slug() {
 	let source = Madara::<Site>::new();
 	assert_eq!(

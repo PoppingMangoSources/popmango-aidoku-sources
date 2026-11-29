@@ -43,6 +43,8 @@ pub struct Params {
 	pub filter_non_manga_items: bool,
 	// the viewer to default to if no type was identified
 	pub default_viewer: Viewer,
+	// one viewer for every series, for a site whose types are wrong
+	pub viewer_override: Option<Viewer>,
 	pub datetime_format: Cow<'static, str>,
 	pub datetime_locale: Cow<'static, str>,
 	pub datetime_timezone: Cow<'static, str>,
@@ -94,6 +96,7 @@ impl Default for Params {
 			use_load_more_request: LoadMoreStrategy::AutoDetect,
 			filter_non_manga_items: true,
 			default_viewer: Viewer::Unknown,
+			viewer_override: None,
 			datetime_format: "MMMM dd, yyyy".into(),
 			datetime_locale: "en_US_POSIX".into(),
 			datetime_timezone: "current".into(),

@@ -1,5 +1,5 @@
 #![no_std]
-use aidoku::{Source, prelude::*};
+use aidoku::{Source, Viewer, prelude::*};
 use madara::{Impl, LoadMoreStrategy, Madara, Params};
 
 #[cfg(test)]
@@ -18,6 +18,8 @@ impl Impl for BunManga {
 		Params {
 			base_url: BASE_URL.into(),
 			ranked_charts: true,
+			// Nearly every series is a webtoon, most of them typed "Manga".
+			viewer_override: Some(Viewer::Webtoon),
 			use_load_more_request: LoadMoreStrategy::Never,
 			..Default::default()
 		}

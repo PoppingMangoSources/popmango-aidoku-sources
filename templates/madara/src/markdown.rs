@@ -3,7 +3,7 @@ use aidoku::{
 	imports::html::{Element, Kind},
 };
 
-pub fn novel_text(root: &Element) -> String {
+pub fn text(root: &Element) -> String {
 	let mut markdown = Markdown::default();
 	markdown.element(root);
 	markdown.end_line();
