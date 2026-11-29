@@ -1,6 +1,5 @@
 #![no_std]
 mod helpers;
-mod settings;
 #[cfg(test)]
 mod test;
 
@@ -24,6 +23,7 @@ use helpers::{
 use madara::{
 	Impl, LoadMoreStrategy, Madara, Params,
 	helpers::{self as madara_helpers, ElementImageAttr},
+	settings as madara_settings,
 };
 
 struct Cocomic;
@@ -122,7 +122,7 @@ impl Impl for Cocomic {
 	fn parse_chapter_element(&self, params: &Params, element: Element) -> Option<Chapter> {
 		let locked =
 			element.has_class("premium") || element.select_first(".coin:not(.free)").is_some();
-		if locked && !settings::show_locked_chapters() {
+		if locked && !madara_settings::show_locked() {
 			return None;
 		}
 		let url_element = element.select_first(&params.chapter_url_selector)?;
@@ -343,7 +343,7 @@ impl Impl for Cocomic {
 		let home = self
 			.modify_request(params, Request::get(format!("{BASE_URL}/"))?)?
 			.html()?;
-		let show_locked = settings::show_locked_chapters();
+		let show_locked = madara_settings::show_locked();
 
 		let mut components = Vec::new();
 

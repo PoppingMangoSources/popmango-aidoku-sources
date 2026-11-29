@@ -192,11 +192,13 @@ fn review_lazy_covers_skip_relative_paths_and_placeholders() {
 #[aidoku_test]
 fn review_adult_setting_and_its_search_override() {
 	use aidoku::imports::defaults::{DefaultValue, defaults_set};
-	let adult = |filters: &[FilterValue]| {
-		filters.iter().find_map(|filter| match filter {
-			FilterValue::Select { id, value } if id == "adult" => Some(value.clone()),
-			_ => None,
-		})
+	let adult = |value: &str| FilterValue::Select {
+		id: "adult".into(),
+		value: value.into(),
+	};
+	let url = |filters: alloc::vec::Vec<FilterValue>| -> alloc::string::String {
+		let request = helpers::get_search_request(&Site.params(), None, 1, filters).unwrap();
+		request.url().unwrap().into()
 	};
 	let card = Html::parse_fragment_with_url(
 		r#"<div class="item"><a href="https://example.com/manga/x/">X</a><span class="manga-title-badges custom adult">18+</span></div>"#,
@@ -205,43 +207,20 @@ fn review_adult_setting_and_its_search_override() {
 	.unwrap();
 	let card = card.select_first(".item").unwrap();
 
-	assert_eq!(adult(&helpers::with_adult_setting(vec![])), None);
+	assert!(!url(vec![]).contains("adult="));
 	assert!(helpers::adult_shown(&card));
 
 	defaults_set("adultContent", DefaultValue::String("0".into()));
-	assert_eq!(
-		adult(&helpers::with_adult_setting(vec![])).as_deref(),
-		Some("0")
-	);
+	assert!(url(vec![]).ends_with("adult=0"), "{}", url(vec![]));
 	assert!(!helpers::adult_shown(&card));
-	// A search's own choice wins, and its "all" sends nothing.
-	let only = vec![FilterValue::Select {
-		id: "adult".into(),
-		value: "1".into(),
-	}];
-	assert_eq!(
-		adult(&helpers::with_adult_setting(only)).as_deref(),
-		Some("1")
+	// A search's own choice wins, "all" sends nothing, and an empty "Default" keeps the setting.
+	assert!(url(vec![adult("1")]).ends_with("adult=1"));
+	assert!(!url(vec![adult("all")]).contains("adult="));
+	let default = url(vec![adult("")]);
+	assert!(
+		default.ends_with("adult=0") && !default.contains("adult=&"),
+		"{default}"
 	);
-	let all = vec![FilterValue::Select {
-		id: "adult".into(),
-		value: "all".into(),
-	}];
-	assert_eq!(adult(&helpers::with_adult_setting(all)), None);
-	// An empty "Default" value keeps the setting and is never sent as `adult=`.
-	let default = vec![FilterValue::Select {
-		id: "adult".into(),
-		value: "".into(),
-	}];
-	let request = helpers::get_search_request(
-		&Site.params(),
-		None,
-		1,
-		helpers::with_adult_setting(default),
-	)
-	.unwrap();
-	let url = request.url().unwrap();
-	assert!(url.contains("adult=0") && !url.contains("adult=&"), "{url}");
 	defaults_set("adultContent", DefaultValue::String("".into()));
 }
 

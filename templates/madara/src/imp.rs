@@ -33,7 +33,6 @@ pub trait Impl {
 		page: i32,
 		filters: Vec<FilterValue>,
 	) -> Result<MangaPageResult> {
-		let filters = helpers::with_adult_setting(filters);
 		let request = if helpers::should_use_load_more(params) {
 			helpers::get_search_load_more_request(params, query, page, filters)?
 		} else {

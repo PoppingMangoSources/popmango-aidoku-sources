@@ -138,9 +138,13 @@ pub fn get_search_request(
 	let mut qs = QueryParameters::new();
 	qs.push("s", Some(&query.unwrap_or_default()));
 	qs.push("post_type", Some("wp-manga"));
+	let mut adult = crate::settings::adult_content();
 	for filter in filters {
 		match filter {
 			FilterValue::Text { id, value } => qs.push(&id, Some(&value)),
+			FilterValue::Select { id, value } if id == "adult" && !value.is_empty() => {
+				adult = value;
+			}
 			FilterValue::Sort { id, index, .. } => {
 				let value = match index {
 					0 => "",
@@ -164,6 +168,10 @@ pub fn get_search_request(
 			}
 			_ => {}
 		}
+	}
+	// The search's own Adult content choice replaces the setting; "all" asks for every title.
+	if !adult.is_empty() && adult != "all" {
+		qs.push("adult", Some(&adult));
 	}
 	let page = (params.search_page)(page);
 	// A page given as a query parameter (`?page=2`) carries its own `?`.
@@ -203,6 +211,7 @@ pub fn get_search_load_more_request(
 
 	let mut meta_query_idx = if params.filter_non_manga_items { 1 } else { 0 };
 	let mut tax_query_idx = 0;
+	let mut adult = crate::settings::adult_content();
 
 	for filter in filters {
 		match filter {
@@ -264,17 +273,7 @@ pub fn get_search_load_more_request(
 				};
 			}
 			FilterValue::Select { id, value } if !value.is_empty() => match id.as_str() {
-				"adult" => {
-					qs.push(
-						&format!("vars[meta_query][{meta_query_idx}][key]"),
-						Some("manga_adult_content"),
-					);
-					qs.push(
-						&format!("vars[meta_query][{meta_query_idx}][compare]"),
-						Some(if value == "0" { "not exists" } else { "exists" }),
-					);
-					meta_query_idx += 1;
-				}
+				"adult" => adult = value,
 				"op" => {
 					if value == "1" {
 						qs.push(
@@ -320,6 +319,16 @@ pub fn get_search_load_more_request(
 			},
 			_ => {}
 		}
+	}
+	if !adult.is_empty() && adult != "all" {
+		qs.push(
+			&format!("vars[meta_query][{meta_query_idx}][key]"),
+			Some("manga_adult_content"),
+		);
+		qs.push(
+			&format!("vars[meta_query][{meta_query_idx}][compare]"),
+			Some(if adult == "0" { "not exists" } else { "exists" }),
+		);
 	}
 	let url = format!("{}/wp-admin/admin-ajax.php", params.base_url);
 	Ok(Request::post(url)?
@@ -400,32 +409,6 @@ pub fn adult_shown(card: &Element) -> bool {
 		"1" => adult,
 		_ => true,
 	}
-}
-
-// The Adult content setting applies unless the search picks its own; "all" asks for every title.
-pub fn with_adult_setting(mut filters: Vec<FilterValue>) -> Vec<FilterValue> {
-	let picked = filters
-		.iter()
-		.position(|filter| {
-			matches!(filter, FilterValue::Select { id, value } if id == "adult" && !value.is_empty())
-		});
-	match picked {
-		Some(index) => {
-			if matches!(&filters[index], FilterValue::Select { value, .. } if value == "all") {
-				filters.remove(index);
-			}
-		}
-		None => {
-			let value = crate::settings::adult_content();
-			if !value.is_empty() {
-				filters.push(FilterValue::Select {
-					id: "adult".into(),
-					value,
-				});
-			}
-		}
-	}
-	filters
 }
 
 // parses chapter date string (either relative or with the configured format)
