@@ -572,12 +572,27 @@ call: change it or say why not); **—** needs the site or the app, so it is rea
 | What was flagged | The rule | |
 |---|---|---|
 | Listings and home rows sorted with `id: "order"` while every Madara site reads `m_orderby`, so Top Rated and Trending came back in relevance order | A sort a listing or row sends uses the same id as the filter in `filters.json`; test the URL it builds (`review_sorts_use_the_site_parameter`). | R |
-| S2read's home shows "Scan by S2read" and "HOT NEW MANGA" one series at a time, and "POPULAR MANGA" with each series' newest chapters and dates (owner's screenshots), while the template drew card rows, a plain list and three search rows the site never shows | Build the home from the page in its own order and headings. A slider the site shows one series at a time is a hero `BigScroller`; a chart whose rows name chapters with dates is a `MangaChapterList`; add no row the site lacks. | R |
+| S2read's home shows "Scan by S2read" and "HOT NEW MANGA" one series at a time, and "POPULAR MANGA" with each series' newest chapters and dates (owner's screenshots), while the template drew card rows, a plain list and three search rows the site never shows | Build the home from the page in its own order and headings, and add no row the site lacks. This row first said a one-at-a-time slider is a hero `BigScroller` and a dated chart a `MangaChapterList`; the owner corrected both (next section): a `BigScroller` is for entries with a description and tags. | R |
 | `srcset` picked by string comparison chose Gourmet's 9×12 thumbnail | Choose a `srcset` candidate by its width descriptor. | R |
 | `select_first(cover)?` dropped every MangaOwl card without a thumbnail, emptying its rating sort | A card's cover is optional; only key and title are required. | R |
 | A 429 page parsed as empty and reported "no sections" | Check the status of every fetch; an error page is not an empty catalogue. | R |
 | `madara_load_more` with fixed meta keys returned nothing for S2read's trending | Page with the site's own GET search form unless its load-more endpoint is verified for every sort. | R |
 | A per-site template need (ZazaManga's query-less paging, its `ul.pagination`) | Add a `Params` field with a default that leaves other consumers unchanged (`browse_path`, `next_page_selector`), and test it in the template. | R |
+
+### From the Madara consumers' second round (owner's corrections, 2026-11-28)
+
+| What was flagged | The rule | |
+|---|---|---|
+| Popular sliders shown as a `BigScroller` with nothing to fill it ("theres no details to fill in it"), on every consumer | A row whose cards carry only cover and title is a `Scroller`; `BigScroller` only when the feed (or one compact request) gives a description and tags (section 6, "Home components"). | R |
+| Charts the site ranks (S2read's POPULAR MANGA, ManhuaNext's Editor choices, Bun's TOP DAILY, ZazaManga's TOP DAY) drawn as plain lists or chapter lists | A ranked chart is `MangaList { ranking: true, page_size: Some(3) }`, as merged `en.webnex` does; the template's `ranked_charts` opts a consumer in. | R |
+| Zin Manga's heading kept "- MANHUA - MANHWA UPDATES" and mixed cases ("Top day") | Keep a heading the way the site presents it: drop the trailing format list and match the site's capitals. | I |
+| Zin Manga's latest covers and ZazaManga's details cover were blank | A relative `data-src` is not a cover; prefer `data-backup` over `src` when the tag repeats `src` with a placeholder. Check the cover on each card type and on details against the live markup. | R |
+| An Adult content setting asked for on every Madara source | Probe the site first: search a known adult title with `adult=0` and look only inside the result rows. Where it hides the title, add the setting (default hidden) and let the search filter override it through a leading "Default" choice; where it doesn't, or nothing is flagged adult but the catalogue has adult titles, rate the source 2, as merged Raven Scans (#882) was. | R |
+| Gourmet's Label Novels toggle ("the site already labels them") | Label novels from the site's own badge without a setting. | — |
+| Gourmet has no completed row on its home | An owner-requested row the page lacks may come from the site's own search (one request, with a listing), placed where the owner asked. | — |
+| `the version numbers for mangareader sources should also be incremented` (kkantan, #727) | A template change bumps every consumer so users get the update; reuse the template's existing helper (the lazy-image one there) rather than a new abstraction. | R |
+| A source written standalone to avoid a template hook (kkantan, #684) | Add an optional `Impl` hook with a default that leaves other consumers unchanged, and implement it only in the source that needs it. | R |
+| "if the home page can be constructed generically for both sources that would be good, but otherwise each source could implement the home page individually and leave the template implementation empty" (kkantan, #850) | The Madara home is generic in the template; a consumer whose page differs (ZazaManga, Zin Manga's headings, Gourmet's Completed row) overrides `get_home` itself. | R |
 
 ### From #934, #935 and #936 (`multi.onisaga`, `en.rinkocomics`, `en.templescan`)
 
@@ -598,5 +613,7 @@ filters and settings. Chapter visibility controls remain useful: Show Locked Cha
 uses `showLocked`, defaults off and only appears where chapter lock metadata exists.
 Mixed comic/novel catalogues use `labelNovels`, default on, to append `(Novel)` without
 changing keys or reader routing, unless the site already marks its novel titles: Rinko Comics
-ends them in `[Novel]`, so it has no such setting and shows titles as written (owner's call). Eternal has novels but no locked chapters; its novel
+ends them in `[Novel]`, so it has no such setting and shows titles as written (owner's call). A
+site that marks novels only with a card badge (Madara's "Novel (…)") gets `(Novel)` from that
+badge with no setting (owner, Gourmet Scans). Eternal has novels but no locked chapters; its novel
 catalogue form uses `type=novel`.

@@ -17,6 +17,7 @@ impl Impl for ManhuaNext {
 	fn params(&self) -> Params {
 		Params {
 			base_url: BASE_URL.into(),
+			ranked_charts: true,
 			use_new_chapter_endpoint: true,
 			default_viewer: Viewer::Webtoon,
 			use_load_more_request: LoadMoreStrategy::Never,

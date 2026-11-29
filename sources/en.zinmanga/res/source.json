@@ -2,9 +2,9 @@
 	"info": {
 		"id": "en.zinmanga",
 		"name": "Zin Manga",
-		"version": 1,
+		"version": 2,
 		"url": "https://www.zinmanga.net",
-		"contentRating": 1,
+		"contentRating": 2,
 		"languages": [
 			"en"
 		],

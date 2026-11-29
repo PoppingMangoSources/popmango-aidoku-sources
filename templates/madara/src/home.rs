@@ -9,7 +9,8 @@ use aidoku::{
 	imports::html::{Document, Element},
 };
 
-// The page's own order: popular sliders, the latest column, then the sidebar charts.
+// The page's own order: popular sliders, the latest column, then the sidebar charts, which
+// `ranked_charts` shows as a ranked list.
 pub fn parse(params: &Params, html: &Document) -> HomeLayout {
 	let mut components = Vec::new();
 	let mut latest: Option<(Option<String>, Vec<MangaWithChapter>)> = None;
@@ -48,21 +49,30 @@ pub fn parse(params: &Params, html: &Document) -> HomeLayout {
 		let title = block
 			.select_first(".widget-heading .heading, .c-blog__heading h4, .widget-heading")
 			.and_then(|el| el.text());
-		// Sliders show one series at a time, as a hero carousel.
-		let value = if block.has_class("widget-manga-popular-slider") {
-			let entries: Vec<Manga> = block
-				.select(".slider__item")
-				.into_iter()
-				.flatten()
-				.filter_map(|item| card(params, &item, ".post-title a", ".slider__thumb img"))
-				.collect();
-			(!entries.is_empty()).then_some(HomeComponentValue::BigScroller {
-				entries,
-				auto_scroll_interval: Some(6.0),
-			})
+		// Slider and chart cards carry only a cover and title, so neither is a big scroller.
+		let slider = block.has_class("widget-manga-popular-slider");
+		let (items, link, cover) = if slider {
+			(".slider__item", ".post-title a", ".slider__thumb img")
 		} else {
-			chart(params, &block)
+			(".popular-item-wrap", ".widget-title a", ".popular-img img")
 		};
+		let entries: Vec<Link> = block
+			.select(items)
+			.into_iter()
+			.flatten()
+			.filter_map(|item| card(params, &item, link, cover))
+			.map(Into::into)
+			.collect();
+		let value = (!entries.is_empty()).then(|| {
+			if params.ranked_charts && !slider {
+				ranked(entries)
+			} else {
+				HomeComponentValue::Scroller {
+					entries,
+					listing: None,
+				}
+			}
+		});
 		if let Some(value) = value {
 			components.push(HomeComponent {
 				title,
@@ -93,7 +103,19 @@ pub fn parse(params: &Params, html: &Document) -> HomeLayout {
 	HomeLayout { components }
 }
 
+pub fn ranked(entries: Vec<Link>) -> HomeComponentValue {
+	HomeComponentValue::MangaList {
+		ranking: true,
+		page_size: Some(3),
+		entries,
+		listing: None,
+	}
+}
+
 pub fn card(params: &Params, item: &Element, link: &str, cover: &str) -> Option<Manga> {
+	if !helpers::adult_shown(item) {
+		return None;
+	}
 	let link = item.select_first(link)?;
 	let title = link.text().filter(|title| !title.is_empty())?;
 	let is_novel = helpers::has_novel_badge(item);
@@ -107,41 +129,6 @@ pub fn card(params: &Params, item: &Element, link: &str, cover: &str) -> Option<
 			.select_first(cover)
 			.and_then(|img| img.img_attr(params.use_style_images)),
 		..Default::default()
-	})
-}
-
-// A chart lists each series' newest chapters when the site shows them, otherwise only series.
-fn chart(params: &Params, block: &Element) -> Option<HomeComponentValue> {
-	let items: Vec<Element> = block.select(".popular-item-wrap")?.collect();
-	let with_chapters: Vec<MangaWithChapter> = items
-		.iter()
-		.filter_map(|item| {
-			chapter_entry(
-				params,
-				item,
-				".widget-title a",
-				".popular-img img",
-				".post-on",
-			)
-		})
-		.collect();
-	if !with_chapters.is_empty() {
-		return Some(HomeComponentValue::MangaChapterList {
-			page_size: Some(5),
-			entries: with_chapters,
-			listing: None,
-		});
-	}
-	let entries: Vec<Link> = items
-		.iter()
-		.filter_map(|item| card(params, item, ".widget-title a", ".popular-img img"))
-		.map(Into::into)
-		.collect();
-	(!entries.is_empty()).then_some(HomeComponentValue::MangaList {
-		ranking: false,
-		page_size: Some(5),
-		entries,
-		listing: None,
 	})
 }
 

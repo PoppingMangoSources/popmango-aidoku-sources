@@ -26,10 +26,24 @@ ZazaManga (a non-WordPress clone of the theme). Each consumer's `src/test.rs` ru
 trip: home, two browse pages, every sort, title search, genres, details, chapters, pages and
 deep links.
 
-> ⚠️ The home is read in the page's own order: each `.widget-manga-popular-slider` (a hero
-> carousel, so a `BigScroller`), the `.page-listing-item` latest column (a chapter list linked to
-> the `latest` listing), then each `.widget-manga-recent` chart. A chart whose rows name chapters
-> with dates is a chapter list, otherwise a `MangaList`. Headings come from the page.
+> ⚠️ The home is read in the page's own order: each `.widget-manga-popular-slider`, the
+> `.page-listing-item` latest column (a chapter list linked to the `latest` listing), then each
+> `.widget-manga-recent` chart. Slider and chart cards carry only a cover and title, so they are
+> plain `Scroller`s, never a `BigScroller` (it exists to show a description and tags); a source
+> whose charts are the site's ranking sets `ranked_charts` for a ranked `MangaList` of three
+> (S2read, ManhuaNext, Bun Manga). Headings come from the page; Zin Manga upper-cases its own and
+> drops the formats its popular heading lists (`home.rs`, `sources/en.zinmanga/src/lib.rs`).
+
+> ⚠️ Adult content: Madara's `adult` search value (`0` none, `1` only) works only where series are
+> flagged. Gourmet, Mangasushi and KSGroupScans hide a known adult title with `adult=0`, so they
+> have an `adultContent` setting (default `0`) that search applies unless its own Adult filter,
+> whose default is "Default", picks a value ("all" sends nothing); home cards follow it through
+> their `.manga-title-badges.adult` badge (`helpers::with_adult_setting`, `helpers::adult_shown`).
+> Zin Manga and ZazaManga still return adult titles with `adult=0`, and MangaOwl flags none of its
+> adult titles, so those three are rated 18+ instead (2026-11-28).
+
+> ⚠️ Novels are labelled `(Novel)` from the card's own "Novel (…)" badge, with no setting: the
+> owner removed Label Novels because the site already marks them.
 
 > ⚠️ Listings and home rows sort with `m_orderby`; the fork had sent `order`, which every site
 > ignores. Zin Manga and ZazaManga take `orderby` instead (`order_parameter`). The home's latest
@@ -49,7 +63,10 @@ deep links.
 > with MangaThemesia, which needs app 0.8.3 for every consumer.
 
 > ⚠️ `srcset` is chosen by its width descriptor; the old string comparison picked Gourmet's
-> 9×12 thumbnail. A search card without a cover is kept (MangaOwl's rating sort).
+> 9×12 thumbnail. A search card without a cover is kept (MangaOwl's rating sort). A relative
+> `data-src` (Zin Manga's `thumb/x.webp`, served from its CDN) is skipped for `data-backup` or
+> `src`, and `data-backup` wins over `src` because ZazaManga repeats `src` with a lazy placeholder
+> that a parser may keep (`helpers.rs`, `img_attr`).
 
 > ⚠️ In `aidoku-test-runner`, `text_with_newlines()` returns `None` (its fragment has no
 > `body`), so descriptions cannot be checked in tests; check them in the app.

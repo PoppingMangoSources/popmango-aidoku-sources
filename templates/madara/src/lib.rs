@@ -54,6 +54,8 @@ pub struct Params {
 	pub browse_path: Cow<'static, str>,
 	// the search parameter that sorts, the id of the sort filter
 	pub order_parameter: Cow<'static, str>,
+	// home sidebar charts the site numbers as a ranking, shown three at a time
+	pub ranked_charts: bool,
 	pub search_manga_selector: Cow<'static, str>,
 	pub search_manga_url_selector: Cow<'static, str>,
 	pub search_manga_title_selector: Cow<'static, str>,
@@ -105,6 +107,7 @@ impl Default for Params {
 			},
 			browse_path: "".into(),
 			order_parameter: "m_orderby".into(),
+			ranked_charts: false,
 			search_manga_selector: "div.c-tabs-item__content , .manga__item".into(),
 			search_manga_url_selector: "div.post-title a".into(),
 			search_manga_title_selector: "div.post-title a".into(),

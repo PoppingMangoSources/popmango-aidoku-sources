@@ -40,12 +40,14 @@
 		"title": "Adult content",
 		"hideFromHeader": true,
 		"options": [
+			"Default",
 			"All",
 			"None adult content",
 			"Only adult content"
 		],
 		"ids": [
 			"",
+			"all",
 			"0",
 			"1"
 		]

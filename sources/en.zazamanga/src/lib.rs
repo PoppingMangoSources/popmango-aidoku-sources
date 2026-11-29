@@ -43,16 +43,19 @@ impl Impl for ZazaManga {
 		}
 	}
 
-	// A restyled home: the chart and latest cards keep their titles in `p.widget-title`.
+	// A restyled home: the slider, chart and latest cards keep their titles in `p.widget-title`.
 	fn get_home(&self, params: &Params) -> Result<HomeLayout> {
 		let html = helpers::get_html(Request::get(BASE_URL)?)?;
-		let top_day: Vec<Link> = html
-			.select(".widget-manga-recent .comic-item")
-			.into_iter()
-			.flatten()
-			.filter_map(|item| home::card(params, &item, ".widget-title a", ".popular-img img"))
-			.map(Into::into)
-			.collect();
+		let cards = |items: &str, cover: &str| -> Vec<Link> {
+			html.select(items)
+				.into_iter()
+				.flatten()
+				.filter_map(|item| home::card(params, &item, ".widget-title a", cover))
+				.map(Into::into)
+				.collect()
+		};
+		let new_volumes = cards("#popular-carousel .slider-item", "img.img-slider");
+		let top_day = cards(".widget-manga-recent .comic-item", ".popular-img img");
 		let latest: Vec<MangaWithChapter> = html
 			.select(".page-listing-item .page-item-detail")
 			.into_iter()
@@ -68,18 +71,21 @@ impl Impl for ZazaManga {
 			})
 			.collect();
 		let mut components = Vec::new();
-		if !top_day.is_empty() {
+		if !new_volumes.is_empty() {
 			components.push(HomeComponent {
-				title: html
-					.select_first(".widget-manga-recent .heading")
-					.and_then(|el| el.text()),
-				subtitle: None,
-				value: HomeComponentValue::MangaList {
-					ranking: false,
-					page_size: Some(5),
-					entries: top_day,
+				title: Some("New Volumes".into()),
+				subtitle: Some("Popular Manga Update".into()),
+				value: HomeComponentValue::Scroller {
+					entries: new_volumes,
 					listing: None,
 				},
+			});
+		}
+		if !top_day.is_empty() {
+			components.push(HomeComponent {
+				title: Some("TOP DAY".into()),
+				subtitle: None,
+				value: home::ranked(top_day),
 			});
 		}
 		if !latest.is_empty() {

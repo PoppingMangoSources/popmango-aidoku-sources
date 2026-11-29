@@ -154,7 +154,9 @@ filters and settings. Chapter visibility controls remain useful: Show Locked Cha
 uses `showLocked`, defaults off and only appears where chapter lock metadata exists.
 Mixed comic/novel catalogues use `labelNovels`, default on, to append `(Novel)` without
 changing keys or reader routing, unless the site already marks its novel titles, as Rinko
-Comics does with `[Novel]` (owner's call). Eternal has novels but no locked chapters; its novel
+Comics does with `[Novel]` (owner's call). A site that marks novels only with a card badge
+(Madara's "Novel (…)") gets `(Novel)` from that badge with no setting (owner, Gourmet Scans).
+Eternal has novels but no locked chapters; its novel
 catalogue form uses `type=novel`.
 
 Iken keeps Latest Releases and New Releases, excluding the separate paid Latest Updates

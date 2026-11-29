@@ -3,7 +3,7 @@
 use super::{BASE_URL, MangaFree};
 use aidoku::{
 	DeepLinkHandler, DeepLinkResult, DynamicFilters, FilterValue, Home, HomeComponentValue, Source,
-	alloc::{String, format, vec},
+	alloc::{String, Vec, format, vec},
 };
 use aidoku_test::aidoku_test;
 use madara::Madara;
@@ -12,11 +12,31 @@ use madara::Madara;
 fn live_site_round_trip() {
 	let source = Madara::<MangaFree>::new();
 
+	// The site's own headings and order, with the row kinds the owner chose for each.
 	let home = source.get_home().unwrap();
-	assert!(
-		home.components
-			.iter()
-			.any(|c| matches!(c.value, HomeComponentValue::MangaChapterList { .. }))
+	let layout: Vec<_> = home
+		.components
+		.iter()
+		.map(|c| {
+			let kind = match c.value {
+				HomeComponentValue::Scroller { .. } => "scroller",
+				HomeComponentValue::MangaChapterList { .. } => "chapters",
+				HomeComponentValue::MangaList {
+					ranking: true,
+					page_size: Some(3),
+					..
+				} => "ranked",
+				_ => "other",
+			};
+			(c.title.as_deref().unwrap_or_default(), kind)
+		})
+		.collect();
+	assert_eq!(
+		layout,
+		[
+			("HOT MANGA UPDATES", "scroller"),
+			("LATEST MANGA UPDATES", "chapters")
+		]
 	);
 
 	let first = source.get_search_manga_list(None, 1, vec![]).unwrap();

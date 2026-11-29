@@ -1,6 +1,6 @@
 #![no_std]
-use aidoku::{Manga, Result, Source, Viewer, imports::net::Request, prelude::*};
-use madara::{Impl, LoadMoreStrategy, Madara, Params, helpers};
+use aidoku::{HomeLayout, Manga, Result, Source, Viewer, imports::net::Request, prelude::*};
+use madara::{Impl, LoadMoreStrategy, Madara, Params, helpers, home};
 
 mod models;
 #[cfg(test)]
@@ -36,6 +36,21 @@ impl Impl for ZinManga {
 			use_load_more_request: LoadMoreStrategy::Never,
 			..Default::default()
 		}
+	}
+
+	// The site capitalizes its headings, and the popular one also names the formats it covers.
+	fn get_home(&self, params: &Params) -> Result<HomeLayout> {
+		let mut layout = home::parse(params, &helpers::get_html(Request::get(BASE_URL)?)?);
+		if layout.components.is_empty() {
+			bail!("The home page had no sections");
+		}
+		for component in &mut layout.components {
+			component.title = component
+				.title
+				.take()
+				.map(|title| title.split(" - ").next().unwrap_or_default().to_uppercase());
+		}
+		Ok(layout)
 	}
 
 	// The series page has no chapters; its script loads them from this API.

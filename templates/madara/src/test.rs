@@ -91,8 +91,9 @@ fn review_home_follows_the_page() {
 		]
 	);
 
-	let HomeComponentValue::BigScroller { entries, .. } = &layout.components[0].value else {
-		panic!("the slider is a hero carousel");
+	// Slider cards have only a cover and title, so they are a plain scroller.
+	let HomeComponentValue::Scroller { entries, .. } = &layout.components[0].value else {
+		panic!("the slider is a scroller");
 	};
 	assert_eq!(entries.len(), 1);
 
@@ -113,15 +114,29 @@ fn review_home_follows_the_page() {
 	assert_eq!(entries[1].chapter.title.as_deref(), Some("The Altar"));
 	assert!(entries[1].chapter.date_uploaded.is_some());
 
-	assert!(matches!(
-		layout.components[2].value,
-		HomeComponentValue::MangaList { .. }
-	));
-	let HomeComponentValue::MangaChapterList { entries, .. } = &layout.components[3].value else {
-		panic!("a chart with chapter rows is a chapter list");
+	for chart in &layout.components[2..] {
+		assert!(matches!(chart.value, HomeComponentValue::Scroller { .. }));
+	}
+
+	let ranked = Params {
+		ranked_charts: true,
+		..Site.params()
 	};
-	assert_eq!(entries[0].chapter.key, "/manga/oak-tree/chapter-171/");
-	assert!(entries[0].chapter.date_uploaded.is_some());
+	let layout = home::parse(&ranked, &html);
+	assert!(matches!(
+		layout.components[0].value,
+		HomeComponentValue::Scroller { .. }
+	));
+	for chart in &layout.components[2..] {
+		assert!(matches!(
+			chart.value,
+			HomeComponentValue::MangaList {
+				ranking: true,
+				page_size: Some(3),
+				..
+			}
+		));
+	}
 }
 
 #[aidoku_test]
@@ -129,13 +144,91 @@ fn review_srcset_takes_the_widest_image() {
 	let params = Site.params();
 	let html = Html::parse_with_url(HOME, BASE_URL).unwrap();
 	let layout = home::parse(&params, &html);
-	let HomeComponentValue::BigScroller { entries, .. } = &layout.components[0].value else {
+	let HomeComponentValue::Scroller { entries, .. } = &layout.components[0].value else {
 		panic!();
 	};
 	assert_eq!(
-		entries[0].cover.as_deref(),
+		entries[0].image_url.as_deref(),
 		Some("https://example.com/roxana-350x476.webp")
 	);
+}
+
+#[aidoku_test]
+fn review_lazy_covers_skip_relative_paths_and_placeholders() {
+	use helpers::ElementImageAttr;
+	let html = Html::parse_fragment_with_url(
+		r#"<img id="zin" data-src="thumb/x.webp" data-backup="https://cdn.example.com/thumb/x.webp" src="https://cdn.example.com/thumb/x.webp">
+		<img id="lazy" data-src="https://example.com/lazy.webp" src="data:image/gif;base64,R0lGOD">
+		<img id="plain" src="https://example.com/plain.webp">
+		<img id="reader" data-src="
+			https://example.com/00.jpg">"#,
+		BASE_URL,
+	)
+	.unwrap();
+	let cover = |id: &str| {
+		html.select_first(&alloc::format!("#{id}"))
+			.unwrap()
+			.img_attr(false)
+	};
+	assert_eq!(
+		cover("zin").as_deref(),
+		Some("https://cdn.example.com/thumb/x.webp")
+	);
+	assert_eq!(
+		cover("lazy").as_deref(),
+		Some("https://example.com/lazy.webp")
+	);
+	assert_eq!(
+		cover("plain").as_deref(),
+		Some("https://example.com/plain.webp")
+	);
+	// Reader pages pad their lazy URL with whitespace.
+	assert_eq!(
+		cover("reader").as_deref(),
+		Some("https://example.com/00.jpg")
+	);
+}
+
+#[aidoku_test]
+fn review_adult_setting_and_its_search_override() {
+	use aidoku::imports::defaults::{DefaultValue, defaults_set};
+	let adult = |filters: &[FilterValue]| {
+		filters.iter().find_map(|filter| match filter {
+			FilterValue::Select { id, value } if id == "adult" => Some(value.clone()),
+			_ => None,
+		})
+	};
+	let card = Html::parse_fragment_with_url(
+		r#"<div class="item"><a href="https://example.com/manga/x/">X</a><span class="manga-title-badges custom adult">18+</span></div>"#,
+		BASE_URL,
+	)
+	.unwrap();
+	let card = card.select_first(".item").unwrap();
+
+	assert_eq!(adult(&helpers::with_adult_setting(vec![])), None);
+	assert!(helpers::adult_shown(&card));
+
+	defaults_set("adultContent", DefaultValue::String("0".into()));
+	assert_eq!(
+		adult(&helpers::with_adult_setting(vec![])).as_deref(),
+		Some("0")
+	);
+	assert!(!helpers::adult_shown(&card));
+	// A search's own choice wins, and its "all" sends nothing.
+	let only = vec![FilterValue::Select {
+		id: "adult".into(),
+		value: "1".into(),
+	}];
+	assert_eq!(
+		adult(&helpers::with_adult_setting(only)).as_deref(),
+		Some("1")
+	);
+	let all = vec![FilterValue::Select {
+		id: "adult".into(),
+		value: "all".into(),
+	}];
+	assert_eq!(adult(&helpers::with_adult_setting(all)), None);
+	defaults_set("adultContent", DefaultValue::String("".into()));
 }
 
 #[aidoku_test]

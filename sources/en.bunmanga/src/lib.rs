@@ -17,6 +17,7 @@ impl Impl for BunManga {
 	fn params(&self) -> Params {
 		Params {
 			base_url: BASE_URL.into(),
+			ranked_charts: true,
 			use_load_more_request: LoadMoreStrategy::Never,
 			..Default::default()
 		}

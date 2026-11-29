@@ -54,9 +54,16 @@ impl ElementImageAttr for Element {
 			self.attr("style")
 				.and_then(|s| extract_between(&s, "url(", ")").map(|s| s.into()))
 		};
+		// A relative lazy path (Zinmanga's `thumb/x.webp`) points at the CDN, not this host, and
+		// `data-backup` holds the real image when `src` is repeated with a placeholder (ZazaManga).
 		let fallback = || {
 			self.attr("data-src")
 				.or_else(|| self.attr("data-lazy-src"))
+				.filter(|url| {
+					let url = url.trim_start();
+					url.starts_with("http") || url.starts_with("//")
+				})
+				.or_else(|| self.attr("data-backup"))
 				.or_else(|| {
 					self.attr("srcset").and_then(|srcset| {
 						srcset
@@ -359,11 +366,45 @@ pub fn has_novel_badge(card: &Element) -> bool {
 }
 
 pub fn novel_label(title: String, is_novel: bool) -> String {
-	if is_novel && crate::settings::label_novels() {
+	if is_novel {
 		format!("{title} (Novel)")
 	} else {
 		title
 	}
+}
+
+// Cards badge adult titles, so home rows follow the Adult content setting like search does.
+pub fn adult_shown(card: &Element) -> bool {
+	let adult = card.select_first(".manga-title-badges.adult").is_some();
+	match crate::settings::adult_content().as_str() {
+		"0" => !adult,
+		"1" => adult,
+		_ => true,
+	}
+}
+
+// The Adult content setting applies unless the search picks its own; "all" asks for every title.
+pub fn with_adult_setting(mut filters: Vec<FilterValue>) -> Vec<FilterValue> {
+	let picked = filters
+		.iter()
+		.position(|filter| matches!(filter, FilterValue::Select { id, .. } if id == "adult"));
+	match picked {
+		Some(index) => {
+			if matches!(&filters[index], FilterValue::Select { value, .. } if value == "all") {
+				filters.remove(index);
+			}
+		}
+		None => {
+			let value = crate::settings::adult_content();
+			if !value.is_empty() {
+				filters.push(FilterValue::Select {
+					id: "adult".into(),
+					value,
+				});
+			}
+		}
+	}
+	filters
 }
 
 // parses chapter date string (either relative or with the configured format)
