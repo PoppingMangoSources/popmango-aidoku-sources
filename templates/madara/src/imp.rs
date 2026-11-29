@@ -157,7 +157,9 @@ pub trait Impl {
 		});
 		manga.description = html
 			.select_first(&params.details_description_selector)
-			.and_then(|div| helpers::description(&div));
+			.and_then(|div| {
+				helpers::description(&div, &params.details_description_paragraph_selector)
+			});
 		manga.tags = html
 			.select(&params.details_tag_selector)
 			.map(|els| els.filter_map(|el| el.text()).collect());

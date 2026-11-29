@@ -1,5 +1,5 @@
 #![no_std]
-use aidoku::{Source, prelude::*};
+use aidoku::{Source, Viewer, prelude::*};
 use madara::{Impl, LoadMoreStrategy, Madara, Params};
 
 #[cfg(test)]
@@ -19,6 +19,8 @@ impl Impl for MangaFree {
 			base_url: BASE_URL.into(),
 			use_new_chapter_endpoint: true,
 			use_load_more_request: LoadMoreStrategy::Never,
+			// No series carries a type, and nearly all are webtoons.
+			default_viewer: Viewer::Webtoon,
 			..Default::default()
 		}
 	}

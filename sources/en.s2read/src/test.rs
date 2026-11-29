@@ -94,4 +94,38 @@ fn live_site_round_trip() {
 		})
 	);
 	assert!(!source.get_page_list(manga, chapter).unwrap().is_empty());
+	// The live synopsis stops before the site's own footer.
+	let description = source.get_manga_update(
+		aidoku::Manga {
+			key: "/manga/the-villainess-s-nursery-official/".into(),
+			..Default::default()
+		},
+		true,
+		false,
+	);
+	let description = description.unwrap().description.unwrap();
+	assert!(description.contains("Fiora"), "{description}");
+	assert!(!description.contains("S2manga"), "{description}");
+}
+
+#[aidoku_test]
+fn review_description_leaves_out_the_site_footer() {
+	use aidoku::imports::html::Html;
+	use madara::Impl;
+	let html = Html::parse_fragment_with_url(
+		r#"<div class="summary__content"><h1><a href="/manga/x/">X</a></h1>
+		<p><strong>Read X / 엑스</strong></p>
+		<p>Yerin is <em>reincarnated</em> as Fiora.</p>
+		<p><a href="https://s2read.com/manga/?m_orderby=views"><strong><u>Search for series of same genre(s)</u></strong></a></p>
+		<p>Welcome to <strong><a href="https://s2read.com/manga-tag/s2manga/">S2manga</a></strong> site, just read and feel</p></div>"#,
+		BASE_URL,
+	)
+	.unwrap();
+	let container = html.select_first(".summary__content").unwrap();
+	let params = S2Read.params();
+	assert_eq!(
+		madara::helpers::description(&container, &params.details_description_paragraph_selector)
+			.as_deref(),
+		Some("**Read X / 엑스**\n\nYerin is *reincarnated* as Fiora.")
+	);
 }

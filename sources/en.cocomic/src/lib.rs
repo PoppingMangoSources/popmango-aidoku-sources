@@ -91,7 +91,9 @@ impl Impl for Cocomic {
 			.filter(|v| !v.is_empty());
 		manga.description = html
 			.select_first(&params.details_description_selector)
-			.and_then(|div| madara_helpers::description(&div));
+			.and_then(|div| {
+				madara_helpers::description(&div, &params.details_description_paragraph_selector)
+			});
 		// Cocomic mixes chapter tags (`Ch.133`) into `a.asura-genre-tag`.
 		let mut tags: Vec<String> = html
 			.select(&params.details_tag_selector)

@@ -383,17 +383,15 @@ pub fn novel_label(title: String, is_novel: bool) -> String {
 }
 
 // Headings ("Synopsis", "PV") and video embeds sit beside the synopsis paragraphs.
-pub fn description(container: &Element) -> Option<String> {
-	let paragraphs: Vec<Element> = container
-		.select("p")
-		.map(Iterator::collect)
-		.unwrap_or_default();
-	let text = if paragraphs.is_empty() {
+pub fn description(container: &Element, paragraph: &str) -> Option<String> {
+	let text = if container.select_first("p").is_none() {
 		crate::markdown::text(container)
 	} else {
-		paragraphs
-			.iter()
-			.map(crate::markdown::text)
+		container
+			.select(paragraph)
+			.into_iter()
+			.flatten()
+			.map(|p| crate::markdown::text(&p))
 			.filter(|text| !text.is_empty())
 			.collect::<Vec<_>>()
 			.join("\n\n")

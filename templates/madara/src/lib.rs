@@ -69,6 +69,8 @@ pub struct Params {
 	pub details_author_selector: Cow<'static, str>,
 	pub details_artist_selector: Cow<'static, str>,
 	pub details_description_selector: Cow<'static, str>,
+	// the synopsis paragraphs inside the description, leaving out a site's own footer
+	pub details_description_paragraph_selector: Cow<'static, str>,
 	pub details_tag_selector: Cow<'static, str>,
 	pub details_status_selector: Cow<'static, str>,
 	pub details_type_selector: Cow<'static, str>,
@@ -126,6 +128,7 @@ impl Default for Params {
 										   div.summary_content div.post-content_item > h5 + div, \
 										   div.summary_content div.manga-excerpt"
 				.into(),
+			details_description_paragraph_selector: "p".into(),
 			details_tag_selector: "div.genres-content a".into(),
 			details_status_selector: "div.summary-heading:contains(Status) + div".into(),
 			details_type_selector: "div.post-content_item:contains(Type) div.summary-content"
