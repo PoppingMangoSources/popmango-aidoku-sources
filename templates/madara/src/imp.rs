@@ -351,8 +351,7 @@ pub trait Impl {
 		}
 
 		let Some(chapter_protector) = html.select_first(&params.chapter_protector_selector) else {
-			// Pages marked `referrerpolicy=origin` (Zin Manga, ZazaManga) are fetched with only the
-			// site as referer, as a browser and the clients that read them do.
+			// Pages marked `referrerpolicy=origin` (Zin Manga, ZazaManga) take only the site as referer.
 			let referer = if html.select_first("img[referrerpolicy=origin]").is_some() {
 				format!("{}/", params.base_url)
 			} else {

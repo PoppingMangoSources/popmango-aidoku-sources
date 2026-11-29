@@ -70,8 +70,21 @@ deep links.
 > newlines before the URL, so the absolute-URL check trims first; without it every page of
 > Mangasushi and KSGroupScans read "No pages found".
 
-> ⚠️ In `aidoku-test-runner`, `text_with_newlines()` returns `None` (its fragment has no
-> `body`), so descriptions cannot be checked in tests; check them in the app.
+> ⚠️ Descriptions keep only the synopsis `<p>`s when there are any, converted to Markdown with
+> their italics and bold (`helpers::description`, `markdown::text`): Gourmet puts "Synopsis" and
+> "PV" headings and a YouTube embed in the same block. The old `text_with_newlines()` lost the
+> emphasis and returned `None` in the test runner; this path is tested
+> (`review_details_description_and_viewer`).
+
+> ⚠️ Viewer: a webtoon, long strip, manhwa or manhua genre picks the webtoon reader before the
+> Type, which S2read and others often leave at "Manga"; `viewer_override` (named after
+> MangaThemesia's) forces one reader for a site whose types are wrong (Bun Manga).
+
+> ⚠️ Zin Manga's and ZazaManga's reader images carry `referrerpolicy="origin"`, so their pages
+> are requested with only the site as referer, as a browser does. Their image host answered every
+> referer from the sandbox, so whether this is what fixes pages that stayed blank in the app is
+> unconfirmed (2026-11-29). The two sites' shared Params live in `child_theme.rs`, after
+> MangaThemesia's module of the same name.
 
 > ⚠️ Zin Manga and ZazaManga: a query-less search pages badly (ZazaManga repeats page 1, Zin
 > overlaps it), so browsing uses their `/manga` archive (`browse_path`, `?page=N`). ZazaManga's

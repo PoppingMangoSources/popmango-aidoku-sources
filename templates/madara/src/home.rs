@@ -9,8 +9,7 @@ use aidoku::{
 	imports::html::{Document, Element},
 };
 
-// The page's own order: popular sliders, the latest column, then the sidebar charts, which
-// `ranked_charts` shows as a ranked list.
+// The page's own order: popular sliders, the latest column, then the sidebar charts.
 pub fn parse(params: &Params, html: &Document) -> HomeLayout {
 	let mut components = Vec::new();
 	let mut latest: Option<(Option<String>, Vec<MangaWithChapter>)> = None;

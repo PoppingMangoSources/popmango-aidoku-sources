@@ -594,6 +594,17 @@ call: change it or say why not); **—** needs the site or the app, so it is rea
 | A source written standalone to avoid a template hook (kkantan, #684) | Add an optional `Impl` hook with a default that leaves other consumers unchanged, and implement it only in the source that needs it. | R |
 | "if the home page can be constructed generically for both sources that would be good, but otherwise each source could implement the home page individually and leave the template implementation empty" (kkantan, #850) | The Madara home is generic in the template; a consumer whose page differs (ZazaManga, Zin Manga's headings, Gourmet's Completed row) overrides `get_home` itself. | R |
 
+### From the Madara consumers' third round (owner's in-app checks, 2026-11-29)
+
+| What was flagged | The rule | |
+|---|---|---|
+| Bun Manga's webtoons opened in the paged reader ("almost everything on the site is mistagged as manga") | Give a template a `viewer_override: Option<Viewer>` (merged MangaThemesia's name) and set it where a site's types are wrong. | R |
+| S2read titles with a Webtoon genre opened paged | Read the webtoon reader from the genres too ("Webtoon(s)", "Long strip", "Manhwa", "Manhua"), as merged MangaGo and VyManga do, before the Type. | R |
+| Gourmet's description held "Synopsis"/"PV" headings and lost its italics and bold | Take a description from its paragraphs and convert inline emphasis to Markdown with escaping, as merged FlameComics does; test it with headings and an embed beside the paragraphs. | R |
+| Zin Manga and ZazaManga pages stayed blank in the app while other clients loaded them | Follow the page's `referrerpolicy`: images marked `origin` get only the site as referer, as the working clients send. | I |
+| Cocomic kept its own copies of the template's image picker, srcset parser and image request | A consumer uses the template's helpers instead of copies; delete a copy once the template covers its case. | R |
+| Zin Manga and ZazaManga repeated six identical Params | Sites on one derived theme share them through a `child_theme` module, as merged MangaThemesia's child theme sites do. | R |
+
 ### From #934, #935 and #936 (`multi.onisaga`, `en.rinkocomics`, `en.templescan`)
 
 | What was flagged | The rule | |
