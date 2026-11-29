@@ -9,7 +9,6 @@ use aidoku::{
 	Link, Listing, Manga, MangaPageResult, MangaStatus, MultiSelectFilter, Page, PageContent,
 	PageContext, Result, Source, Viewer,
 	alloc::{String, Vec, format, vec},
-	helpers::element::ElementHelpers,
 	imports::{
 		html::{Document, Element},
 		net::{Request, TimeUnit, set_rate_limit},
@@ -19,8 +18,8 @@ use aidoku::{
 };
 use helpers::{
 	BASE_URL, LOCK_SUFFIX, append_style_list, card_manga, clean, clean_chapter_title, hero_entries,
-	is_valid_genre, listing, listing_date, parse_manga_chapter_path, reader_image_url,
-	swimlane_latest, swimlane_manga,
+	image_url, is_valid_genre, listing, listing_date, parse_manga_chapter_path, swimlane_latest,
+	swimlane_manga,
 };
 use madara::{
 	Impl, LoadMoreStrategy, Madara, Params,
@@ -92,11 +91,7 @@ impl Impl for Cocomic {
 			.filter(|v| !v.is_empty());
 		manga.description = html
 			.select_first(&params.details_description_selector)
-			.and_then(|div| div.text_with_newlines())
-			.and_then(|t| {
-				let t = t.trim();
-				(!t.is_empty()).then(|| t.into())
-			});
+			.and_then(|div| madara_helpers::description(&div));
 		// Cocomic mixes chapter tags (`Ch.133`) into `a.asura-genre-tag`.
 		let mut tags: Vec<String> = html
 			.select(&params.details_tag_selector)
@@ -284,7 +279,7 @@ impl Impl for Cocomic {
 			.into_iter()
 			.flatten()
 			.filter_map(|img| {
-				let src = reader_image_url(&img)?;
+				let src = image_url(&img)?;
 				Some(Page {
 					content: PageContent::url_context(src, context.clone()),
 					..Default::default()
@@ -301,20 +296,6 @@ impl Impl for Cocomic {
 			bail!("This chapter's pages are unavailable on Cocomic");
 		}
 		bail!("No pages found");
-	}
-
-	fn get_image_request(
-		&self,
-		params: &Params,
-		url: String,
-		context: Option<PageContext>,
-	) -> Result<Request> {
-		let referer = context
-			.as_ref()
-			.and_then(|ctx| ctx.get("Referer"))
-			.cloned()
-			.unwrap_or_else(|| format!("{}/", params.base_url));
-		Ok(Request::get(url)?.header("Referer", &referer))
 	}
 
 	fn handle_deep_link(&self, _params: &Params, url: String) -> Result<Option<DeepLinkResult>> {

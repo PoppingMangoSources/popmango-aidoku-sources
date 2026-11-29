@@ -373,6 +373,25 @@ pub fn novel_label(title: String, is_novel: bool) -> String {
 	}
 }
 
+// Headings ("Synopsis", "PV") and video embeds sit beside the synopsis paragraphs.
+pub fn description(container: &Element) -> Option<String> {
+	let paragraphs: Vec<Element> = container
+		.select("p")
+		.map(Iterator::collect)
+		.unwrap_or_default();
+	let text = if paragraphs.is_empty() {
+		crate::markdown::text(container)
+	} else {
+		paragraphs
+			.iter()
+			.map(crate::markdown::text)
+			.filter(|text| !text.is_empty())
+			.collect::<Vec<_>>()
+			.join("\n\n")
+	};
+	(!text.is_empty()).then_some(text)
+}
+
 // Cards badge adult titles, so home rows follow the Adult content setting like search does.
 pub fn adult_shown(card: &Element) -> bool {
 	let adult = card.select_first(".manga-title-badges.adult").is_some();

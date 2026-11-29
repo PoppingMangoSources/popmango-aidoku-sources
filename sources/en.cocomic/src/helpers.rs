@@ -64,34 +64,8 @@ pub fn parse_manga_chapter_path(value: &str) -> Option<(String, Option<String>)>
 	Some((manga_key, chapter_key))
 }
 
-fn largest_srcset(srcset: &str) -> Option<&str> {
-	srcset
-		.split(',')
-		.filter_map(|entry| {
-			let mut parts = entry.split_whitespace();
-			let url = parts.next()?;
-			let width = parts
-				.next()
-				.and_then(|w| w.strip_suffix('w'))
-				.and_then(|w| w.parse::<u32>().ok())
-				.unwrap_or(0);
-			Some((url, width))
-		})
-		.max_by_key(|(_, width)| *width)
-		.map(|(url, _)| url)
-}
-
-pub fn reader_image_url(img: &Element) -> Option<String> {
-	let from_srcset = img
-		.attr("data-srcset")
-		.or_else(|| img.attr("srcset"))
-		.and_then(|s| largest_srcset(&s).map(String::from));
-	img.attr("data-cfsrc")
-		.or_else(|| img.attr("data-src"))
-		.or_else(|| img.attr("data-lazy-src"))
-		.or(from_srcset)
-		.or_else(|| img.attr("src"))
-		.and_then(|raw| abs_url(&raw))
+pub fn image_url(img: &Element) -> Option<String> {
+	img.img_attr(false).and_then(|url| abs_url(&url))
 }
 
 pub fn listing_date(text: &str) -> Option<i64> {
@@ -218,13 +192,6 @@ pub fn is_valid_genre(label: &str) -> bool {
 			.any(|c| ('\u{F000}'..='\u{F8FF}').contains(&c))
 }
 
-fn cover_of(element: &Element) -> Option<String> {
-	element
-		.select_first("img")
-		.and_then(|image| image.img_attr(false))
-		.and_then(|url| abs_url(&url))
-}
-
 fn style_image_url(style: &str) -> Option<String> {
 	let start = style.find("url(")? + 4;
 	let rest = &style[start..];
@@ -247,7 +214,7 @@ pub fn card_manga(item: &Element) -> Option<Manga> {
 		url: Some(format!("{BASE_URL}{key}")),
 		key,
 		title,
-		cover: cover_of(item),
+		cover: item.select_first("img").and_then(|img| image_url(&img)),
 		..Default::default()
 	})
 }

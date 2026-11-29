@@ -158,22 +158,7 @@ pub trait Impl {
 		});
 		manga.description = html
 			.select_first(&params.details_description_selector)
-			.map(|div| {
-				// Headings ("Synopsis", "PV") and video embeds sit beside the synopsis paragraphs.
-				let paragraphs: Vec<Element> =
-					div.select("p").map(Iterator::collect).unwrap_or_default();
-				if paragraphs.is_empty() {
-					markdown::text(&div)
-				} else {
-					paragraphs
-						.iter()
-						.map(markdown::text)
-						.filter(|text| !text.is_empty())
-						.collect::<Vec<_>>()
-						.join("\n\n")
-				}
-			})
-			.filter(|text| !text.is_empty());
+			.and_then(|div| helpers::description(&div));
 		manga.tags = html
 			.select(&params.details_tag_selector)
 			.map(|els| els.filter_map(|el| el.text()).collect());
