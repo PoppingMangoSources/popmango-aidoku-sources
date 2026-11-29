@@ -157,7 +157,7 @@ fn review_srcset_takes_the_widest_image() {
 fn review_lazy_covers_skip_relative_paths_and_placeholders() {
 	use helpers::ElementImageAttr;
 	let html = Html::parse_fragment_with_url(
-		r#"<img id="zin" data-src="thumb/x.webp" data-backup="https://cdn.example.com/thumb/x.webp" src="https://cdn.example.com/thumb/x.webp">
+		r#"<img id="relative" data-src="thumb/x.webp" data-backup="https://cdn.example.com/thumb/x.webp" src="https://cdn.example.com/thumb/x.webp">
 		<img id="lazy" data-src="https://example.com/lazy.webp" src="data:image/gif;base64,R0lGOD">
 		<img id="plain" src="https://example.com/plain.webp">
 		<img id="reader" data-src="
@@ -171,7 +171,7 @@ fn review_lazy_covers_skip_relative_paths_and_placeholders() {
 			.img_attr(false)
 	};
 	assert_eq!(
-		cover("zin").as_deref(),
+		cover("relative").as_deref(),
 		Some("https://cdn.example.com/thumb/x.webp")
 	);
 	assert_eq!(
@@ -228,6 +228,20 @@ fn review_adult_setting_and_its_search_override() {
 		value: "all".into(),
 	}];
 	assert_eq!(adult(&helpers::with_adult_setting(all)), None);
+	// An empty "Default" value keeps the setting and is never sent as `adult=`.
+	let default = vec![FilterValue::Select {
+		id: "adult".into(),
+		value: "".into(),
+	}];
+	let request = helpers::get_search_request(
+		&Site.params(),
+		None,
+		1,
+		helpers::with_adult_setting(default),
+	)
+	.unwrap();
+	let url = request.url().unwrap();
+	assert!(url.contains("adult=0") && !url.contains("adult=&"), "{url}");
 	defaults_set("adultContent", DefaultValue::String("".into()));
 }
 

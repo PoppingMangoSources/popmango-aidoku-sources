@@ -8,7 +8,8 @@ use super::{
 	},
 };
 use aidoku::{
-	DeepLinkHandler, DynamicFilters, Home, HomeComponentValue, ListingProvider, Manga, Source,
+	DeepLinkHandler, DynamicFilters, Home, HomeComponentValue, ListingProvider, Manga, PageContent,
+	Source,
 	alloc::{String, Vec, format, vec},
 	imports::{
 		defaults::{DefaultValue, defaults_set},
@@ -194,6 +195,14 @@ fn home_listings_search_details_and_pages() {
 		.get_page_list(details.clone(), chapters[0].clone())
 		.unwrap();
 	assert!(!pages.is_empty());
+	// Every page is a real image url, not a lazy placeholder.
+	for page in &pages {
+		let PageContent::Url(url, _) = &page.content else {
+			panic!("page is not a url");
+		};
+		assert!(url.starts_with("https://"), "{url}");
+		assert!(!url.contains("data:image"), "{url}");
+	}
 
 	let deep = source
 		.handle_deep_link(format!("{BASE_URL}/manga/genius-martial-arts-trainer/"))

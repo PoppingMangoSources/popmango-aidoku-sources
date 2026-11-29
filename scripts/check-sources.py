@@ -684,10 +684,32 @@ def check_template_http(template: str) -> None:
             fail(path, f"bypasses {template} HTTP status checks; use checked fetch helpers")
 
 
+def consumer_names(template: str) -> list[str]:
+    names = []
+    for manifest in sorted((ROOT / "sources").glob("*/Cargo.toml")):
+        metadata = manifest.parent / "res/source.json"
+        if template in template_dependencies(manifest.parent) and metadata.exists():
+            try:
+                name = json.loads(metadata.read_text()).get("info", {}).get("name")
+            except json.JSONDecodeError:
+                continue
+            if isinstance(name, str) and name:
+                names.append(name)
+    return names
+
+
 def check_template_review(template: str) -> None:
+    # No other sources named in code comments (AGENTS.md / CLAUDE.md section 9), a template's consumers included.
+    names = {re.sub(r"\s+", "", name).lower(): name for name in consumer_names(template)}
     for path in (ROOT / "templates" / template / "src").glob("*.rs"):
         if path.name not in {"test.rs", "source_test.rs"}:
             check_item_spacing(path, path.read_text())
+            for number, line in enumerate(path.read_text().splitlines(), 1):
+                comment = re.search(r"(?:^|\s)//(.*)", line)
+                squashed = re.sub(r"\s+", "", comment.group(1)).lower() if comment else ""
+                for key, name in names.items():
+                    if key in squashed:
+                        fail(path, f"line {number} names the consumer {name!r} in a comment; describe the site's behaviour instead")
     if template != "keyoapp":
         return
     for path in (ROOT / "templates" / template / "src").glob("*.rs"):

@@ -178,7 +178,7 @@ pub trait Impl {
 		{
 			manga.title = helpers::novel_label(core::mem::take(&mut manga.title), true);
 		}
-		// A webtoon genre outranks the type, which many sites leave at "Manga" (S2read).
+		// A webtoon genre outranks the type, which many sites leave at "Manga".
 		let long_strip = manga.tags.iter().flatten().any(|tag| {
 			matches!(
 				tag.to_ascii_lowercase().as_str(),
@@ -351,7 +351,7 @@ pub trait Impl {
 		}
 
 		let Some(chapter_protector) = html.select_first(&params.chapter_protector_selector) else {
-			// Pages marked `referrerpolicy=origin` (Zin Manga, ZazaManga) take only the site as referer.
+			// Pages marked `referrerpolicy=origin` take only the site as referer.
 			let referer = if html.select_first("img[referrerpolicy=origin]").is_some() {
 				format!("{}/", params.base_url)
 			} else {

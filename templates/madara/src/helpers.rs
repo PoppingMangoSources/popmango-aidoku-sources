@@ -54,8 +54,8 @@ impl ElementImageAttr for Element {
 			self.attr("style")
 				.and_then(|s| extract_between(&s, "url(", ")").map(|s| s.into()))
 		};
-		// A relative lazy path (Zinmanga's `thumb/x.webp`) points at the CDN, not this host, and
-		// `data-backup` holds the real image when `src` is repeated with a placeholder (ZazaManga).
+		// A relative lazy path (`thumb/x.webp`) points at a CDN, not this host, and `data-backup`
+		// holds the real image when `src` is repeated with a placeholder.
 		let fallback = || {
 			self.attr("data-src")
 				.or_else(|| self.attr("data-lazy-src"))
@@ -154,7 +154,7 @@ pub fn get_search_request(
 				};
 				qs.push(&id, Some(value));
 			}
-			FilterValue::Select { id, value } => {
+			FilterValue::Select { id, value } if !value.is_empty() => {
 				qs.push(&id, Some(&value));
 			}
 			FilterValue::MultiSelect { id, included, .. } => {
@@ -263,7 +263,7 @@ pub fn get_search_load_more_request(
 					_ => continue,
 				};
 			}
-			FilterValue::Select { id, value } => match id.as_str() {
+			FilterValue::Select { id, value } if !value.is_empty() => match id.as_str() {
 				"adult" => {
 					qs.push(
 						&format!("vars[meta_query][{meta_query_idx}][key]"),
@@ -406,7 +406,9 @@ pub fn adult_shown(card: &Element) -> bool {
 pub fn with_adult_setting(mut filters: Vec<FilterValue>) -> Vec<FilterValue> {
 	let picked = filters
 		.iter()
-		.position(|filter| matches!(filter, FilterValue::Select { id, .. } if id == "adult"));
+		.position(|filter| {
+			matches!(filter, FilterValue::Select { id, value } if id == "adult" && !value.is_empty())
+		});
 	match picked {
 		Some(index) => {
 			if matches!(&filters[index], FilterValue::Select { value, .. } if value == "all") {

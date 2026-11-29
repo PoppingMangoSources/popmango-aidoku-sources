@@ -70,12 +70,11 @@ impl Impl for GourmetScans {
 	// The page has no completed row, so its Completed status search adds one under latest.
 	fn get_home(&self, params: &Params) -> Result<HomeLayout> {
 		let mut layout = home::parse(params, &helpers::get_html(Request::get(BASE_URL)?)?);
+		// An added row that fails to load shouldn't take the site's own rows with it.
 		let entries: Vec<_> = self
-			.completed(params, 1)?
-			.entries
-			.into_iter()
-			.map(Into::into)
-			.collect();
+			.completed(params, 1)
+			.map(|result| result.entries.into_iter().map(Into::into).collect())
+			.unwrap_or_default();
 		if !entries.is_empty() {
 			let after_latest = layout
 				.components

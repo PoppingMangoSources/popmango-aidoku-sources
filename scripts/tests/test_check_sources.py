@@ -43,6 +43,18 @@ class CardRuleTests(unittest.TestCase):
             checks.check_template_locks(self.source)
             self.assertEqual(bool(checks.failures), fails)
 
+    def test_template_comment_names_no_consumer(self):
+        (self.source / "Cargo.toml").write_text('[dependencies]\ntheme = { path = "../../templates/theme" }\n')
+        (self.source / "res/source.json").write_text('{"info": {"name": "Zin Manga"}}\n')
+        src = checks.ROOT / "templates/theme/src"
+        src.mkdir(parents=True)
+        for comment, fails in [("// Pages on ZinManga take only the site as referer.", True),
+                               ("// Pages marked `origin` take only the site as referer.", False)]:
+            checks.failures.clear()
+            (src / "imp.rs").write_text(f'{comment}\nconst URL: &str = "https://zinmanga.net";\n')
+            checks.check_template_review("theme")
+            self.assertEqual(bool(checks.failures), fails)
+
     def test_reviewed_lock_sync_keeps_upstream_version(self):
         with patch.object(checks, "git", return_value="sources/en.example/Cargo.lock\n"):
             checks.check_version_bump(self.source, 2, "upstream/main", lock_sync=True)

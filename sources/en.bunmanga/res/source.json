@@ -2,7 +2,7 @@
 	"info": {
 		"id": "en.bunmanga",
 		"name": "BunManga",
-		"version": 13,
+		"version": 14,
 		"url": "https://bunmanga.com",
 		"contentRating": 2,
 		"languages": ["en"],
