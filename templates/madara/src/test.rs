@@ -166,7 +166,7 @@ fn review_lazy_covers_skip_relative_paths_and_placeholders() {
 	)
 	.unwrap();
 	let cover = |id: &str| {
-		html.select_first(&alloc::format!("#{id}"))
+		html.select_first(alloc::format!("#{id}"))
 			.unwrap()
 			.img_attr(false)
 	};
