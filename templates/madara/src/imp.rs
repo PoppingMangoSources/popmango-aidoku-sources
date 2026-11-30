@@ -135,10 +135,6 @@ pub trait Impl {
 		Ok(manga)
 	}
 
-	/// Fills in a manga's details from its already-fetched detail page.
-	///
-	/// Split out so sources that fetch chapters their own way can reuse the
-	/// shared detail parsing without refetching the page.
 	fn apply_manga_details(&self, params: &Params, manga: &mut Manga, html: &Document, url: &str) {
 		manga.title = html
 			.select_first(&params.details_title_selector)
@@ -448,7 +444,6 @@ pub trait Impl {
 		listing: Listing,
 		page: i32,
 	) -> Result<MangaPageResult> {
-		// The home's latest column is the only listing.
 		if listing.id != "latest" {
 			bail!("Unknown listing");
 		}

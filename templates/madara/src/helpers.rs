@@ -169,7 +169,7 @@ pub fn get_search_request(
 			_ => {}
 		}
 	}
-	// The search's own Adult content choice replaces the setting; "all" asks for every title.
+	// "all" lifts the setting.
 	if !adult.is_empty() && adult != "all" {
 		qs.push("adult", Some(&adult));
 	}
@@ -337,7 +337,6 @@ pub fn get_search_load_more_request(
 		.header("Content-Type", "application/x-www-form-urlencoded"))
 }
 
-// An error page parses as an empty one, so a status other than 2xx is an error.
 pub fn response(request: Request) -> Result<Response> {
 	let response = request.send()?;
 	let status = response.status_code();
@@ -429,7 +428,6 @@ pub fn description(container: &Element, paragraph: &str) -> Option<String> {
 	(!text.is_empty()).then_some(text)
 }
 
-// Cards badge adult titles, so home rows follow the Adult content setting like search does.
 pub fn adult_shown(card: &Element) -> bool {
 	let adult = card.select_first(".manga-title-badges.adult").is_some();
 	match crate::settings::adult_content().as_str() {

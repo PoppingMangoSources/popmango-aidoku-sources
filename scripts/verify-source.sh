@@ -6,11 +6,18 @@ source "$(dirname "$0")/toolchain.sh"
 dir=$(cd "${1:?provide a source directory}" && pwd)
 test -f "$dir/Cargo.toml"
 cd "$dir"
+lints=("${SOURCE_LINTS[@]}")
+# Code that is upstream's, unchanged (a consumer a template branch only bumps), keeps upstream's gate.
+if git rev-parse -q --verify refs/remotes/upstream/main >/dev/null &&
+	git cat-file -e "refs/remotes/upstream/main:$(git rev-parse --show-prefix)src" 2>/dev/null &&
+	git diff --quiet refs/remotes/upstream/main -- src; then
+	lints=()
+fi
 cargo fmt --check
-cargo clippy --target wasm32-unknown-unknown -- -D warnings "${SOURCE_LINTS[@]}"
+cargo clippy --target wasm32-unknown-unknown -- -D warnings "${lints[@]}"
 # The plain lint skips the test module; lint it too when there is one.
 if grep -qs 'aidoku_test' src/*.rs; then
-	cargo clippy --tests --target wasm32-unknown-unknown -- -D warnings "${SOURCE_LINTS[@]}"
+	cargo clippy --tests --target wasm32-unknown-unknown -- -D warnings "${lints[@]}"
 fi
 RUSTFLAGS=-Dwarnings aidoku package
 test -s package.aix

@@ -68,7 +68,6 @@ impl Impl for GourmetScans {
 		}
 	}
 
-	// Completed is a status search, separate from the homepage.
 	fn get_home(&self, params: &Params) -> Result<HomeLayout> {
 		let homepage = helpers::get_html(Request::get(BASE_URL)?);
 		let completed = self.completed(params, 1);

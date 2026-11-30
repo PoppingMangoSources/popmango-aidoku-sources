@@ -9,7 +9,6 @@ use aidoku::{
 	imports::html::{Document, Element},
 };
 
-// The page's own order: popular sliders, the latest column, then the sidebar charts.
 pub fn parse(params: &Params, html: &Document) -> HomeLayout {
 	let mut components = Vec::new();
 	let mut latest: Option<(Option<String>, Vec<MangaWithChapter>)> = None;
@@ -48,7 +47,6 @@ pub fn parse(params: &Params, html: &Document) -> HomeLayout {
 		let title = block
 			.select_first(".widget-heading .heading, .c-blog__heading h4, .widget-heading")
 			.and_then(|el| el.text());
-		// Slider and chart cards carry only a cover and title, so neither is a big scroller.
 		let slider = block.has_class("widget-manga-popular-slider");
 		let (items, link, cover) = if slider {
 			(".slider__item", ".post-title a", ".slider__thumb img")
