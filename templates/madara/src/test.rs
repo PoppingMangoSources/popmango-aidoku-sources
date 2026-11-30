@@ -1,9 +1,8 @@
 #![expect(clippy::unwrap_used)]
 
-use crate::{Impl, Madara, Params, helpers, home};
+use crate::{Impl, Params, helpers, home};
 use aidoku::{
-	DeepLinkHandler, DeepLinkResult, FilterValue, HomeComponentValue, Source, alloc, alloc::vec,
-	imports::html::Html,
+	DeepLinkResult, FilterValue, HomeComponentValue, alloc, alloc::vec, imports::html::Html,
 };
 use aidoku_test::aidoku_test;
 
@@ -272,39 +271,71 @@ fn review_details_description_and_viewer() {
 }
 
 #[aidoku_test]
-fn review_deep_links_take_any_chapter_slug() {
-	let source = Madara::<Site>::new();
+fn review_deep_links_use_catalogue_keys() {
+	for trailing_slash in [true, false] {
+		let params = Params {
+			trailing_slash,
+			..Site.params()
+		};
+		let slash = if trailing_slash { "/" } else { "" };
+		let manga_key = alloc::format!("/manga/kekkon{slash}");
+		let chapter_key = alloc::format!("/manga/kekkon/ch-16{slash}");
+		for suffix in ["", "/", "?ref=home", "/?ref=home#read"] {
+			let url = alloc::format!("{BASE_URL}/manga/kekkon{suffix}");
+			let card = Html::parse_with_url(
+				alloc::format!(r#"<div class="post-title"><a href="{url}">Title</a></div>"#),
+				BASE_URL,
+			)
+			.unwrap();
+			assert_eq!(
+				Site.parse_manga_element(&params, card.select_first("body").unwrap())
+					.unwrap()
+					.key,
+				manga_key
+			);
+			assert_eq!(
+				Site.handle_deep_link(&params, url).unwrap(),
+				Some(DeepLinkResult::Manga {
+					key: manga_key.clone()
+				})
+			);
+			let url = alloc::format!("{BASE_URL}/manga/kekkon/ch-16{suffix}");
+			let chapter = Html::parse_with_url(
+				alloc::format!(
+					r#"<li class="wp-manga-chapter"><a href="{url}">Chapter 16</a></li>"#
+				),
+				BASE_URL,
+			)
+			.unwrap();
+			assert_eq!(
+				Site.parse_chapter_element(&params, chapter.select_first("li").unwrap())
+					.unwrap()
+					.key,
+				chapter_key
+			);
+			assert_eq!(
+				Site.handle_deep_link(&params, url).unwrap(),
+				Some(DeepLinkResult::Chapter {
+					manga_key: manga_key.clone(),
+					key: chapter_key.clone()
+				})
+			);
+		}
+		for path in ["/manga-genre/action/", "/manga//chapter-1/", "/", ""] {
+			assert_eq!(
+				Site.handle_deep_link(&params, alloc::format!("{BASE_URL}{path}"))
+					.unwrap(),
+				None
+			);
+		}
+	}
+}
+
+#[aidoku_test]
+fn review_drop_status_is_cancelled() {
 	assert_eq!(
-		source
-			.handle_deep_link("https://example.com/manga/kekkon/ch-16/?style=list".into())
-			.unwrap(),
-		Some(DeepLinkResult::Chapter {
-			manga_key: "/manga/kekkon/".into(),
-			key: "/manga/kekkon/ch-16/".into(),
-		})
-	);
-	assert_eq!(
-		source
-			.handle_deep_link("https://example.com/manga/kekkon/".into())
-			.unwrap(),
-		Some(DeepLinkResult::Manga {
-			key: "/manga/kekkon/".into()
-		})
-	);
-	assert_eq!(
-		source
-			.handle_deep_link("https://example.com/manga/kekkon/chapter-1".into())
-			.unwrap(),
-		Some(DeepLinkResult::Chapter {
-			manga_key: "/manga/kekkon".into(),
-			key: "/manga/kekkon/chapter-1".into(),
-		})
-	);
-	assert_eq!(
-		source
-			.handle_deep_link("https://example.com/manga-genre/action/".into())
-			.unwrap(),
-		None
+		Site.get_manga_status(" Drop "),
+		aidoku::MangaStatus::Cancelled
 	);
 }
 

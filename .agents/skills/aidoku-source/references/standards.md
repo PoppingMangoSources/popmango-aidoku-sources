@@ -19,6 +19,8 @@ Each of these was a real comment. They generalise.
 
 | What was flagged | The rule |
 |---|---|
+| Madara deep links changed identity with a trailing slash (our own audit) | Series and chapter keys agree across cards, full chapter lists and pasted/deep links, including query/fragment variants. Normalize through the shared key helper; keep a small Params override for a verified slashless consumer. Test both formats through the public parsers. |
+| Madara accepted blank genre IDs and COCOMIC accepted whitespace-only title attributes (our own audit) | `Element::text()` already trims; validate its result without trimming again. Trim raw attributes before validating required names or IDs, and skip malformed entries. Keep genre options paired with their IDs. Parser contracts cover this semantic rule; a regex alone cannot prove it. |
 | Search returned tags + descriptions | Search/listing results carry **key, title, cover** and optionally status and content rating. Everything else is filled in by `get_manga_update`. |
 | Short synopses disappeared without an expand control (Keyoapp review) | Read the synopsis content in both short and expandable layouts; expansion markup is optional. Test both layouts and an absent/empty synopsis. |
 | Combined credits and duplicate names reached the app (Keyoapp review) | Split the site's verified credit separators, trim names, omit blanks and deduplicate within each role while preserving order. Keep author and artist roles independent. |

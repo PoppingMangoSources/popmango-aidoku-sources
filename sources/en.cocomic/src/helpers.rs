@@ -140,10 +140,11 @@ pub fn card_manga(item: &Element) -> Option<Manga> {
 	)?;
 	let href = link.attr("abs:href").or_else(|| link.attr("href"))?;
 	let (key, _) = parse_manga_chapter_path(&href)?;
-	let title = link
-		.text()
-		.or_else(|| link.attr("title"))
-		.filter(|text| !text.is_empty())?;
+	let title = link.text().filter(|text| !text.is_empty()).or_else(|| {
+		let title = link.attr("title")?;
+		let title = title.trim();
+		(!title.is_empty()).then(|| title.into())
+	})?;
 	Some(Manga {
 		key,
 		title,

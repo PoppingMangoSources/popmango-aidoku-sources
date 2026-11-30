@@ -283,8 +283,8 @@ pub trait Impl {
 			| "en pause"
 			| "заморожено"
 			| "en attente" => MangaStatus::Hiatus,
-			"cancelled" | "dropped" | "canceled" | "cancelado" | "i̇ptal edildi" | "güncel"
-			| "đã hủy" | "ملغي" | "abandonné" | "заброшено" | "annulé" => {
+			"cancelled" | "drop" | "dropped" | "canceled" | "cancelado" | "i̇ptal edildi"
+			| "güncel" | "đã hủy" | "ملغي" | "abandonné" | "заброшено" | "annulé" => {
 				MangaStatus::Cancelled
 			}
 			_ => MangaStatus::Unknown,
@@ -482,9 +482,13 @@ pub trait Impl {
 			.select("div.checkbox")
 			.ok_or(error!("Failed to select div.checkbox"))?
 			.filter_map(|el| {
-				let option = el.select_first("label")?.text()?;
+				let option = el
+					.select_first("label")?
+					.text()
+					.filter(|option| !option.is_empty())?;
 				let id = el.select_first("input[type=checkbox]")?.attr("value")?;
-				Some((option.into(), id.into()))
+				let id = id.trim();
+				(!id.is_empty()).then(|| (option.into(), id.to_string().into()))
 			})
 			.unzip();
 
@@ -521,26 +525,23 @@ pub trait Impl {
 	}
 
 	fn handle_deep_link(&self, params: &Params, url: String) -> Result<Option<DeepLinkResult>> {
-		let Some(path) = url.strip_prefix(params.base_url.as_ref()) else {
+		let Some(key) = helpers::url_key(params, &url) else {
 			return Ok(None);
 		};
-		let path = path.split(['?', '#']).next().unwrap_or_default();
-		let mut segments = path.trim_matches('/').splitn(3, '/');
+		let mut segments = key.trim_matches('/').splitn(3, '/');
 		let (Some(kind), Some(slug)) = (segments.next(), segments.next()) else {
 			return Ok(None);
 		};
-		if kind != params.source_path {
+		if kind != params.source_path || slug.is_empty() {
 			return Ok(None);
 		}
-		let slash = if path.ends_with('/') { "/" } else { "" };
+		let slash = if params.trailing_slash { "/" } else { "" };
 		Ok(Some(match segments.next() {
-			Some(chapter) => DeepLinkResult::Chapter {
+			Some(_) => DeepLinkResult::Chapter {
 				manga_key: format!("/{kind}/{slug}{slash}"),
-				key: format!("/{kind}/{slug}/{chapter}{slash}"),
+				key,
 			},
-			None => DeepLinkResult::Manga {
-				key: format!("/{kind}/{slug}{slash}"),
-			},
+			None => DeepLinkResult::Manga { key },
 		}))
 	}
 

@@ -432,7 +432,15 @@ pub fn url_key(params: &Params, url: &str) -> Option<String> {
 		.strip_prefix(params.base_url.as_ref())?
 		.split(['?', '#'])
 		.next()?;
-	(key.starts_with('/') && !key.trim_matches('/').is_empty()).then(|| key.into())
+	if !key.starts_with('/') || key.trim_matches('/').is_empty() {
+		return None;
+	}
+	let key = key.trim_end_matches('/');
+	Some(if params.trailing_slash {
+		format!("{key}/")
+	} else {
+		key.into()
+	})
 }
 
 pub fn chapter_locked(params: &Params, element: &Element) -> bool {

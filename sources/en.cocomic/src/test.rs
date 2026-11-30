@@ -23,6 +23,15 @@ use madara::{
 };
 
 #[aidoku_test]
+fn review_cards_require_nonblank_titles() {
+	for (title, expected) in [("   ", None), ("  Title  ", Some("Title"))] {
+		let html = Html::parse_with_url(format!(r#"<div><a class="post-title" href="/manga/title/" title="{title}"></a><h3><a href="/manga/title/" title="{title}"></a></h3></div>"#), BASE_URL).unwrap();
+		let manga = super::helpers::card_manga(&html.select_first("body").unwrap());
+		assert_eq!(manga.as_ref().map(|manga| manga.title.as_str()), expected);
+	}
+}
+
+#[aidoku_test]
 fn review_date_genre_chapter_and_locked_helpers() {
 	assert!(listing_date("NEW").is_none());
 	assert!(listing_date("5m ago").is_some());

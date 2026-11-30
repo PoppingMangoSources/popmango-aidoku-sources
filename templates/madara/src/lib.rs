@@ -33,6 +33,7 @@ pub struct Params {
 	// the path used in the URL for the manga pages
 	// necessary for id migration
 	pub source_path: Cow<'static, str>,
+	pub trailing_slash: bool,
 	// if the source uses the new ajax endpoint for chapters instead of admin-ajax.php
 	pub use_new_chapter_endpoint: bool,
 	// if image urls are stored in a style attribute and used as a background-image
@@ -94,6 +95,7 @@ impl Default for Params {
 		Self {
 			base_url: "".into(),
 			source_path: "manga".into(),
+			trailing_slash: true,
 			use_new_chapter_endpoint: false,
 			use_style_images: false,
 			use_load_more_request: LoadMoreStrategy::AutoDetect,

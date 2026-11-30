@@ -16,7 +16,7 @@ class Responses(http.server.BaseHTTPRequestHandler):
                     status = 400
                 body = '<div class="c-tabs-item__content"><div class="post-title"><a href="/manga/title/">Title</a></div></div>' if status == 200 else 'Invalid genre or page'
             elif kind == "genres":
-                body = '<div class="checkbox-group"><div class="checkbox"><label>Action</label><input type="checkbox" value="action-id"></div></div>'
+                body = '<div class="checkbox-group"><div class="checkbox"><label> Action </label><input type="checkbox" value=" action-id "></div><div class="checkbox"><label> </label><input type="checkbox" value="blank-name"></div><div class="checkbox"><label>Blank ID</label><input type="checkbox" value=" "></div></div>'
             elif kind == "blocked":
                 status = 429
                 body = '<div>Try again later</div>'

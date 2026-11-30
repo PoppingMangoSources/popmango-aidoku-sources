@@ -3,7 +3,7 @@
 #[cfg(test)]
 mod contracts {
 	use aidoku::{
-		Chapter, FilterValue, Manga, PageContent,
+		Chapter, FilterKind, FilterValue, Manga, PageContent,
 		alloc::{format, vec},
 	};
 	use aidoku_test::aidoku_test;
@@ -24,6 +24,16 @@ mod contracts {
 				..Default::default()
 			}
 		}
+	}
+
+	#[aidoku_test]
+	fn review_contract_genres_skip_blank_names_and_ids() {
+		let filters = Site.get_dynamic_filters(&Site.params()).unwrap();
+		let FilterKind::MultiSelect { options, ids, .. } = &filters[0].kind else {
+			panic!("expected genres");
+		};
+		assert_eq!(options, &vec!["Action"]);
+		assert_eq!(ids.as_ref().unwrap(), &vec!["action-id"]);
 	}
 
 	#[aidoku_test]

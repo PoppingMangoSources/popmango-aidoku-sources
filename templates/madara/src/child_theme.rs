@@ -6,6 +6,7 @@ use aidoku::{Viewer, prelude::*};
 pub fn params(base_url: &'static str) -> Params {
 	Params {
 		base_url: base_url.into(),
+		trailing_slash: false,
 		next_page_selector: "ul.pagination > li:last-child:not(.disabled) > a[href]".into(),
 		order_parameter: "orderby".into(),
 		search_page: |page| {
