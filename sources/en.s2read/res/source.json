@@ -2,15 +2,12 @@
 	"info": {
 		"id": "en.s2read",
 		"name": "S2Read",
-		"version": 11,
+		"version": 12,
 		"url": "https://s2read.com",
 		"contentRating": 1,
 		"languages": [
 			"en"
 		],
 		"minAppVersion": "0.8.3"
-	},
-	"config": {
-		"supportsTagSearch": true
 	}
 }

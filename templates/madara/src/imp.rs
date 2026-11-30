@@ -7,8 +7,8 @@ use crate::{
 	settings,
 };
 use aidoku::{
-	Chapter, ContentRating, DeepLinkResult, Filter, FilterKind, FilterValue, HomeLayout, Listing,
-	Manga, MangaPageResult, MangaStatus, MultiSelectFilter, Page, PageContent, PageContext, Result,
+	Chapter, ContentRating, DeepLinkResult, Filter, FilterValue, HomeLayout, Listing, Manga,
+	MangaPageResult, MangaStatus, MultiSelectFilter, Page, PageContent, PageContext, Result,
 	Viewer,
 	alloc::{String, Vec, vec},
 	helpers::string::StripPrefixOrSelf,
@@ -31,41 +31,8 @@ pub trait Impl {
 		params: &Params,
 		query: Option<String>,
 		page: i32,
-		mut filters: Vec<FilterValue>,
+		filters: Vec<FilterValue>,
 	) -> Result<MangaPageResult> {
-		// A tapped tag sends the genre's name; the site searches by the id its genre list pairs with it.
-		if filters
-			.iter()
-			.any(|filter| matches!(filter, FilterValue::Select { id, .. } if id == "genre"))
-		{
-			let genres = self.get_dynamic_filters(params)?;
-			let Some(FilterKind::MultiSelect {
-				options,
-				ids: Some(ids),
-				..
-			}) = genres
-				.iter()
-				.find(|filter| filter.id == "genre[]")
-				.map(|filter| &filter.kind)
-			else {
-				bail!("Missing genre options");
-			};
-			for filter in &mut filters {
-				if let FilterValue::Select { id, value } = filter
-					&& id == "genre"
-				{
-					let index = options
-						.iter()
-						.position(|option| option.eq_ignore_ascii_case(value))
-						.ok_or_else(|| error!("Unknown genre: {value}"))?;
-					*filter = FilterValue::MultiSelect {
-						id: "genre[]".into(),
-						included: vec![String::from(ids[index].as_ref())],
-						excluded: Vec::new(),
-					};
-				}
-			}
-		}
 		let request = if helpers::should_use_load_more(params) {
 			helpers::get_search_load_more_request(params, query, page, filters)?
 		} else {

@@ -3,7 +3,7 @@
 #[cfg(test)]
 mod contracts {
 	use aidoku::{
-		Chapter, FilterKind, FilterValue, Manga, PageContent,
+		Chapter, FilterKind, Manga, PageContent,
 		alloc::{format, vec},
 	};
 	use aidoku_test::aidoku_test;
@@ -34,25 +34,6 @@ mod contracts {
 		};
 		assert_eq!(options, &vec!["Action"]);
 		assert_eq!(ids.as_ref().unwrap(), &vec!["action-id"]);
-	}
-
-	#[aidoku_test]
-	fn review_contract_genre_taps_use_the_dynamic_id_and_preserve_paging() {
-		let result = Site
-			.get_search_manga_list(
-				&Site.params(),
-				None,
-				2,
-				vec![FilterValue::Select {
-					id: "genre".into(),
-					value: "Action".into(),
-				}],
-			)
-			.unwrap();
-		assert_eq!(result.entries.len(), 1);
-		assert_eq!(result.entries[0].key, "/manga/title/");
-		assert_eq!(result.entries[0].description, None);
-		assert_eq!(result.entries[0].authors, None);
 	}
 
 	#[aidoku_test]

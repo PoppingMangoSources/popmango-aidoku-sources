@@ -613,7 +613,7 @@ call: change it or say why not); **—** needs the site or the app, so it is rea
 |---|---|---|
 | Lazy covers were reordered to prefer `data-backup` and resolve relative lazy paths against the site (owner's correction of an automated rewrite) | Keep row 272's order: an absolute `data-src`/`data-lazy-src` first, then `data-backup`, then `srcset` and `src`. A relative lazy path points at a CDN, so resolving it against the site gives a broken cover. `review_lazy_covers_skip_relative_paths_and_placeholders` covers it. | R |
 | The owner requested restoration of upstream crypto branches/dependencies; malformed salts also panicked | Preserve Madara's optional-IV, generic/repeated derivation branches and direct dependencies as requested. Decode hex through checked ASCII bytes and bounds-check encrypted payload slices. Keep password-derived and explicit-IV regressions. | R |
-| The new Madara consumers had dynamic filters but no working tag taps | Add both the capability and display-name-to-ID routing. Resolve dynamic options once per tapped search; ordinary searches need no extra request. Portable Madara contracts cover the actual encoded request and page number. | R |
+| An automated rewrite added tag taps to every Madara consumer, an extra genre-list request per tap (owner's call to drop it) | Madara consumers leave `supportsTagSearch` off; the owner chose no tag search for them. Don't add it back without asking. | R |
 
 ### From #934, #935 and #936 (`multi.onisaga`, `en.rinkocomics`, `en.templescan`)
 

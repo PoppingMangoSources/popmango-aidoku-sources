@@ -2,15 +2,12 @@
 	"info": {
 		"id": "en.mangaowlio",
 		"name": "MangaOwl.io",
-		"version": 10,
+		"version": 11,
 		"url": "https://mangaowl.io",
 		"contentRating": 2,
 		"languages": [
 			"en"
 		],
 		"minAppVersion": "0.8.3"
-	},
-	"config": {
-		"supportsTagSearch": true
 	}
 }
