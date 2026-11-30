@@ -612,7 +612,7 @@ call: change it or say why not); **—** needs the site or the app, so it is rea
 | What was flagged | The rule | |
 |---|---|---|
 | A clone's relative lazy-image workaround dropped valid paths on other Madara sites | Prefer a supplied absolute backup, then resolve ordinary lazy attributes against the document. Check the raw attribute is nonblank before requesting `abs:...`: an empty attribute resolves to the document URL in the runner. | R |
-| Private optional-IV and repeated-hash branches were never called, and malformed salts panicked | Remove private branches no caller uses. Decode hex through checked ASCII bytes, matching merged SoraRaw, and bounds-check encrypted payload slices. Keep a known ciphertext regression. | R |
+| The owner requested restoration of upstream crypto branches/dependencies; malformed salts also panicked | Preserve Madara's optional-IV, generic/repeated derivation branches and direct dependencies as requested. Decode hex through checked ASCII bytes and bounds-check encrypted payload slices. Keep password-derived and explicit-IV regressions. | R |
 | The new Madara consumers had dynamic filters but no working tag taps | Add both the capability and display-name-to-ID routing. Resolve dynamic options once per tapped search; ordinary searches need no extra request. Portable Madara contracts cover the actual encoded request and page number. | R |
 
 ### From #934, #935 and #936 (`multi.onisaga`, `en.rinkocomics`, `en.templescan`)

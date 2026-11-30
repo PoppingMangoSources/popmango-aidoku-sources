@@ -9,6 +9,8 @@ aidoku = { git = "https://github.com/Aidoku/aidoku-rs.git", version = "0.3.0", f
 base64 = { version = "0.22", default-features = false, features = ["alloc"] }
 block-padding = "0.3"
 cbc = { version = "0.1", features = ["alloc"] }
+chrono = { version = "0.4.30", default-features = false, features = ["alloc"] }
+digest = { version = "0.10.7", default-features = false, features = ["alloc"] }
 md-5 = { version = "0.10", default-features = false }
 serde = { version = "1.0", default-features = false, features = ["derive", "alloc"] }
 serde_json = { version = "1.0", default-features = false, features = ["alloc"] }

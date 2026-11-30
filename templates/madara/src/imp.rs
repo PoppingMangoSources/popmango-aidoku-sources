@@ -422,7 +422,7 @@ pub trait Impl {
 			result
 		};
 
-		let raw_img_array = crypto::decrypt_key_iv(&cipher_text, password.as_bytes())
+		let raw_img_array = crypto::decrypt_key_iv(&cipher_text, password.as_bytes(), None)
 			.ok_or(error!("Failed to decrypt chapter data"))?;
 		// result is an array of strings, stored in a string (e.g. "[\"1\", \"2\", \"3\"]") with a bunch of extra backslashes
 		let img_array = serde_json::from_slice::<String>(&raw_img_array)

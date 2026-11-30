@@ -453,7 +453,7 @@ fn review_chapter_names_and_invalid_identities() {
 	assert_eq!(helpers::decode_hex("é"), None);
 	assert_eq!(helpers::decode_hex("abz0"), None);
 	assert_eq!(
-		crate::crypto::decrypt_key_iv(b"Salted__short", b"password"),
+		crate::crypto::decrypt_key_iv(b"Salted__short", b"password", None),
 		None
 	);
 	for (url, title) in [(BASE_URL, "Title"), ("https://example.com/manga/x/", " ")] {
@@ -493,4 +493,15 @@ fn review_home_uses_the_newest_visible_real_chapter() {
 		assert_eq!(entry.chapter.locked, locked);
 	}
 	defaults_set("showLocked", DefaultValue::Bool(false));
+}
+
+#[aidoku_test]
+fn review_crypto_keeps_explicit_iv_support() {
+	let ciphertext =
+		helpers::decode_hex("a173b49a6272c3cd853ab8ab49e5a32df9cc6adb699774696b40f8042a14a6b5")
+			.unwrap();
+	assert_eq!(
+		crate::crypto::decrypt_key_iv(&ciphertext, &[0x11; 32], Some(&[0x22; 16])),
+		Some(b"explicit IV retained".to_vec())
+	);
 }
