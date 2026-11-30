@@ -2,9 +2,11 @@
 title: Madara template
 type: subsystem
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-11-30
 sources:
   - code: templates/madara/src/lib.rs
+  - code: templates/madara/src/crypto.rs
+  - code: templates/madara/Cargo.toml
   - code: templates/madara/src/imp.rs
   - code: templates/madara/src/home.rs
   - code: templates/madara/src/helpers.rs
@@ -15,8 +17,12 @@ sources:
   - code: sources/en.zazamanga/src/lib.rs
   - code: sources/en.bunmanga/src/lib.rs
   - code: sources/en.cocomic/src/lib.rs
+  - code: sources/en.cocomic/src/helpers.rs
+  - code: sources/en.gourmetscans/src/lib.rs
+  - code: sources/en.gourmetscans/src/home.rs
+  - ext: https://github.com/Aidoku-Community/sources/tree/c2fc2c0ed90e441354d6d9baca4a8d34e069a29c
   - ext: https://github.com/keiyoushi/extensions-source/tree/main/lib-multisrc/madara
-verified_at: 52cc405a92c73712cdc96ac847a70823d37e5123
+verified_at: 2d884d61f6940bbcbc9dd752540fd6cf9e41adfb
 ---
 
 The Madara template covers WordPress sites on the Madara theme. Consumers on main: Bun Manga,
@@ -107,8 +113,9 @@ template, not Madara.
 
 > ⚠️ A selected image with no URL fails the whole reader instead of disappearing. Both image
 > elements and enclosing page containers are supported. Reader suffixes join existing queries
-> with `&` and remove fragments. Hex decoding and encrypted payload slices are checked; the
-> unused optional-IV and repeated-hash branches were removed.
+> with `&` and remove fragments. Hex decoding and encrypted payload slices are checked. The
+> upstream optional-IV and generic/repeated-hash branches, plus direct `chrono` and `digest`
+> dependencies, are preserved at the owner's request. Bounds checks do not remove those paths.
 
 Dynamic genre tags resolve through the current filter options once per tapped search. Ordinary
 searches need no extra request. COCOMIC overrides genre cleanup rather than copying the shared
@@ -140,3 +147,74 @@ fork packages and all twenty-four submission packages passed warning-failing Cli
 packaging and SDK verification; their packaged manifests match their source JSON. Device
 rendering and cookie behavior remain unverified, and this recheck does not re-prove every
 live filter. The nine inherited upstream source-check advisories remain unchanged.
+
+Merged-code comparison (completed 2026-11-30): the initial candidate `fix-madara` at
+`f7b28c7f` was compared with canonical Aidoku-Community `c2fc2c0e`. Read all 1,843 runtime lines
+of its nine template Rust files, all thirteen new consumers' runtime Rust/Cargo/config/resource
+JSON, and all eleven existing consumer overrides. Searched merged source Rust with
+`upstream-usage.py`, surveyed the declarations of all twenty-three template families, and
+read the matching implementations below. This describes candidate coverage, not a claim to
+have manually read every line of the entire upstream repository.
+
+| Candidate area | Merged comparison | Decision |
+|---|---|---|
+| Madara Params and trait forwarding | `templates/madara/src/lib.rs:25`, `templates/mangathemesia/src/imp.rs:20`, `templates/keyoapp/src/imp.rs:18` | Keep Params and Aidoku forwarding in lib, internal Impl in imp. |
+| Derived theme defaults | `templates/mangathemesia/src/child_theme.rs:17` and its consumers | Keep cloned-theme Params shared and site-specific methods local. |
+| Details, credits, genres and viewer | `templates/mangathemesia/src/imp.rs:102`, `templates/keyoapp/src/helpers.rs:82`, `sources/en.rinkocomics/src/lib.rs:61` | Shared parsing plus small overrides fits merged templates. |
+| Home layout and chapter rows | `templates/mangathemesia/src/child_theme.rs:56`, `sources/en.rinkocomics/src/home.rs:72` | Preserve compact cards, real chapters and page order. |
+| Checked requests and canonical keys | `sources/en.rinkocomics/src/helpers.rs:27`, `sources/en.rinkocomics/src/helpers.rs:50`, `templates/vinetheme/src/helpers.rs:47` | Keep shared checked requests and key normalization. |
+| Reader and image context | Existing Madara reader, `sources/en.rinkocomics/src/lib.rs:107` | Keep key-only reading; missing required pages remain errors. |
+| Markdown emphasis walker | `templates/mangathemesia/src/helpers.rs:17`, `templates/iken/src/markdown.rs:24` | Keep merged behavior; shorter alternatives lose required formatting. |
+| Crypto and protected-chapter models | `templates/madara/src/crypto.rs:21`, `templates/madara/src/models.rs:5` | Preserve upstream branches/dependencies as requested; retain safe bounds. |
+| Dates and settings | Existing Madara helpers, `sources/en.rinkocomics/src/helpers.rs:132`, `sources/en.rinkocomics/src/settings.rs:4` | Keep required multilingual dates and settings-module reads. |
+| Nine thin new consumers | `sources/en.kenscans/src/lib.rs`, `sources/en.elftoon/src/lib.rs` | Params-only sources remain thin. |
+| Zin API/model and Zaza home | `templates/toonz/src/helpers.rs:336`, `templates/mangathemesia/src/child_theme.rs:56` | Keep backend/markup differences local and reuse shared cards/details. |
+| COCOMIC genre override | `templates/toonz/src/helpers.rs:331`, `templates/vinetheme/src/imp.rs:77` | Validate raw IDs in this override too; pure parsing belongs in its existing helpers module. |
+| Gourmet home assembly | `sources/en.rinkocomics/src/home.rs:186`, `templates/iken/src/home.rs:47` | Attempt independent sections and retain useful errors; substantial pure assembly belongs in home.rs. |
+
+The nine thin consumers are Bun Manga, KS Group Scans, MangaFree, MangaManiacs, MangaOwl.io,
+Mangasushi, Manhua Next, S2Read and Tritinia Scans. COCOMIC, Gourmet, Zin and Zaza retain only
+behavior required by their own markup or API. Source fixes stay in their original source
+commits; shared crypto restoration folds into the first template commit, retaining fourteen.
+
+> ⚠️ The shared genre correction did not cover COCOMIC's custom override. Its raw form values
+> now get trim/nonblank validation before sorted name/ID pairing. The custom fixture includes
+> blank IDs, blank labels and duplicates, so testing only the default parser cannot hide this.
+
+> ⚠️ Gourmet's homepage error previously returned before its independent Completed request.
+> Both are now attempted; usable shelves survive the other request's failure, and an empty
+> Completed result cannot erase the homepage error. Completed stays directly after Latest,
+> including when a later chart exists. The existing two sequential operations and search
+> decoder remain; no new shared-template hook or duplicate decoder was introduced.
+
+> ⚠️ Preserve the original crypto API and branches even though the current reader passes no
+> explicit IV. Its optional-IV path, generic EVP derivation and repeated-hash loop were
+> restored after the owner's correction, together with `chrono` and `digest`. A match retains
+> the original IV condition without warning suppression. Malformed salted input returns None
+> rather than panicking. The explicit-IV fixture was generated independently with OpenSSL.
+
+Retained inherited areas: Aqua's existing hero request fan-out and weak error handling
+predate this template update; only its required compatibility changes are bundled. The
+upstream load-more detector retains its existing single-threaded global. Catharsis's old
+style-image parsing needs reachable markup before a rewrite. Moving a defaults read out of
+individual home cards would change the public helper API without evidence of a material
+bottleneck, so that optional refactor was left out. These are separate from the nine existing
+checker advisories; the audit does not certify every inherited source as defect-free.
+
+MangaFree returned HTTP 200 for home, `adult=1` and `adult=0`; adult-only had no catalogue
+cards, while `adult=0` had ten. No known adult title was established for an exclusion
+comparison, so this does not justify changing the catalogue rating. Device rendering,
+cookies and unprobed live filter effects remain outside this code audit.
+
+The affected-source review before restoration passed COCOMIC's three deterministic
+regressions, Gourmet's section/error/order regression, both live round trips, both packages'
+formatting/Clippy/package/SDK checks, and all five shared contracts. The restored template
+passed all fifteen tests, including explicit-IV and password-derived decryption. The
+offline repository suite passed all 211 tests. Consumer package gates run on the restored
+branch as well; device and cookie behavior are not established by these checks.
+
+Restoration verification: all thirteen fork packages and twenty-four submission packages
+passed warning-failing Clippy, packaging and SDK verification. Both gates passed all five
+portable Madara contracts; all fifteen template tests passed separately. Nine inherited
+upstream checker advisories remain, with no new source warnings. The source-only fixes and
+this restoration retain the fourteen-commit submission structure.

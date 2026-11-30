@@ -313,3 +313,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
   normalized card/deep-link keys with a clone override, mapped Drop, rejected blank genre
   values and COCOMIC title attributes, and removed Tortuga's duplicate handler. Synced
   [[madara-template]] and [[source-checks]] with the follow-up evidence.
+
+- 2026-11-30: Completed the Madara merged-source comparison and recorded its file-level matrix
+  in [[madara-template]]. Kept COCOMIC genre validation and Gourmet home recovery local, then
+  restored the original shared crypto branches and dependencies at the owner's request while
+  retaining bounded input parsing and the fourteen-commit submission structure.
