@@ -2,11 +2,67 @@
 
 use super::{BASE_URL, GourmetScans};
 use aidoku::{
-	DeepLinkHandler, DeepLinkResult, DynamicFilters, FilterValue, Home, HomeComponentValue, Source,
+	DeepLinkHandler, DeepLinkResult, DynamicFilters, FilterValue, Home, HomeComponentValue, Manga,
+	MangaPageResult, Source,
 	alloc::{String, Vec, format, vec},
+	imports::html::Html,
+	prelude::*,
 };
 use aidoku_test::aidoku_test;
-use madara::Madara;
+use madara::{Impl, Madara};
+
+#[aidoku_test]
+fn review_home_preserves_independent_sections_and_errors() {
+	let params = GourmetScans.params();
+	let homepage = || {
+		Html::parse_with_url(
+		r#"<div class="widget-manga-popular-slider"><div class="widget-heading"><h5 class="heading">Popular</h5></div><div class="slider__item"><div class="post-title"><a href="/project/title/">Title</a></div></div></div>
+		<div class="page-listing-item"><div class="page-item-detail"><div class="post-title"><a href="/project/title/">Title</a></div><div class="chapter-item"><span class="chapter"><a href="/project/title/chapter-1/">Chapter 1</a></span></div></div></div>
+		<div class="widget-manga-recent"><div class="widget-heading"><h5 class="heading">Daily</h5></div><div class="popular-item-wrap"><h5 class="widget-title"><a href="/project/other/">Other</a></h5></div></div>"#,
+		BASE_URL,
+	).unwrap()
+	};
+	let completed = || MangaPageResult {
+		entries: vec![Manga {
+			key: "/project/completed/".into(),
+			title: "Completed title".into(),
+			..Default::default()
+		}],
+		has_next_page: false,
+	};
+	let layout = super::home::parse(&params, Err(error!("HTTP 503")), Ok(completed())).unwrap();
+	assert_eq!(layout.components.len(), 1);
+	assert_eq!(layout.components[0].title.as_deref(), Some("Completed"));
+	let layout = super::home::parse(&params, Ok(homepage()), Err(error!("HTTP 429"))).unwrap();
+	assert_eq!(layout.components.len(), 3);
+	let layout = super::home::parse(&params, Ok(homepage()), Ok(completed())).unwrap();
+	assert_eq!(
+		layout
+			.components
+			.iter()
+			.map(|c| c.title.as_deref())
+			.collect::<Vec<_>>(),
+		vec![
+			Some("Popular"),
+			Some("Latest Updates"),
+			Some("Completed"),
+			Some("Daily")
+		]
+	);
+	let error =
+		super::home::parse(&params, Err(error!("HTTP 503")), Err(error!("HTTP 429"))).unwrap_err();
+	assert!(format!("{error:?}").contains("429"));
+	let error = super::home::parse(
+		&params,
+		Err(error!("HTTP 503")),
+		Ok(MangaPageResult {
+			entries: Vec::new(),
+			has_next_page: false,
+		}),
+	)
+	.unwrap_err();
+	assert!(format!("{error:?}").contains("503"));
+}
 
 #[aidoku_test]
 fn live_site_round_trip() {

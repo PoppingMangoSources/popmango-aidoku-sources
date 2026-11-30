@@ -134,6 +134,33 @@ fn style_image_url(style: &str) -> Option<String> {
 	abs_url(rest[..end].trim().trim_matches(['\'', '"']))
 }
 
+pub fn genres(html: &Document) -> Vec<(String, String)> {
+	let mut pairs: Vec<(String, String)> = html
+		.select("input[name]")
+		.into_iter()
+		.flatten()
+		.filter_map(|input| {
+			if input.attr("name").as_deref() != Some("genre[]") {
+				return None;
+			}
+			let id = input.attr("value")?;
+			let id = id.trim();
+			if id.is_empty() {
+				return None;
+			}
+			let input_id = input.attr("id")?;
+			let label = html
+				.select_first(format!("label[for='{input_id}']"))?
+				.text()?;
+			let label = label.trim_end_matches([',', ' ']);
+			is_valid_genre(label).then(|| (label.into(), id.into()))
+		})
+		.collect();
+	pairs.sort_unstable();
+	pairs.dedup();
+	pairs
+}
+
 pub fn card_manga(item: &Element) -> Option<Manga> {
 	let link = item.select_first(
 		".asura-card-title, .swimlane-title, .post-title a, h3 a[href*='/manga/'], h4 a[href*='/manga/']",

@@ -1,12 +1,13 @@
 #![no_std]
+mod home;
+
 use aidoku::{
-	FilterValue, HomeComponent, HomeComponentValue, HomeLayout, Listing, MangaPageResult, Result,
-	Source, Viewer,
+	FilterValue, HomeLayout, Listing, MangaPageResult, Result, Source, Viewer,
 	alloc::{Vec, vec},
 	imports::net::Request,
 	prelude::*,
 };
-use madara::{Impl, LoadMoreStrategy, Madara, Params, helpers, home};
+use madara::{Impl, LoadMoreStrategy, Madara, Params, helpers};
 
 #[cfg(test)]
 mod test;
@@ -67,41 +68,11 @@ impl Impl for GourmetScans {
 		}
 	}
 
-	// The page has no completed row, so its Completed status search adds one under latest.
+	// Completed is a status search, separate from the homepage.
 	fn get_home(&self, params: &Params) -> Result<HomeLayout> {
-		let mut layout = home::parse(params, &helpers::get_html(Request::get(BASE_URL)?)?);
-		let result = self.completed(params, 1);
-		let entries: Vec<_> = match result {
-			Ok(result) => result.entries.into_iter().map(Into::into).collect(),
-			Err(error) if layout.components.is_empty() => return Err(error),
-			Err(_) => Vec::new(),
-		};
-		if !entries.is_empty() {
-			let after_latest = layout
-				.components
-				.iter()
-				.position(|c| matches!(c.value, HomeComponentValue::MangaChapterList { .. }))
-				.map_or(layout.components.len(), |index| index + 1);
-			layout.components.insert(
-				after_latest,
-				HomeComponent {
-					title: Some("Completed".into()),
-					subtitle: None,
-					value: HomeComponentValue::Scroller {
-						entries,
-						listing: Some(Listing {
-							id: "completed".into(),
-							name: "Completed".into(),
-							..Default::default()
-						}),
-					},
-				},
-			);
-		}
-		if layout.components.is_empty() {
-			bail!("The home page had no sections");
-		}
-		Ok(layout)
+		let homepage = helpers::get_html(Request::get(BASE_URL)?);
+		let completed = self.completed(params, 1);
+		home::parse(params, homepage, completed)
 	}
 }
 

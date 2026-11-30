@@ -23,6 +23,21 @@ use madara::{
 };
 
 #[aidoku_test]
+fn review_genres_reject_blank_ids_and_keep_pairs_aligned() {
+	let html = Html::parse(
+		r#"<input name="genre[]" id="first" value=" action "><label for="first">Action, </label>
+		<input name="genre[]" id="second" value="   "><label for="second">Drama</label>
+		<input name="genre[]" id="third" value="blank-name"><label for="third"> </label>
+		<input name="genre[]" id="fourth" value="action"><label for="fourth">Action</label>"#,
+	)
+	.unwrap();
+	assert_eq!(
+		super::helpers::genres(&html),
+		vec![(String::from("Action"), String::from("action"))]
+	);
+}
+
+#[aidoku_test]
 fn review_cards_require_nonblank_titles() {
 	for (title, expected) in [("   ", None), ("  Title  ", Some("Title"))] {
 		let html = Html::parse_with_url(format!(r#"<div><a class="post-title" href="/manga/title/" title="{title}"></a><h3><a href="/manga/title/" title="{title}"></a></h3></div>"#), BASE_URL).unwrap();

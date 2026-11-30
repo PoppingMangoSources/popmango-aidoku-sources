@@ -135,26 +135,7 @@ impl Impl for Cocomic {
 	fn get_dynamic_filters(&self, params: &Params) -> Result<Vec<Filter>> {
 		let request = Request::get(format!("{}{}", params.base_url, params.genre_endpoint))?;
 		let html = madara_helpers::get_html(self.modify_request(params, request)?)?;
-		let mut pairs: Vec<(String, String)> = html
-			.select("input[name]")
-			.into_iter()
-			.flatten()
-			.filter_map(|input| {
-				if input.attr("name").as_deref() != Some("genre[]") {
-					return None;
-				}
-				let id = input.attr("value").filter(|id| !id.is_empty())?;
-				let input_id = input.attr("id")?;
-				let label = html
-					.select_first(format!("label[for='{input_id}']"))?
-					.text()?;
-				let label = label.trim_end_matches([',', ' ']);
-				is_valid_genre(label).then(|| (label.into(), id))
-			})
-			.collect();
-		pairs.sort_unstable();
-		pairs.dedup();
-		let (options, ids): (Vec<_>, Vec<_>) = pairs
+		let (options, ids): (Vec<_>, Vec<_>) = helpers::genres(&html)
 			.into_iter()
 			.map(|(opt, id)| (opt.into(), id.into()))
 			.unzip();
