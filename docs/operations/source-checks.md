@@ -394,8 +394,8 @@ are reported before `is_empty()`.
 
 
 Madara now uses the same portable contract runner for clean submissions and fork consumers.
-Its four contracts cover dynamic genre IDs with page 2, complete image and novel readers from
-keys, malformed pages and HTTP status errors, and details-only/chapter-only/combined updates.
+Its five contracts cover dynamic genre IDs with page 2, blank genre names/IDs, complete image
+and novel readers from keys, malformed pages and HTTP status errors, and details-only/chapter-only/combined updates.
 The fork template also covers lock visibility, relative/blank lazy attributes, chapter names,
 invalid identity, synopsis emphasis and safe encrypted-data parsing. Existing merged Madara
 is a known failing baseline for these fixes; candidate contracts must pass. Upstream advisory

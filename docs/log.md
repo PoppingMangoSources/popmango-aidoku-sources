@@ -308,3 +308,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
   patterns; shared detail/tag parsing, kept complete reader pages and stable chapter keys, and
   added portable regressions. Synced [[madara-template]] and [[source-checks]] with build, live
   and device evidence boundaries.
+
+- 2026-11-29: Rechecked every Madara line against the complete standards and checker files;
+  normalized card/deep-link keys with a clone override, mapped Drop, rejected blank genre
+  values and COCOMIC title attributes, and removed Tortuga's duplicate handler. Synced
+  [[madara-template]] and [[source-checks]] with the follow-up evidence.
