@@ -14,28 +14,22 @@ const AES_128_LENGTH: usize = 16;
 const AES_192_LENGTH: usize = 28;
 const AES_256_LENGTH: usize = 32;
 
-// references:
-// https://github.com/Skittyblock/aidoku-community-sources/blob/d6a7fa423440f1ceee579402d61b1b56179689cf/src/rust/multi.batoto/src/crypto.rs
-// https://github.com/keiyoushi/extensions-source/blob/main/lib/cryptoaes/src/main/java/eu/kanade/tachiyomi/lib/cryptoaes/CryptoAES.kt
-
 pub fn decrypt_key_iv(message: &[u8], key: &[u8], iv: Option<&[u8; 16]>) -> Option<Vec<u8>> {
-	let (salt, ciphertext) = if &message[0..=7] == b"Salted__" {
-		(&message[8..=15], &message[16..])
+	let (salt, ciphertext) = if message.starts_with(b"Salted__") {
+		(message.get(8..16)?, message.get(16..)?)
 	} else {
-		("".as_bytes(), message)
+		(&[][..], message)
 	};
 
 	let mut key_iv = [0; 32 + 16];
-	let (actual_key, actual_iv) = if iv.is_none()
-		|| (key.len() != AES_128_LENGTH
-			&& key.len() != AES_192_LENGTH
-			&& key.len() != AES_256_LENGTH)
-	{
-		evp_bytes_to_key::<Md5>(key, salt, 1, &mut key_iv);
-		key_iv.split_at(32)
-	} else {
-		#[allow(clippy::unnecessary_unwrap)]
-		(key as &[u8], iv.unwrap() as &[u8])
+	let (actual_key, actual_iv) = match iv {
+		Some(iv) if matches!(key.len(), AES_128_LENGTH | AES_192_LENGTH | AES_256_LENGTH) => {
+			(key, iv.as_slice())
+		}
+		_ => {
+			evp_bytes_to_key::<Md5>(key, salt, 1, &mut key_iv);
+			key_iv.split_at(32)
+		}
 	};
 	if let Ok(cipher) = Aes256CbcDec::new_from_slices(actual_key, actual_iv) {
 		cipher.decrypt_padded_vec_mut::<Pkcs7>(ciphertext).ok()

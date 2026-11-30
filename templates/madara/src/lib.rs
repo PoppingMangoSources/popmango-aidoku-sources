@@ -8,10 +8,14 @@ use aidoku::{
 	prelude::*,
 };
 
+pub mod child_theme;
 mod crypto;
 pub mod helpers;
+pub mod home;
 mod imp;
+mod markdown;
 mod models;
+pub mod settings;
 
 pub use imp::Impl;
 
@@ -27,6 +31,7 @@ pub struct Params {
 	// the path used in the URL for the manga pages
 	// necessary for id migration
 	pub source_path: Cow<'static, str>,
+	pub trailing_slash: bool,
 	// if the source uses the new ajax endpoint for chapters instead of admin-ajax.php
 	pub use_new_chapter_endpoint: bool,
 	// if image urls are stored in a style attribute and used as a background-image
@@ -38,6 +43,8 @@ pub struct Params {
 	pub filter_non_manga_items: bool,
 	// the viewer to default to if no type was identified
 	pub default_viewer: Viewer,
+	// one viewer for every series, for a site whose types are wrong
+	pub viewer_override: Option<Viewer>,
 	pub datetime_format: Cow<'static, str>,
 	pub datetime_locale: Cow<'static, str>,
 	pub datetime_timezone: Cow<'static, str>,
@@ -45,15 +52,24 @@ pub struct Params {
 	pub genre_endpoint: Cow<'static, str>,
 	// get the path for the search endpoint with a given page number
 	pub search_page: fn(i32) -> Cow<'static, str>,
+	// an archive that pages a query-less browse when the search page does not
+	pub browse_path: Cow<'static, str>,
+	// the search parameter that sorts, the id of the sort filter
+	pub order_parameter: Cow<'static, str>,
+	// home sidebar charts the site numbers as a ranking, shown three at a time
+	pub ranked_charts: bool,
 	pub search_manga_selector: Cow<'static, str>,
 	pub search_manga_url_selector: Cow<'static, str>,
 	pub search_manga_title_selector: Cow<'static, str>,
 	pub search_manga_cover_selector: Cow<'static, str>,
+	pub next_page_selector: Cow<'static, str>,
 	pub details_title_selector: Cow<'static, str>,
 	pub details_cover_selector: Cow<'static, str>,
 	pub details_author_selector: Cow<'static, str>,
 	pub details_artist_selector: Cow<'static, str>,
 	pub details_description_selector: Cow<'static, str>,
+	// the synopsis paragraphs inside the description, leaving out a site's own footer
+	pub details_description_paragraph_selector: Cow<'static, str>,
 	pub details_tag_selector: Cow<'static, str>,
 	pub details_status_selector: Cow<'static, str>,
 	pub details_type_selector: Cow<'static, str>,
@@ -62,6 +78,10 @@ pub struct Params {
 	pub chapter_title_selector: Cow<'static, str>,
 	pub chapter_date_selector: Cow<'static, str>,
 	pub chapter_thumbnail_selector: Cow<'static, str>,
+	// matched inside a chapter row; rows with the `premium` class are locked too
+	pub chapter_locked_selector: Cow<'static, str>,
+	// appended to reader urls; `?style=list` shows every page of a paged reader
+	pub chapter_url_suffix: Cow<'static, str>,
 	pub page_list_selector: Cow<'static, str>,
 	pub chapter_protector_selector: Cow<'static, str>,
 	pub chapter_protector_password_prefix: Cow<'static, str>,
@@ -73,11 +93,13 @@ impl Default for Params {
 		Self {
 			base_url: "".into(),
 			source_path: "manga".into(),
+			trailing_slash: true,
 			use_new_chapter_endpoint: false,
 			use_style_images: false,
 			use_load_more_request: LoadMoreStrategy::AutoDetect,
 			filter_non_manga_items: true,
 			default_viewer: Viewer::Unknown,
+			viewer_override: None,
 			datetime_format: "MMMM dd, yyyy".into(),
 			datetime_locale: "en_US_POSIX".into(),
 			datetime_timezone: "current".into(),
@@ -89,10 +111,14 @@ impl Default for Params {
 					format!("page/{page}/").into()
 				}
 			},
+			browse_path: "".into(),
+			order_parameter: "m_orderby".into(),
+			ranked_charts: false,
 			search_manga_selector: "div.c-tabs-item__content , .manga__item".into(),
 			search_manga_url_selector: "div.post-title a".into(),
 			search_manga_title_selector: "div.post-title a".into(),
 			search_manga_cover_selector: "img".into(),
+			next_page_selector: "div.nav-previous, nav.navigation-ajax, a.nextpostslink".into(),
 			details_title_selector: "div.post-title h3, div.post-title h1, #manga-title > h1"
 				.into(),
 			details_cover_selector: "div.summary_image img".into(),
@@ -102,6 +128,7 @@ impl Default for Params {
 										   div.summary_content div.post-content_item > h5 + div, \
 										   div.summary_content div.manga-excerpt"
 				.into(),
+			details_description_paragraph_selector: "p".into(),
 			details_tag_selector: "div.genres-content a".into(),
 			details_status_selector: "div.summary-heading:contains(Status) + div".into(),
 			details_type_selector: "div.post-content_item:contains(Type) div.summary-content"
@@ -111,6 +138,8 @@ impl Default for Params {
 			chapter_title_selector: "a".into(),
 			chapter_date_selector: "span.chapter-release-date".into(),
 			chapter_thumbnail_selector: "".into(),
+			chapter_locked_selector: ".required-login, .coin:not(.free)".into(),
+			chapter_url_suffix: "?style=list".into(),
 			page_list_selector: "div.page-break, li.blocks-gallery-item, \
 								 .reading-content .text-left:not(:has(.blocks-gallery-item)) img"
 				.into(),
