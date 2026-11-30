@@ -157,7 +157,7 @@ impl Impl for AquaManga {
 		let top_popular: Vec<Manga> = popular_resp
 			.ok()
 			.and_then(|r| r.get_html().ok())
-			.map(|html| parse_manga_html(html).entries)
+			.map(|html| parse_manga_html(&html).entries)
 			.unwrap_or_default()
 			.into_iter()
 			.take(5)
@@ -215,7 +215,7 @@ impl Impl for AquaManga {
 			components.push(HomeComponent {
 				title: Some(String::from("New Comic Releases")),
 				value: HomeComponentValue::Scroller {
-					entries: manga_to_links(parse_manga_html(html).entries),
+					entries: manga_to_links(parse_manga_html(&html).entries),
 					listing: Some(make_listing("New Releases", "New Releases")),
 				},
 				..Default::default()
@@ -276,7 +276,7 @@ impl Impl for AquaManga {
 			components.push(HomeComponent {
 				title: Some(String::from("Trending")),
 				value: HomeComponentValue::Scroller {
-					entries: manga_to_links(parse_manga_html(html).entries),
+					entries: manga_to_links(parse_manga_html(&html).entries),
 					listing: Some(make_listing("Trending", "Trending")),
 				},
 				..Default::default()
@@ -287,7 +287,7 @@ impl Impl for AquaManga {
 			components.push(HomeComponent {
 				title: Some(String::from("Latest Completed")),
 				value: HomeComponentValue::Scroller {
-					entries: manga_to_links(parse_manga_html(html).entries),
+					entries: manga_to_links(parse_manga_html(&html).entries),
 					listing: Some(make_listing("Latest Completed", "Latest Completed")),
 				},
 				..Default::default()
@@ -360,7 +360,7 @@ fn strip_base(s: String) -> String {
 	s.strip_prefix(BASE_URL).map(String::from).unwrap_or(s)
 }
 
-fn parse_manga_html(html: aidoku::imports::html::Document) -> MangaPageResult {
+fn parse_manga_html(html: &aidoku::imports::html::Document) -> MangaPageResult {
 	let mut entries: Vec<Manga> = Vec::new();
 
 	if let Some(items) = html.select(".col-6.col-md-3") {
@@ -442,7 +442,7 @@ fn parse_manga_html(html: aidoku::imports::html::Document) -> MangaPageResult {
 }
 
 fn parse_manga_list(url: &str) -> Result<MangaPageResult> {
-	Ok(parse_manga_html(Request::get(url)?.html()?))
+	Ok(parse_manga_html(&Request::get(url)?.html()?))
 }
 
 register_source!(
