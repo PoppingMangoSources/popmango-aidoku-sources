@@ -344,6 +344,9 @@ NAMED_DATE = re.compile(r'\bparse_date\(\s*[^,()]+(?:\([^()]*\))?[^,()]*,\s*"([^
 UTC_DATE = re.compile(r"""\bparse_date\([^;]*?"[^"]*'Z'"\s*\)""")
 RESHAPED_DATE = re.compile(r"""\bparse_date(?:_with_options)?\([^;]*?\.replace\('T',\s*" "\)""")
 SCHEME_SPLIT_LINK = re.compile(r'fn handle_deep_link\b[^}]*?split_once\("://"\)', re.S)
+# #928: "we wouldn't want the full url to end up as a key, so this should fail if the base url is
+# incorrect." Upstream's Madara still keeps it, so it is a note.
+BASE_URL_KEY_OR_SELF = re.compile(r'\.strip_prefix_or_self\(\s*&?\*?\s*(?:params\.base_url|BASE_URL)\b')
 SELECT_FIRST_LIST = re.compile(r'\.select_first\(\s*"([^"]*,[^"]*)"\s*\)')
 # Every merged `#[cfg(test)]` gates `mod test;`/`mod tests;`; a gated helper ships in a submission
 # whose tests are left out.
@@ -427,6 +430,8 @@ def check_api_use(path: Path, text: str) -> None:
     # 84 of 85 merged handlers strip BASE_URL; es.olympusscanlation splits, so it is a note.
     for match in SCHEME_SPLIT_LINK.finditer(text):
         note(path, f"line {line(match)} handle_deep_link splits on \"://\"; strip BASE_URL as merged handlers do")
+    for match in BASE_URL_KEY_OR_SELF.finditer(text):
+        note(path, f"line {line(match)} keeps the whole url when the base url doesn't match; use strip_prefix(..)? so a foreign link fails")
     # A selector list matches in page order, so a broader fallback can win over the specific
     # selector it backs up: Rinko's chapter links resolved to the menu's `/comic/` link.
     for match in SELECT_FIRST_LIST.finditer(text):

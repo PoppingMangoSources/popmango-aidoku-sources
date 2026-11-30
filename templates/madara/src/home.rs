@@ -5,7 +5,6 @@ use crate::{
 use aidoku::{
 	Chapter, HomeComponent, HomeComponentValue, HomeLayout, Link, Listing, Manga, MangaWithChapter,
 	alloc::{String, Vec},
-	helpers::string::StripPrefixOrSelf,
 	imports::html::{Document, Element},
 };
 
@@ -119,7 +118,7 @@ pub fn card(params: &Params, item: &Element, link: &str, cover: &str) -> Option<
 	Some(Manga {
 		key: link
 			.attr("abs:href")?
-			.strip_prefix_or_self(&params.base_url)
+			.strip_prefix(&*params.base_url)?
 			.into(),
 		title: helpers::novel_label(title, is_novel),
 		cover: item
@@ -149,7 +148,7 @@ pub fn chapter_entry(
 		chapter: Chapter {
 			key: link
 				.attr("abs:href")?
-				.strip_prefix_or_self(&params.base_url)
+				.strip_prefix(&*params.base_url)?
 				.into(),
 			chapter_number,
 			title: helpers::chapter_title(text, chapter_number),

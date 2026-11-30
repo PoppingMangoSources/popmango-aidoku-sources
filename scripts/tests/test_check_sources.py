@@ -422,6 +422,14 @@ class CardRuleTests(unittest.TestCase):
         checks.check_api_use(self.path, 'fn host(url: &str) -> Option<&str> {\n\turl.split_once("://")\n}\n')
         self.assertEqual(checks.notes, [])
 
+    def test_key_kept_whole_on_a_foreign_host_is_noted(self):
+        checks.notes.clear()
+        checks.check_api_use(self.path, 'key: link.attr("abs:href")?.strip_prefix_or_self(&params.base_url).into(),\n')
+        self.assertEqual(len(checks.notes), 1)
+        checks.notes.clear()
+        checks.check_api_use(self.path, 'key: link.attr("abs:href")?.strip_prefix(&*params.base_url)?.into(),\n')
+        self.assertEqual(checks.notes, [])
+
     def test_top_level_items_need_blank_lines(self):
         path = checks.ROOT / 'sources/es.eternalmangas/src/models.rs'
         checks.failures.clear()
