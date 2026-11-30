@@ -3,7 +3,7 @@
 use super::{BASE_URL, MangaFree};
 use aidoku::{
 	DeepLinkHandler, DeepLinkResult, DynamicFilters, FilterValue, Home, HomeComponentValue, Source,
-	alloc::{String, Vec, format, vec},
+	alloc::{Vec, format, vec},
 };
 use aidoku_test::aidoku_test;
 use madara::Madara;
@@ -67,7 +67,11 @@ fn live_site_round_trip() {
 	}
 
 	let manga = first.entries.into_iter().next().unwrap();
-	let query = String::from(manga.title.trim_end_matches(" (Novel)"));
+	// WordPress shows the curly apostrophe but only matches the straight one people type.
+	let query = manga
+		.title
+		.trim_end_matches(" (Novel)")
+		.replace('\u{2019}', "'");
 	let found = source
 		.get_search_manga_list(Some(query), 1, vec![])
 		.unwrap();
