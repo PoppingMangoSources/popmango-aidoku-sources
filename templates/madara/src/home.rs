@@ -5,9 +5,11 @@ use crate::{
 use aidoku::{
 	Chapter, HomeComponent, HomeComponentValue, HomeLayout, Link, Listing, Manga, MangaWithChapter,
 	alloc::{String, Vec},
+	helpers::string::StripPrefixOrSelf,
 	imports::html::{Document, Element},
 };
 
+// The page's own order: popular sliders, the latest column, then the sidebar charts.
 pub fn parse(params: &Params, html: &Document) -> HomeLayout {
 	let mut components = Vec::new();
 	let mut latest: Option<(Option<String>, Vec<MangaWithChapter>)> = None;
@@ -46,6 +48,7 @@ pub fn parse(params: &Params, html: &Document) -> HomeLayout {
 		let title = block
 			.select_first(".widget-heading .heading, .c-blog__heading h4, .widget-heading")
 			.and_then(|el| el.text());
+		// Slider and chart cards carry only a cover and title, so neither is a big scroller.
 		let slider = block.has_class("widget-manga-popular-slider");
 		let (items, link, cover) = if slider {
 			(".slider__item", ".post-title a", ".slider__thumb img")
@@ -116,7 +119,10 @@ pub fn card(params: &Params, item: &Element, link: &str, cover: &str) -> Option<
 	let title = link.text().filter(|title| !title.is_empty())?;
 	let is_novel = helpers::has_novel_badge(item);
 	Some(Manga {
-		key: helpers::url_key(params, &link.attr("abs:href")?)?,
+		key: link
+			.attr("abs:href")?
+			.strip_prefix_or_self(&params.base_url)
+			.into(),
 		title: helpers::novel_label(title, is_novel),
 		cover: item
 			.select_first(cover)
@@ -134,21 +140,19 @@ pub fn chapter_entry(
 ) -> Option<MangaWithChapter> {
 	let manga = card(params, item, link, cover)?;
 	let show_locked = crate::settings::show_locked();
-	let row = item.select(".chapter-item")?.find(|row| {
-		(show_locked || !helpers::chapter_locked(params, row))
-			&& row
-				.select_first(".chapter a")
-				.and_then(|link| link.attr("abs:href"))
-				.and_then(|url| helpers::url_key(params, &url))
-				.is_some_and(|key| key != manga.key)
-	})?;
+	let row = item
+		.select(".chapter-item")?
+		.find(|row| show_locked || !helpers::chapter_locked(params, row))?;
 	let link = row.select_first(".chapter a")?;
 	let text = link.text()?;
 	let chapter_number = helpers::find_first_f32(&text);
 	Some(MangaWithChapter {
 		manga,
 		chapter: Chapter {
-			key: helpers::url_key(params, &link.attr("abs:href")?)?,
+			key: link
+				.attr("abs:href")?
+				.strip_prefix_or_self(&params.base_url)
+				.into(),
 			chapter_number,
 			title: helpers::chapter_title(text, chapter_number),
 			locked: helpers::chapter_locked(params, &row),

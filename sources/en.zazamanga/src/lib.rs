@@ -30,6 +30,7 @@ impl Impl for ZazaManga {
 		}
 	}
 
+	// A restyled home: the slider, chart and latest cards keep their titles in `p.widget-title`.
 	fn get_home(&self, params: &Params) -> Result<HomeLayout> {
 		let html = helpers::get_html(Request::get(BASE_URL)?)?;
 		let cards = |items: &str, cover: &str| -> Vec<Link> {

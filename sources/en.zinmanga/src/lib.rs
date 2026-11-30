@@ -29,7 +29,7 @@ impl Impl for ZinManga {
 		}
 	}
 
-	// Headings are uppercased by the site's CSS.
+	// The site capitalizes its headings, and the popular one also names the formats it covers.
 	fn get_home(&self, params: &Params) -> Result<HomeLayout> {
 		let mut layout = home::parse(params, &helpers::get_html(Request::get(BASE_URL)?)?);
 		if layout.components.is_empty() {
@@ -55,23 +55,16 @@ impl Impl for ZinManga {
 		if needs_details {
 			let url = format!("{BASE_URL}{}", manga.key);
 			let html = helpers::get_html(Request::get(&url)?)?;
-			self.apply_manga_details(params, &mut manga, &html, &url)?;
+			self.apply_manga_details(params, &mut manga, &html, &url);
 		}
 		if needs_chapters {
-			let slug = manga
-				.key
-				.trim_end_matches('/')
-				.rsplit('/')
-				.next()
-				.filter(|slug| !slug.is_empty())
-				.ok_or(error!("Missing manga slug"))?;
 			if needs_details {
 				send_partial_result(&manga);
 			}
-			let response: ChaptersResponse = helpers::response(self.modify_request(
-				params,
-				Request::get(format!("{BASE_URL}/api/comics/{slug}/chapters"))?,
-			)?)?
+			let slug = manga.key.rsplit('/').next().unwrap_or_default();
+			let response: ChaptersResponse = helpers::response(Request::get(format!(
+				"{BASE_URL}/api/comics/{slug}/chapters"
+			))?)?
 			.get_json_owned()?;
 			manga.chapters = Some(
 				response
@@ -79,7 +72,7 @@ impl Impl for ZinManga {
 					.chapters
 					.into_iter()
 					.map(|chapter| chapter.into_chapter(BASE_URL, &manga.key))
-					.collect::<Result<_>>()?,
+					.collect(),
 			);
 		}
 		Ok(manga)

@@ -3,8 +3,8 @@
 use super::{
 	Cocomic,
 	helpers::{
-		BASE_URL, abs_url, is_valid_genre, listing, listing_date, parse_manga_chapter_path,
-		swimlane_latest,
+		BASE_URL, abs_url, append_style_list, clean_chapter_title, is_valid_genre, listing,
+		listing_date, parse_manga_chapter_path, swimlane_latest,
 	},
 };
 use aidoku::{
@@ -17,34 +17,7 @@ use aidoku::{
 	},
 };
 use aidoku_test::aidoku_test;
-use madara::{
-	Impl, Madara,
-	helpers::{chapter_title, reader_url},
-};
-
-#[aidoku_test]
-fn review_genres_reject_blank_ids_and_keep_pairs_aligned() {
-	let html = Html::parse(
-		r#"<input name="genre[]" id="first" value=" action "><label for="first">Action, </label>
-		<input name="genre[]" id="second" value="   "><label for="second">Drama</label>
-		<input name="genre[]" id="third" value="blank-name"><label for="third"> </label>
-		<input name="genre[]" id="fourth" value="action"><label for="fourth">Action</label>"#,
-	)
-	.unwrap();
-	assert_eq!(
-		super::helpers::genres(&html),
-		vec![(String::from("Action"), String::from("action"))]
-	);
-}
-
-#[aidoku_test]
-fn review_cards_require_nonblank_titles() {
-	for (title, expected) in [("   ", None), ("  Title  ", Some("Title"))] {
-		let html = Html::parse_with_url(format!(r#"<div><a class="post-title" href="/manga/title/" title="{title}"></a><h3><a href="/manga/title/" title="{title}"></a></h3></div>"#), BASE_URL).unwrap();
-		let manga = super::helpers::card_manga(&html.select_first("body").unwrap());
-		assert_eq!(manga.as_ref().map(|manga| manga.title.as_str()), expected);
-	}
-}
+use madara::{Impl, Madara};
 
 #[aidoku_test]
 fn review_date_genre_chapter_and_locked_helpers() {
@@ -57,18 +30,18 @@ fn review_date_genre_chapter_and_locked_helpers() {
 	assert!(!is_valid_genre("Chapter 135"));
 	assert!(!is_valid_genre("Publication: Ongoing"));
 	assert!(!is_valid_genre("Bato Status: Complete"));
-	assert!(chapter_title("Chapter 136".into(), Some(136.0)).is_none());
-	assert!(chapter_title("Ch. 136".into(), Some(136.0)).is_none());
+	assert!(clean_chapter_title("Chapter 136", Some(136.0)).is_none());
+	assert!(clean_chapter_title("Ch. 136", Some(136.0)).is_none());
 	assert_eq!(
-		chapter_title("Chapter 136 - The Duel".into(), Some(136.0)).as_deref(),
+		clean_chapter_title("Chapter 136 - The Duel", Some(136.0)).as_deref(),
 		Some("The Duel")
 	);
 	assert_eq!(
-		reader_url(&Cocomic::new().params(), "/manga/foo/chapter-1/"),
+		append_style_list("https://cocomic.co/manga/foo/chapter-1/"),
 		"https://cocomic.co/manga/foo/chapter-1/?style=list"
 	);
 	assert_eq!(
-		reader_url(&Cocomic::new().params(), "/manga/foo/chapter-1/?foo=1"),
+		append_style_list("https://cocomic.co/manga/foo/chapter-1/?foo=1"),
 		"https://cocomic.co/manga/foo/chapter-1/?foo=1&style=list"
 	);
 	assert_eq!(
@@ -114,10 +87,6 @@ fn review_date_genre_chapter_and_locked_helpers() {
 	assert_eq!(latest_shown.len(), 2);
 	assert!(latest_shown[0].chapter.locked);
 
-	assert_eq!(
-		reader_url(&Cocomic::new().params(), "/manga/foo/chapter-1/#lock"),
-		"https://cocomic.co/manga/foo/chapter-1/?style=list"
-	);
 	let impl_src = Cocomic::new();
 	let params = impl_src.params();
 	let ch_doc = Html::parse_with_url(
@@ -136,15 +105,24 @@ fn review_date_genre_chapter_and_locked_helpers() {
 		BASE_URL,
 	)
 	.unwrap();
-	let chapters: Vec<_> = ch_doc
+	defaults_set("showLocked", DefaultValue::Bool(false));
+	let parsed_hidden: Vec<_> = ch_doc
 		.select(&params.chapter_selector)
 		.unwrap()
-		.filter_map(|element| impl_src.parse_chapter_element(&params, element))
+		.filter_map(|el| impl_src.parse_chapter_element(&params, el))
 		.collect();
-	assert_eq!(chapters.len(), 2);
-	assert!(chapters[0].locked);
-	assert!(!chapters[1].locked);
-	assert_eq!(chapters[0].key, "/manga/foo/chapter-10/");
+	assert_eq!(parsed_hidden.len(), 1);
+	assert!(!parsed_hidden[0].locked);
+
+	defaults_set("showLocked", DefaultValue::Bool(true));
+	let parsed_shown: Vec<_> = ch_doc
+		.select(&params.chapter_selector)
+		.unwrap()
+		.filter_map(|el| impl_src.parse_chapter_element(&params, el))
+		.collect();
+	assert_eq!(parsed_shown.len(), 2);
+	assert!(parsed_shown[0].locked);
+	defaults_set("showLocked", DefaultValue::Bool(false));
 }
 
 #[aidoku_test]

@@ -69,11 +69,11 @@ deep links.
 > with MangaThemesia, which needs app 0.8.3 for every consumer.
 
 > ⚠️ `srcset` is chosen by its width descriptor; the old string comparison picked Gourmet's
-> 9×12 thumbnail. A search card without a cover is kept (MangaOwl's rating sort). A CDN
-> `data-backup` wins over lazy attributes when present; otherwise relative lazy paths resolve
-> against the page. Check raw attributes before `abs:` resolution, since an empty one can resolve
-> to the document URL. ZazaManga repeats `src` with a placeholder; reader lazy URLs can also be
-> padded with tabs and newlines (`helpers.rs`, `img_attr`).
+> 9×12 thumbnail. A search card without a cover is kept (MangaOwl's rating sort). An absolute
+> `data-src`/`data-lazy-src` comes first, then `data-backup`: a relative lazy path (Zin Manga's
+> `thumb/x.webp`) points at a CDN, so it is skipped rather than resolved against the site.
+> ZazaManga repeats `src` with a placeholder; reader lazy URLs can also be padded with tabs and
+> newlines, so the check trims first (`helpers.rs`, `img_attr`).
 
 > ⚠️ Descriptions keep only the synopsis `<p>`s when there are any, converted to Markdown with
 > their italics and bold (`helpers::description`, `markdown::text`): Gourmet puts "Synopsis" and
@@ -94,11 +94,11 @@ deep links.
 > ⚠️ Zin Manga and ZazaManga: a query-less search pages badly (ZazaManga repeats page 1, Zin
 > overlaps it), so browsing uses their `/manga` archive (`browse_path`, `?page=N`). ZazaManga's
 > home is restyled and built in the source. Zin Manga loads chapters from
-> `/api/comics/<slug>/chapters`. Both set `trailing_slash: false`: cards, chapter lists and deep
-> links share slashless keys.
-> WordPress consumers use trailing slashes through the same `url_key` helper. Query strings and
-> fragments do not affect identity. The reader still accepts stored slash variants, and details
-> updates preserve the incoming manga key. Tortuga now uses the shared deep-link handler. The
+> `/api/comics/<slug>/chapters`, sending the details as a partial result first.
+
+> ⚠️ Keys keep each site's own form as its links print it, slash or not. Forcing a trailing slash
+> (an automated rewrite, reverted 2026-11-30) would rewrite saved keys on every consumer already
+> upstream without a `breakingChangeVersion`. Details updates keep the incoming manga key. The
 > chapter API was captured on 2026-11-29 with `chapter_num`, `chapter_name`,
 > `chapter_slug` and UTC `updated_at` values such as `2026-11-29T01:45:54.000000Z`.
 

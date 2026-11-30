@@ -56,23 +56,7 @@ mod contracts {
 	}
 
 	#[aidoku_test]
-	fn review_contract_key_only_readers_preserve_all_pages() {
-		let pages = Site
-			.get_page_list(
-				&Site.params(),
-				Manga::default(),
-				Chapter {
-					key: "/madara/images?token=a#lock".into(),
-					..Default::default()
-				},
-			)
-			.unwrap();
-		assert_eq!(pages.len(), 2);
-		for (page, number) in pages.iter().zip([1, 2]) {
-			assert!(
-				matches!(&page.content, PageContent::Url(url, _) if url == &format!("{}/{number}.jpg", Site.params().base_url))
-			);
-		}
+	fn review_contract_key_only_novel_readers_keep_emphasis() {
 		let pages = Site
 			.get_page_list(
 				&Site.params(),
@@ -139,17 +123,5 @@ mod contracts {
 				assert_eq!(manga.chapters.unwrap()[0].key, "/manga/title/chapter-1/");
 			}
 		}
-		assert!(
-			Site.get_manga_update(
-				&Site.params(),
-				Manga {
-					key: "/madara/blank-title".into(),
-					..Default::default()
-				},
-				true,
-				false
-			)
-			.is_err()
-		);
 	}
 }

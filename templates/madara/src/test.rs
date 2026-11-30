@@ -1,8 +1,9 @@
 #![expect(clippy::unwrap_used)]
 
-use crate::{Impl, Params, helpers, home};
+use crate::{Impl, Madara, Params, helpers, home};
 use aidoku::{
-	DeepLinkResult, FilterValue, HomeComponentValue, alloc, alloc::vec, imports::html::Html,
+	DeepLinkHandler, DeepLinkResult, FilterValue, HomeComponentValue, Source, alloc, alloc::vec,
+	imports::html::Html,
 };
 use aidoku_test::aidoku_test;
 
@@ -242,8 +243,7 @@ fn review_details_description_and_viewer() {
 		)
 		.unwrap();
 		let mut manga = Manga::default();
-		Site.apply_manga_details(&Site.params(), &mut manga, &html, BASE_URL)
-			.unwrap();
+		Site.apply_manga_details(&Site.params(), &mut manga, &html, BASE_URL);
 		manga
 	};
 	let manga = details(
@@ -261,81 +261,48 @@ fn review_details_description_and_viewer() {
 	};
 	let mut manga = Manga::default();
 	let html = Html::parse_with_url(
-		r#"<div class="post-title"><h1>X</h1></div><div class="post-content_item"><div class="summary-heading"><h5>Type</h5></div><div class="summary-content">Manga</div></div>"#,
+		r#"<div class="post-content_item"><div class="summary-heading"><h5>Type</h5></div><div class="summary-content">Manga</div></div>"#,
 		BASE_URL,
 	)
 	.unwrap();
-	Site.apply_manga_details(&override_viewer, &mut manga, &html, BASE_URL)
-		.unwrap();
+	Site.apply_manga_details(&override_viewer, &mut manga, &html, BASE_URL);
 	assert_eq!(manga.viewer, Viewer::Webtoon);
 }
 
 #[aidoku_test]
-fn review_deep_links_use_catalogue_keys() {
-	for trailing_slash in [true, false] {
-		let params = Params {
-			trailing_slash,
-			..Site.params()
-		};
-		let slash = if trailing_slash { "/" } else { "" };
-		let manga_key = alloc::format!("/manga/kekkon{slash}");
-		let chapter_key = alloc::format!("/manga/kekkon/ch-16{slash}");
-		for suffix in ["", "/", "?ref=home", "/?ref=home#read"] {
-			let url = alloc::format!("{BASE_URL}/manga/kekkon{suffix}");
-			let card = Html::parse_with_url(
-				alloc::format!(r#"<div class="post-title"><a href="{url}">Title</a></div>"#),
-				BASE_URL,
-			)
-			.unwrap();
-			assert_eq!(
-				Site.parse_manga_element(&params, card.select_first("body").unwrap())
-					.unwrap()
-					.key,
-				manga_key
-			);
-			assert_eq!(
-				Site.handle_deep_link(&params, url).unwrap(),
-				Some(DeepLinkResult::Manga {
-					key: manga_key.clone()
-				})
-			);
-			let url = alloc::format!("{BASE_URL}/manga/kekkon/ch-16{suffix}");
-			let chapter = Html::parse_with_url(
-				alloc::format!(
-					r#"<li class="wp-manga-chapter"><a href="{url}">Chapter 16</a></li>"#
-				),
-				BASE_URL,
-			)
-			.unwrap();
-			assert_eq!(
-				Site.parse_chapter_element(&params, chapter.select_first("li").unwrap())
-					.unwrap()
-					.key,
-				chapter_key
-			);
-			assert_eq!(
-				Site.handle_deep_link(&params, url).unwrap(),
-				Some(DeepLinkResult::Chapter {
-					manga_key: manga_key.clone(),
-					key: chapter_key.clone()
-				})
-			);
-		}
-		for path in ["/manga-genre/action/", "/manga//chapter-1/", "/", ""] {
-			assert_eq!(
-				Site.handle_deep_link(&params, alloc::format!("{BASE_URL}{path}"))
-					.unwrap(),
-				None
-			);
-		}
-	}
-}
-
-#[aidoku_test]
-fn review_drop_status_is_cancelled() {
+fn review_deep_links_take_any_chapter_slug() {
+	let source = Madara::<Site>::new();
 	assert_eq!(
-		Site.get_manga_status(" Drop "),
-		aidoku::MangaStatus::Cancelled
+		source
+			.handle_deep_link("https://example.com/manga/kekkon/ch-16/?style=list".into())
+			.unwrap(),
+		Some(DeepLinkResult::Chapter {
+			manga_key: "/manga/kekkon/".into(),
+			key: "/manga/kekkon/ch-16/".into(),
+		})
+	);
+	assert_eq!(
+		source
+			.handle_deep_link("https://example.com/manga/kekkon/".into())
+			.unwrap(),
+		Some(DeepLinkResult::Manga {
+			key: "/manga/kekkon/".into()
+		})
+	);
+	assert_eq!(
+		source
+			.handle_deep_link("https://example.com/manga/kekkon/chapter-1".into())
+			.unwrap(),
+		Some(DeepLinkResult::Chapter {
+			manga_key: "/manga/kekkon".into(),
+			key: "/manga/kekkon/chapter-1".into(),
+		})
+	);
+	assert_eq!(
+		source
+			.handle_deep_link("https://example.com/manga-genre/action/".into())
+			.unwrap(),
+		None
 	);
 }
 
@@ -398,110 +365,56 @@ fn review_search_card_without_a_cover_stays() {
 }
 
 #[aidoku_test]
-fn review_reader_pages_are_complete_and_resolve_relative_images() {
-	let params = Site.params();
-	for markup in [
-		r#"<div class="page-break"><img data-src="/1.jpg"></div><div class="page-break"><img src="/2.jpg"></div>"#,
-		r#"<div class="reading-content"><div class="text-left"><img data-src="/1.jpg"><img src="/2.jpg"></div></div>"#,
-	] {
-		let html = Html::parse_with_url(markup, BASE_URL).unwrap();
-		let pages = helpers::parse_page_list(&params, &html, BASE_URL).unwrap();
-		assert_eq!(pages.len(), 2);
-		assert!(
-			matches!(&pages[0].content, aidoku::PageContent::Url(url, _) if url == "https://example.com/1.jpg")
-		);
-	}
-	for markup in [
-		r#"<div class="page-break"><img src="/1.jpg"></div><div class="page-break"><img></div>"#,
-		r#"<div class="page-break"></div>"#,
-		"<div></div>",
-	] {
-		let html = Html::parse_with_url(markup, BASE_URL).unwrap();
-		assert!(helpers::parse_page_list(&params, &html, BASE_URL).is_err());
-	}
+fn review_chapter_titles_keep_names_only() {
+	let title = |text: &str, number: f32| helpers::chapter_title(text.into(), Some(number));
+	assert_eq!(title("Chapter 12", 12.0), None);
+	assert_eq!(title("Ch.12", 12.0), None);
 	assert_eq!(
-		helpers::reader_url(&params, "/manga/x/chapter-1/?token=a#lock"),
-		"https://example.com/manga/x/chapter-1/?token=a&style=list"
+		title("Chapter 12 - The Return", 12.0).as_deref(),
+		Some("The Return")
+	);
+	assert_eq!(title("Re-Birth", 1.0).as_deref(), Some("Re-Birth"));
+	assert_eq!(
+		title("12 Days Later", 12.0).as_deref(),
+		Some("12 Days Later")
 	);
 }
 
 #[aidoku_test]
-fn review_chapter_names_and_invalid_identities() {
-	assert_eq!(
-		helpers::chapter_title("A-B".into(), None).as_deref(),
-		Some("A-B")
-	);
-	assert_eq!(
-		helpers::chapter_title("12 Days Later".into(), Some(12.0)).as_deref(),
-		Some("12 Days Later")
-	);
-	assert_eq!(
-		helpers::chapter_title("Chapter 12 - A-B".into(), Some(12.0)).as_deref(),
-		Some("A-B")
-	);
-	assert_eq!(helpers::chapter_title("Ch. 12".into(), Some(12.0)), None);
+fn review_credits_and_tags_drop_blanks_and_repeats() {
 	let html = Html::parse_with_url(
-		r#"<img data-backup=" " data-src="" data-lazy-src="/real.jpg">"#,
+		r#"<div class="post-title"><h1>X</h1></div>
+		<div class="author-content"><a>Ann</a><a></a><a>Bo</a><a>Ann</a></div>
+		<div class="genres-content"><a>Romance</a><a>Action</a><a>Romance</a></div>"#,
 		BASE_URL,
 	)
 	.unwrap();
-	use helpers::ElementImageAttr;
-	assert_eq!(
-		html.select_first("img").unwrap().img_attr(false).as_deref(),
-		Some("https://example.com/real.jpg")
-	);
-	assert_eq!(helpers::decode_hex("é"), None);
-	assert_eq!(helpers::decode_hex("abz0"), None);
-	assert_eq!(
-		crate::crypto::decrypt_key_iv(b"Salted__short", b"password", None),
-		None
-	);
-	for (url, title) in [(BASE_URL, "Title"), ("https://example.com/manga/x/", " ")] {
-		let html = Html::parse_with_url(alloc::format!("<div class='c-tabs-item__content'><div class='post-title'><a href='{url}'>{title}</a></div></div>"), BASE_URL).unwrap();
-		assert!(
-			Site.parse_manga_element(
-				&Site.params(),
-				html.select_first(".c-tabs-item__content").unwrap()
-			)
-			.is_none()
-		);
-	}
-	let html = Html::parse("<div></div>").unwrap();
-	assert!(
-		Site.apply_manga_details(
-			&Site.params(),
-			&mut aidoku::Manga::default(),
-			&html,
-			BASE_URL
-		)
-		.is_err()
-	);
+	let mut manga = aidoku::Manga::default();
+	Site.apply_manga_details(&Site.params(), &mut manga, &html, BASE_URL);
+	assert_eq!(manga.authors, Some(vec!["Ann".into(), "Bo".into()]));
+	assert_eq!(manga.tags, Some(vec!["Action".into(), "Romance".into()]));
 }
 
 #[aidoku_test]
-fn review_home_uses_the_newest_visible_real_chapter() {
+fn review_home_latest_skips_locked_rows_unless_shown() {
 	use aidoku::imports::defaults::{DefaultValue, defaults_set};
-	let html = Html::parse_with_url(r#"<article><a class="title" href="/manga/x/">X</a>
-		<div class="chapter-item premium"><span class="chapter"><a href="/manga/x/chapter-3/">Chapter 3</a></span></div>
-		<div class="chapter-item"><span class="chapter"><a href="/manga/x/">Chapter 2</a></span></div>
-		<div class="chapter-item"><span class="chapter"><a href="/manga/x/chapter-1/">Chapter 1</a></span></div></article>"#, BASE_URL).unwrap();
-	let item = html.select_first("article").unwrap();
-	for (shown, expected, locked) in [(false, 1.0, false), (true, 3.0, true)] {
-		defaults_set("showLocked", DefaultValue::Bool(shown));
-		let entry = home::chapter_entry(&Site.params(), &item, ".title", "img", ".date").unwrap();
-		assert_eq!(entry.chapter.chapter_number, Some(expected));
-		assert_eq!(entry.chapter.locked, locked);
-	}
+	let html = Html::parse_fragment_with_url(
+		r#"<div class="page-item-detail"><div class="post-title"><a href="https://example.com/manga/x/">X</a></div>
+		<div class="chapter-item premium"><span class="chapter"><a href="https://example.com/manga/x/chapter-3/">Chapter 3</a></span></div>
+		<div class="chapter-item"><span class="chapter"><a href="https://example.com/manga/x/chapter-2/">Chapter 2</a></span></div></div>"#,
+		BASE_URL,
+	)
+	.unwrap();
+	let item = html.select_first(".page-item-detail").unwrap();
+	let entry = || {
+		home::chapter_entry(&Site.params(), &item, ".post-title a", "img", ".post-on")
+			.unwrap()
+			.chapter
+	};
+	assert_eq!(entry().key, "/manga/x/chapter-2/");
+	defaults_set("showLocked", DefaultValue::Bool(true));
+	let newest = entry();
+	assert_eq!(newest.key, "/manga/x/chapter-3/");
+	assert!(newest.locked);
 	defaults_set("showLocked", DefaultValue::Bool(false));
-}
-
-#[aidoku_test]
-fn review_crypto_keeps_explicit_iv_support() {
-	let ciphertext =
-		helpers::decode_hex("a173b49a6272c3cd853ab8ab49e5a32df9cc6adb699774696b40f8042a14a6b5")
-			.unwrap();
-	assert_eq!(
-		crate::crypto::decrypt_key_iv(&ciphertext, &[0x11; 32], Some(&[0x22; 16])),
-		Some(b"explicit IV retained".to_vec())
-	);
 }

@@ -1,6 +1,6 @@
 use crate::{LoadMoreStrategy, Params};
 use aidoku::{
-	FilterValue, Page, PageContent, PageContext, Result,
+	FilterValue, Result,
 	alloc::{String, string::ToString, vec::Vec},
 	helpers::uri::QueryParameters,
 	imports::{
@@ -54,16 +54,16 @@ impl ElementImageAttr for Element {
 			self.attr("style")
 				.and_then(|s| extract_between(&s, "url(", ")").map(|s| s.into()))
 		};
-		// Some CDN-backed lazy paths resolve on the wrong host; data-backup is already absolute.
-		let attribute = |name: &str| {
-			self.attr(name)
-				.filter(|url| !url.trim().is_empty())
-				.and_then(|_| self.attr(format!("abs:{name}")))
-		};
+		// A relative lazy path (`thumb/x.webp`) points at a CDN, not this host, and `data-backup`
+		// holds the real image when `src` is repeated with a placeholder.
 		let fallback = || {
-			attribute("data-backup")
-				.or_else(|| attribute("data-src"))
-				.or_else(|| attribute("data-lazy-src"))
+			self.attr("data-src")
+				.or_else(|| self.attr("data-lazy-src"))
+				.filter(|url| {
+					let url = url.trim_start();
+					url.starts_with("http") || url.starts_with("//")
+				})
+				.or_else(|| self.attr("data-backup"))
 				.or_else(|| {
 					self.attr("srcset").and_then(|srcset| {
 						srcset
@@ -81,8 +81,8 @@ impl ElementImageAttr for Element {
 							.map(|(_, url)| url.into())
 					})
 				})
-				.or_else(|| attribute("data-cfsrc"))
-				.or_else(|| attribute("src"))
+				.or_else(|| self.attr("data-cfsrc"))
+				.or_else(|| self.attr("src"))
 				.map(|s| s.trim().into())
 		};
 		if use_style {
@@ -131,7 +131,7 @@ pub fn get_search_request(
 	filters: Vec<FilterValue>,
 ) -> Result<Request> {
 	let browse = !params.browse_path.is_empty()
-		&& query.is_none()
+		&& query.as_deref().is_none_or(str::is_empty)
 		&& filters
 			.iter()
 			.all(|filter| matches!(filter, FilterValue::Sort { .. }));
@@ -338,10 +338,6 @@ pub fn get_search_load_more_request(
 }
 
 // An error page parses as an empty one, so a status other than 2xx is an error.
-pub fn get_html(request: Request) -> Result<Document> {
-	Ok(response(request)?.get_html()?)
-}
-
 pub fn response(request: Request) -> Result<Response> {
 	let response = request.send()?;
 	let status = response.status_code();
@@ -351,51 +347,8 @@ pub fn response(request: Request) -> Result<Response> {
 	Ok(response)
 }
 
-pub fn reader_url(params: &Params, key: &str) -> String {
-	let key = key.split('#').next().unwrap_or(key);
-	let suffix = if key.contains('?') {
-		params.chapter_url_suffix.replacen('?', "&", 1)
-	} else {
-		params.chapter_url_suffix.to_string()
-	};
-	format!("{}{key}{suffix}", params.base_url)
-}
-
-pub fn parse_page_list(params: &Params, html: &Document, url: &str) -> Result<Vec<Page>> {
-	let referer = if html.select_first("img[referrerpolicy=origin]").is_some() {
-		format!("{}/", params.base_url)
-	} else {
-		html.select_first("body")
-			.and_then(|body| body.base_uri())
-			.unwrap_or_else(|| url.into())
-	};
-	let mut context = PageContext::new();
-	context.insert("Referer".into(), referer);
-	let pages: Vec<Page> = html
-		.select(&params.page_list_selector)
-		.into_iter()
-		.flatten()
-		.map(|element| {
-			let image = if element.tag_name().as_deref() == Some("img") {
-				element
-			} else {
-				element
-					.select_first("img")
-					.ok_or(error!("Missing reader page image"))?
-			};
-			let url = image
-				.img_attr(params.use_style_images)
-				.ok_or(error!("Missing reader page URL"))?;
-			Ok(Page {
-				content: PageContent::url_context(url, context.clone()),
-				..Default::default()
-			})
-		})
-		.collect::<Result<_>>()?;
-	if pages.is_empty() {
-		bail!("No pages found");
-	}
-	Ok(pages)
+pub fn get_html(request: Request) -> Result<Document> {
+	Ok(response(request)?.get_html()?)
 }
 
 // A new chapter's date is only the `c-new-tag` title ("1 day ago"); older ones are text.
@@ -409,47 +362,26 @@ pub fn element_date(params: &Params, element: &Element) -> Option<i64> {
 	Some(parse_chapter_date(params, &date))
 }
 
+// "Chapter 12" repeats the number and "Chapter 12 - Name" carries a name; "Re-Birth" is a name.
 pub fn chapter_title(text: String, number: Option<f32>) -> Option<String> {
 	let label = text
 		.strip_prefix("Chapter ")
 		.or_else(|| text.strip_prefix("Ch."))
 		.unwrap_or(&text)
 		.trim();
-	if text.is_empty() || number.is_some_and(|number| label.parse::<f32>() == Ok(number)) {
+	let numbered = |value: &str| number.is_some_and(|number| value.parse::<f32>() == Ok(number));
+	if text.is_empty() || numbered(label) {
 		return None;
 	}
-	if label != text
-		&& let Some((prefix, title)) = label.split_once(" - ")
-		&& number.is_some_and(|number| prefix.parse::<f32>() == Ok(number))
+	if let Some((prefix, title)) = label.split_once(" - ")
+		&& numbered(prefix.trim())
 	{
-		return (!title.is_empty()).then(|| title.into());
+		return (!title.trim().is_empty()).then(|| title.trim().into());
 	}
 	Some(text)
 }
 
-pub fn url_key(params: &Params, url: &str) -> Option<String> {
-	let key = url
-		.strip_prefix(params.base_url.as_ref())?
-		.split(['?', '#'])
-		.next()?;
-	if !key.starts_with('/') || key.trim_matches('/').is_empty() {
-		return None;
-	}
-	let key = key.trim_end_matches('/');
-	Some(if params.trailing_slash {
-		format!("{key}/")
-	} else {
-		key.into()
-	})
-}
-
-pub fn chapter_locked(params: &Params, element: &Element) -> bool {
-	element.has_class("premium")
-		|| element
-			.select_first(&params.chapter_locked_selector)
-			.is_some()
-}
-
+// Cards carry no type; custom badges such as "Novel (Completed)" are all that names one.
 pub fn has_novel_badge(card: &Element) -> bool {
 	card.select(".manga-title-badges")
 		.into_iter()
@@ -466,14 +398,14 @@ pub fn novel_label(title: String, is_novel: bool) -> String {
 	}
 }
 
+pub fn chapter_locked(params: &Params, row: &Element) -> bool {
+	row.has_class("premium") || row.select_first(&params.chapter_locked_selector).is_some()
+}
+
 pub fn credits(html: &Document, selector: &str) -> Option<Vec<String>> {
-	let mut names = Vec::new();
-	for name in html
-		.select(selector)?
-		.filter_map(|element| element.text())
-		.filter(|name| !name.is_empty())
-	{
-		if !names.contains(&name) {
+	let mut names: Vec<String> = Vec::new();
+	for name in html.select(selector)?.filter_map(|el| el.text()) {
+		if !name.is_empty() && !names.contains(&name) {
 			names.push(name);
 		}
 	}
@@ -497,6 +429,7 @@ pub fn description(container: &Element, paragraph: &str) -> Option<String> {
 	(!text.is_empty()).then_some(text)
 }
 
+// Cards badge adult titles, so home rows follow the Adult content setting like search does.
 pub fn adult_shown(card: &Element) -> bool {
 	let adult = card.select_first(".manga-title-badges.adult").is_some();
 	match crate::settings::adult_content().as_str() {
@@ -619,19 +552,16 @@ pub fn decode_hex(s: &str) -> Option<Vec<u8>> {
 		return None;
 	}
 
-	let mut output = Vec::with_capacity(s.len() / 2);
-	let mut bytes = s.bytes();
-	while let (Some(high), Some(low)) = (bytes.next(), bytes.next()) {
-		let digit = |byte: u8| match byte {
-			b'0'..=b'9' => Some(byte - b'0'),
-			b'a'..=b'f' => Some(byte - b'a' + 10),
-			b'A'..=b'F' => Some(byte - b'A' + 10),
-			_ => None,
-		};
-		output.push(digit(high)? << 4 | digit(low)?);
+	let mut bytes = Vec::with_capacity(s.len() / 2);
+
+	let chars: Vec<_> = s.chars().collect();
+	for i in (0..s.len()).step_by(2) {
+		let hi = chars[i].to_digit(16)? as u8;
+		let lo = chars[i + 1].to_digit(16)? as u8;
+		bytes.push((hi << 4) | lo);
 	}
 
-	Some(output)
+	Some(bytes)
 }
 
 #[cfg(test)]

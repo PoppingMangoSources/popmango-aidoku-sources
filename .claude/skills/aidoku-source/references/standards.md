@@ -19,7 +19,7 @@ Each of these was a real comment. They generalise.
 
 | What was flagged | The rule |
 |---|---|
-| Madara deep links changed identity with a trailing slash (our own audit) | Series and chapter keys agree across cards, full chapter lists and pasted/deep links, including query/fragment variants. Normalize through the shared key helper; keep a small Params override for a verified slashless consumer. Test both formats through the public parsers. |
+| Madara keys were normalized to a forced trailing slash, which would rewrite saved keys on every consumer already upstream (owner's correction of an automated rewrite) | Keys keep the site's own form, as each link prints it, so cards, chapter lists and deep links agree without rewriting merged consumers' keys. A key format change needs `breakingChangeVersion`. `review_deep_links_take_any_chapter_slug` covers both forms. |
 | Madara accepted blank genre IDs and COCOMIC accepted whitespace-only title attributes (our own audit) | `Element::text()` already trims; validate its result without trimming again. Trim raw attributes before validating required names or IDs, and skip malformed entries. Apply the same validation in custom consumer overrides; keep genre options paired with their IDs. Parser contracts cover this semantic rule; a regex alone cannot prove it. |
 | Search returned tags + descriptions | Search/listing results carry **key, title, cover** and optionally status and content rating. Everything else is filled in by `get_manga_update`. |
 | Short synopses disappeared without an expand control (Keyoapp review) | Read the synopsis content in both short and expandable layouts; expansion markup is optional. Test both layouts and an absent/empty synopsis. |
@@ -611,7 +611,7 @@ call: change it or say why not); **—** needs the site or the app, so it is rea
 
 | What was flagged | The rule | |
 |---|---|---|
-| A clone's relative lazy-image workaround dropped valid paths on other Madara sites | Prefer a supplied absolute backup, then resolve ordinary lazy attributes against the document. Check the raw attribute is nonblank before requesting `abs:...`: an empty attribute resolves to the document URL in the runner. | R |
+| Lazy covers were reordered to prefer `data-backup` and resolve relative lazy paths against the site (owner's correction of an automated rewrite) | Keep row 272's order: an absolute `data-src`/`data-lazy-src` first, then `data-backup`, then `srcset` and `src`. A relative lazy path points at a CDN, so resolving it against the site gives a broken cover. `review_lazy_covers_skip_relative_paths_and_placeholders` covers it. | R |
 | The owner requested restoration of upstream crypto branches/dependencies; malformed salts also panicked | Preserve Madara's optional-IV, generic/repeated derivation branches and direct dependencies as requested. Decode hex through checked ASCII bytes and bounds-check encrypted payload slices. Keep password-derived and explicit-IV regressions. | R |
 | The new Madara consumers had dynamic filters but no working tag taps | Add both the capability and display-name-to-ID routing. Resolve dynamic options once per tapped search; ordinary searches need no extra request. Portable Madara contracts cover the actual encoded request and page number. | R |
 

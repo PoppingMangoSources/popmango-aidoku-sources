@@ -519,7 +519,6 @@ dependencies = [
  "aidoku-test",
  "madara",
  "serde",
- "serde_json",
 ]
 
 [[package]]

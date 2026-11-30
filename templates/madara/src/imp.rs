@@ -10,7 +10,8 @@ use aidoku::{
 	Chapter, ContentRating, DeepLinkResult, Filter, FilterKind, FilterValue, HomeLayout, Listing,
 	Manga, MangaPageResult, MangaStatus, MultiSelectFilter, Page, PageContent, PageContext, Result,
 	Viewer,
-	alloc::{String, Vec, string::ToString, vec},
+	alloc::{String, Vec, vec},
+	helpers::string::StripPrefixOrSelf,
 	imports::{
 		html::{Document, Element},
 		net::Request,
@@ -32,20 +33,20 @@ pub trait Impl {
 		page: i32,
 		mut filters: Vec<FilterValue>,
 	) -> Result<MangaPageResult> {
+		// A tapped tag sends the genre's name; the site searches by the id its genre list pairs with it.
 		if filters
 			.iter()
 			.any(|filter| matches!(filter, FilterValue::Select { id, .. } if id == "genre"))
 		{
 			let genres = self.get_dynamic_filters(params)?;
-			let FilterKind::MultiSelect {
+			let Some(FilterKind::MultiSelect {
 				options,
 				ids: Some(ids),
 				..
-			} = &genres
+			}) = genres
 				.iter()
 				.find(|filter| filter.id == "genre[]")
-				.ok_or(error!("Missing genre filter"))?
-				.kind
+				.map(|filter| &filter.kind)
 			else {
 				bail!("Missing genre options");
 			};
@@ -59,7 +60,7 @@ pub trait Impl {
 						.ok_or_else(|| error!("Unknown genre: {value}"))?;
 					*filter = FilterValue::MultiSelect {
 						id: "genre[]".into(),
-						included: vec![ids[index].to_string()],
+						included: vec![String::from(ids[index].as_ref())],
 						excluded: Vec::new(),
 					};
 				}
@@ -88,16 +89,17 @@ pub trait Impl {
 
 	fn parse_manga_element(&self, params: &Params, element: Element) -> Option<Manga> {
 		let url_element = element.select_first(&params.search_manga_url_selector)?;
-		let key = helpers::url_key(params, &url_element.attr("abs:href")?)?;
+		let key = url_element
+			.attr("abs:href")?
+			.strip_prefix_or_self(&params.base_url)
+			.into();
 		let title_element =
 			if params.search_manga_title_selector == params.search_manga_url_selector {
 				url_element
 			} else {
 				element.select_first(&params.search_manga_title_selector)?
 			};
-		let title = title_element
-			.own_text()
-			.filter(|title| !title.trim().is_empty())?;
+		let title = title_element.own_text()?;
 		let cover = element
 			.select_first(&params.search_manga_cover_selector)
 			.and_then(|img| img.img_attr(params.use_style_images));
@@ -121,7 +123,7 @@ pub trait Impl {
 		let html = helpers::get_html(self.modify_request(params, Request::get(&url)?)?)?;
 
 		if needs_details {
-			self.apply_manga_details(params, &mut manga, &html, &url)?;
+			self.apply_manga_details(params, &mut manga, &html, &url);
 		}
 
 		if needs_chapters {
@@ -166,18 +168,15 @@ pub trait Impl {
 		Ok(manga)
 	}
 
-	fn apply_manga_details(
-		&self,
-		params: &Params,
-		manga: &mut Manga,
-		html: &Document,
-		url: &str,
-	) -> Result<()> {
+	/// Fills in a manga's details from its already-fetched detail page.
+	///
+	/// Split out so sources that fetch chapters their own way can reuse the
+	/// shared detail parsing without refetching the page.
+	fn apply_manga_details(&self, params: &Params, manga: &mut Manga, html: &Document, url: &str) {
 		manga.title = html
 			.select_first(&params.details_title_selector)
 			.and_then(|e| e.own_text())
-			.filter(|title| !title.trim().is_empty())
-			.ok_or(error!("Missing manga title"))?;
+			.unwrap_or(core::mem::take(&mut manga.title));
 		manga.cover = html
 			.select_first(&params.details_cover_selector)
 			.and_then(|img| img.img_attr(params.use_style_images))
@@ -189,7 +188,15 @@ pub trait Impl {
 			.and_then(|div| {
 				helpers::description(&div, &params.details_description_paragraph_selector)
 			});
-		manga.tags = self.get_manga_tags(params, html);
+		manga.tags = html.select(&params.details_tag_selector).and_then(|els| {
+			let mut tags: Vec<String> = els
+				.filter_map(|el| el.text())
+				.filter(|tag| !tag.is_empty())
+				.collect();
+			tags.sort_unstable();
+			tags.dedup();
+			(!tags.is_empty()).then_some(tags)
+		});
 		manga.url = Some(url.into());
 		manga.status = html
 			.select_first(&params.details_status_selector)
@@ -221,72 +228,62 @@ pub trait Impl {
 					.unwrap_or(params.default_viewer)
 			}
 		});
-		Ok(())
-	}
-
-	fn get_manga_tags(&self, params: &Params, html: &Document) -> Option<Vec<String>> {
-		let mut tags: Vec<_> = html
-			.select(&params.details_tag_selector)?
-			.filter_map(|el| el.text())
-			.filter(|tag| !tag.is_empty())
-			.collect();
-		tags.sort_unstable();
-		tags.dedup();
-		(!tags.is_empty()).then_some(tags)
 	}
 
 	fn get_manga_status(&self, str: &str) -> MangaStatus {
-		match str.trim().to_lowercase().as_str() {
-			"ongoing"
-			| "продолжается"
-			| "updating"
-			| "em lançamento"
-			| "em andamento"
-			| "en cours"
-			| "en cours de publication"
-			| "ativo"
-			| "lançando"
-			| "đang tiến hành"
-			| "devam ediyor"
-			| "in corso"
-			| "in arrivo"
+		match str {
+			"OnGoing"
+			| "Продолжается"
+			| "Updating"
+			| "Em Lançamento"
+			| "Em lançamento"
+			| "Em andamento"
+			| "Em Andamento"
+			| "En cours"
+			| "En Cours"
+			| "En cours de publication"
+			| "Ativo"
+			| "Lançando"
+			| "Đang Tiến Hành"
+			| "Devam Ediyor"
+			| "Devam ediyor"
+			| "In Corso"
+			| "In Arrivo"
 			| "مستمرة"
 			| "مستمر"
-			| "en curso"
-			| "emision"
-			| "curso"
-			| "en marcha"
-			| "publicandose"
-			| "publicándose"
-			| "en emision"
+			| "En Curso"
+			| "En curso"
+			| "Emision"
+			| "Curso"
+			| "En marcha"
+			| "Publicandose"
+			| "Publicándose"
+			| "En emision"
 			| "连载中"
-			| "devam ediyo"
-			| "đang làm"
-			| "em postagem"
-			| "devam eden"
-			| "em progresso"
-			| "em curso"
-			| "atualizações semanais" => MangaStatus::Ongoing,
-			"completed" | "completo" | "completado" | "concluído" | "concluido" | "finalizado"
-			| "achevé" | "terminé" | "hoàn thành" | "مكتملة" | "مكتمل" | "已完结"
-			| "tamamlandı" | "đã hoàn thành" | "завершено" | "tamamlanan" | "complété" => {
+			| "Devam Ediyo"
+			| "Đang làm"
+			| "Em postagem"
+			| "Devam Eden"
+			| "Em progresso"
+			| "Em curso"
+			| "Atualizações Semanais" => MangaStatus::Ongoing,
+			"Completed" | "Completo" | "Completado" | "Concluído" | "Concluido" | "Finalizado"
+			| "Achevé" | "Terminé" | "Hoàn Thành" | "مكتملة" | "مكتمل" | "已完结"
+			| "Tamamlandı" | "Đã hoàn thành" | "Завершено" | "Tamamlanan" | "Complété" => {
 				MangaStatus::Completed
 			}
-			"hiatus"
-			| "on hold"
-			| "pausado"
-			| "en espera"
-			| "durduruldu"
-			| "beklemede"
-			| "đang chờ"
+			"On Hold"
+			| "Pausado"
+			| "En espera"
+			| "Durduruldu"
+			| "Beklemede"
+			| "Đang chờ"
 			| "متوقف"
-			| "en pause"
-			| "заморожено"
-			| "en attente" => MangaStatus::Hiatus,
-			"cancelled" | "drop" | "dropped" | "canceled" | "cancelado" | "i̇ptal edildi"
-			| "güncel" | "đã hủy" | "ملغي" | "abandonné" | "заброшено" | "annulé" => {
-				MangaStatus::Cancelled
-			}
+			| "En Pause"
+			| "Заморожено"
+			| "En attente" => MangaStatus::Hiatus,
+			"Canceled" | "Cancelado" | "İptal Edildi" | "Güncel" | "Đã hủy" | "ملغي"
+			| "Abandonné" | "Заброшено" | "Annulé" => MangaStatus::Cancelled,
 			_ => MangaStatus::Unknown,
 		}
 	}
@@ -294,7 +291,8 @@ pub trait Impl {
 	fn get_manga_viewer(&self, str: &str, default: Viewer) -> Viewer {
 		match str.to_ascii_lowercase().as_str() {
 			"manga" => Viewer::RightToLeft,
-			"manhwa" | "manhua" | "webtoon" | "webtoons" => Viewer::Webtoon,
+			"manhwa" => Viewer::Webtoon,
+			"manhua" => Viewer::Webtoon,
 			_ => default,
 		}
 	}
@@ -306,7 +304,7 @@ pub trait Impl {
 			let mut suggestive = false;
 			for tag in tags {
 				let tag = tag.to_ascii_lowercase();
-				if matches!(tag.as_str(), "adult" | "mature" | "hentai" | "smut") {
+				if matches!(tag.as_str(), "adult" | "mature") {
 					return ContentRating::NSFW;
 				} else if matches!(tag.as_str(), "ecchi") {
 					suggestive = true;
@@ -325,7 +323,6 @@ pub trait Impl {
 	fn parse_chapter_element(&self, params: &Params, element: Element) -> Option<Chapter> {
 		let url_element = element.select_first(&params.chapter_url_selector)?;
 		let url = url_element.attr("abs:href")?;
-		let key = helpers::url_key(params, &url)?;
 		let title_element = if params.chapter_title_selector == params.chapter_url_selector {
 			url_element
 		} else {
@@ -335,7 +332,7 @@ pub trait Impl {
 		let chapter_number = helpers::find_first_f32(&title_text);
 
 		Some(Chapter {
-			key,
+			key: url.strip_prefix_or_self(&params.base_url).into(),
 			title: helpers::chapter_title(title_text, chapter_number),
 			chapter_number,
 			date_uploaded: element
@@ -355,7 +352,10 @@ pub trait Impl {
 	}
 
 	fn get_page_list(&self, params: &Params, _manga: Manga, chapter: Chapter) -> Result<Vec<Page>> {
-		let url = helpers::reader_url(params, &chapter.key);
+		let url = format!(
+			"{}{}{}",
+			params.base_url, chapter.key, params.chapter_url_suffix
+		);
 		let response = self.modify_request(params, Request::get(&url)?)?.send()?;
 		let status = response.status_code();
 		let html = response.get_html()?;
@@ -382,7 +382,41 @@ pub trait Impl {
 		}
 
 		let Some(chapter_protector) = html.select_first(&params.chapter_protector_selector) else {
-			return helpers::parse_page_list(params, &html, &url);
+			// Pages marked `referrerpolicy=origin` take only the site as referer.
+			let referer = if html.select_first("img[referrerpolicy=origin]").is_some() {
+				format!("{}/", params.base_url)
+			} else {
+				html.select_first("body")
+					.and_then(|body| body.base_uri())
+					.unwrap_or(url)
+			};
+			let mut context = PageContext::new();
+			context.insert("Referer".into(), referer);
+			let pages: Vec<Page> = html
+				.select(&params.page_list_selector)
+				.into_iter()
+				.flatten()
+				.filter_map(|el| {
+					if el.tag_name().as_deref() == Some("img") {
+						Some(el)
+					} else {
+						el.select_first("img")
+					}
+				})
+				.map(|img| {
+					let url = img
+						.img_attr(params.use_style_images)
+						.ok_or(error!("A page has no image"))?;
+					Ok(Page {
+						content: PageContent::url_context(url, context.clone()),
+						..Default::default()
+					})
+				})
+				.collect::<Result<_>>()?;
+			if pages.is_empty() {
+				bail!("No pages found");
+			}
+			return Ok(pages);
 		};
 
 		let chapter_protector_html = chapter_protector
@@ -428,10 +462,10 @@ pub trait Impl {
 		let img_array = serde_json::from_slice::<String>(&raw_img_array)
 			.and_then(|str| serde_json::from_str::<Vec<String>>(&str))
 			.map_err(|_| error!("Failed to parse chapter data"))?;
-
 		if img_array.is_empty() || img_array.iter().any(|url| url.trim().is_empty()) {
-			bail!("Missing reader page URL");
+			bail!("A page has no image");
 		}
+
 		Ok(img_array
 			.into_iter()
 			.map(|url| Page {
@@ -447,6 +481,7 @@ pub trait Impl {
 		listing: Listing,
 		page: i32,
 	) -> Result<MangaPageResult> {
+		// The home's latest column is the only listing.
 		if listing.id != "latest" {
 			bail!("Unknown listing");
 		}
@@ -482,13 +517,11 @@ pub trait Impl {
 			.select("div.checkbox")
 			.ok_or(error!("Failed to select div.checkbox"))?
 			.filter_map(|el| {
-				let option = el
-					.select_first("label")?
-					.text()
-					.filter(|option| !option.is_empty())?;
+				let option = el.select_first("label")?.text()?;
 				let id = el.select_first("input[type=checkbox]")?.attr("value")?;
 				let id = id.trim();
-				(!id.is_empty()).then(|| (option.into(), id.to_string().into()))
+				(!option.is_empty() && !id.is_empty())
+					.then(|| (option.into(), String::from(id).into()))
 			})
 			.unzip();
 
@@ -525,23 +558,27 @@ pub trait Impl {
 	}
 
 	fn handle_deep_link(&self, params: &Params, url: String) -> Result<Option<DeepLinkResult>> {
-		let Some(key) = helpers::url_key(params, &url) else {
+		let Some(path) = url.strip_prefix(params.base_url.as_ref()) else {
 			return Ok(None);
 		};
-		let mut segments = key.trim_matches('/').splitn(3, '/');
+		let path = path.split(['?', '#']).next().unwrap_or_default();
+		let mut segments = path.split('/').filter(|segment| !segment.is_empty());
 		let (Some(kind), Some(slug)) = (segments.next(), segments.next()) else {
 			return Ok(None);
 		};
-		if kind != params.source_path || slug.is_empty() {
+		if kind != params.source_path {
 			return Ok(None);
 		}
-		let slash = if params.trailing_slash { "/" } else { "" };
+		// Keys keep the site's own trailing slash, which WordPress links always have.
+		let slash = if path.ends_with('/') { "/" } else { "" };
 		Ok(Some(match segments.next() {
-			Some(_) => DeepLinkResult::Chapter {
+			Some(chapter) => DeepLinkResult::Chapter {
 				manga_key: format!("/{kind}/{slug}{slash}"),
-				key,
+				key: format!("/{kind}/{slug}/{chapter}{slash}"),
 			},
-			None => DeepLinkResult::Manga { key },
+			None => DeepLinkResult::Manga {
+				key: format!("/{kind}/{slug}{slash}"),
+			},
 		}))
 	}
 
