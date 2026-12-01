@@ -9,6 +9,28 @@ use aidoku_test::aidoku_test;
 use madara::Madara;
 
 #[aidoku_test]
+fn slashed_key_still_loads_chapters() {
+	let source = Madara::<ZinManga>::new();
+	let manga = source
+		.get_search_manga_list(None, 1, vec![])
+		.unwrap()
+		.entries
+		.into_iter()
+		.next()
+		.unwrap();
+	// A pasted link can end in a slash; the chapter API still takes the bare slug.
+	let slashed = aidoku::Manga {
+		key: format!("{}/", manga.key.trim_end_matches('/')),
+		..Default::default()
+	};
+	let chapters = source
+		.get_manga_update(slashed, false, true)
+		.unwrap()
+		.chapters;
+	assert!(!chapters.unwrap().is_empty());
+}
+
+#[aidoku_test]
 fn live_site_round_trip() {
 	let source = Madara::<ZinManga>::new();
 
