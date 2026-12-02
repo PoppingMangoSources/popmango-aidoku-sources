@@ -60,6 +60,29 @@ missing, an overshoot means aliases (Toonkotsu answers `zh-hk` and `zh-ro` as `z
 })();
 ```
 
+## Probing a JSON-RPC `POST /api/rpc/*` endpoint
+
+Sites backed by Zod/oRPC/tRPC (`{"json": input}` → `{"json": output}`) reject unknown keys, over-limit arrays and invalid sort/query combinations with HTTP 400:
+
+```js
+(async () => {
+  const rpc = async (path, input) => {
+    const r = await fetch('/api/rpc/' + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ json: input }),
+      signal: AbortSignal.timeout(15000),
+    });
+    return [r.status, (await r.text()).slice(0, 300)];
+  };
+  for (const [label, body] of [
+    ['default', { sort: 'latest' }],
+    ['relevance no q', { sort: 'relevance' }],
+    ['taxonomy', {}],
+  ]) console.log(label, ...(await rpc(label === 'taxonomy' ? 'catalog/taxonomy' : 'catalog/browse', body)));
+})();
+```
+
 ## What does the site's own UI send?
 
 Open the Network tab, use the site's filter or sort, and read the request URL. That is how

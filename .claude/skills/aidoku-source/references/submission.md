@@ -61,19 +61,22 @@ upstream, is reviewed and is updated after a merge.
   since `<ref>`, and byte-identical `AGENTS.md`/`CLAUDE.md` plus matching physical skill trees. CI (`check.yaml`) runs it on the
   sources each push changes. Run with no arguments it reports the backlog in older sources —
   fix those when you're in the source anyway. It also fails an endpoint constant used only with
-  a query, a constant sent once as a query value, an adult-hiding switch that shows adult
-  titles by default on a source rated 1, a Hentai genre on a source rated 0, and a `Cargo.lock` pinning an aidoku-rs from before
+  a query, a constant sent once as a query value, an adult-hiding switch or rating select/multi-select that shows adult
+  titles by default (or defaults to `"safe"` only without `"suggestive"`) on a source rated 1, a Hentai genre on a source rated 0, an early `if chapter.locked { bail!(..) }` in `get_page_list`, and a `Cargo.lock` pinning an aidoku-rs from before
   `ae6485e`, whose `bail!` fails Rust 1.99 under `-Dwarnings` as a match arm. Upstream moved every
   lock in #807; ours move when a source is next edited (`cargo update -p aidoku -p aidoku-test`),
   since a sweep would first need each old source's backlog fixed. It notes the section 3 **N** rows (page-size names,
   own-field wrappers, single-call helpers used once, a `helpers.rs` defining only one short function from #927,
-  allocating `Some(x.into()).filter(|s| !s.is_empty())` from #899, concatenating `?{qs}&...` from #918, full-path calls, a sort filter that isn't
+  `DynamicFilters`/`DynamicSettings` in `lib.rs` alongside `home.rs` instead of `filters.rs`,
+  a 6+ word `check` filter `title` without `name`, `Chapter.url` or `Chapter.language` on a home row in `home.rs`,
+  reassigning `manga.key` in `get_manga_update`,
+  allocating `Some(x.into()).filter(|s| !s.is_empty())` or `.map(|x| x.into()).filter(...)` from #899, concatenating `?{qs}&...` from #918, full-path calls, a sort filter that isn't
   first, an unsized image scroller, an Option unwrapped and wrapped again, a stable sort without a comment saying why, a `?` appended
   to a url variable) and a non-genre multi-select that leaves `canExclude` unstated.
   From sections 3 and 7 it also fails a `push(name, None)`, a `From` into `Manga` or `Chapter`
   that defaults its key, `.unwrap_or_default()` on required string fields of `Manga`, `Chapter`,
   `Listing` or `Link` (kkantan on #926), a `parse_date` of month or day names without a locale, a response body
-  parsed with `serde_json` rather than `json_owned`, a Rust genre multi-select without
+  parsed with `serde_json` rather than `json_owned`, a `<script>` read with `.text()` without `.data()` or `.html()`, `#[cfg(test)]` outside `test.rs` on anything other than a test module, a Rust genre multi-select without
   `uses_tag_style: true`, a remapped `Request` error, a "Show Locked" switch on by default
   without a login, and a chapter escaped whole into one `PageContent::text`. With `--base`, a template
   the push changes gets the same per-file Rust rules as its sources. It notes `!included.is_empty()` and slicing off a prefix by its length, both

@@ -2,15 +2,16 @@
 title: Temple Scan (en.templescan)
 type: subsystem
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-12-01
 sources:
-  - code: sources/en.templescan/src/helpers.rs
-  - code: sources/en.templescan/src/lib.rs
-  - code: sources/en.templescan/src/test.rs
-  - code: sources/en.templescan/src/settings.rs
-  - code: sources/en.templescan/res/settings.json
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/en.templescan/src/helpers.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/en.templescan/src/lib.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/en.templescan/src/test.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/en.templescan/src/settings.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/en.templescan/res/settings.json
+  - ext: https://github.com/Aidoku-Community/sources/pull/936
   - ext: https://templetoons.com/comics
-verified_at: 27f8122
+verified_at: 8d573cae
 ---
 
 Temple Scan (templetoons.com) is a Next.js app: the catalogue, details and reader data come
@@ -53,3 +54,9 @@ The source's own web view keeps its cookies apart from plain requests
 ([aidoku-host.md](../../.claude/skills/aidoku-source/references/aidoku-host.md)), so passing
 the check page in one would not unlock the other. If the check ever comes back with the
 headers sent, that is where a fix has to start.
+
+## Merge and archive (1 December 2026)
+
+Merged upstream in #936 (`c728808c`) after dropping the early `if chapter.locked { bail!(..) }`
+guard in `get_page_list` (`[[source-checks]]` fails it). Preserved with `src/test.rs` at `8d573cae`
+on `merged-sources`; see `[[archives]]`.

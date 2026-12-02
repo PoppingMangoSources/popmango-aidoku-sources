@@ -171,11 +171,14 @@ same way. View the page source and watch the Network tab:
 ### Module layout
 
 `ru.senkuro` is `graphql.rs` / `helpers.rs` / `lib.rs` / `models.rs`.
-`multi.mangadex` adds `home.rs` and `settings.rs`. `en.weebcentral` uses singular
+`multi.mangadex` adds `home.rs` and `settings.rs`; `multi.onisaga` adds `filters.rs`
+for `DynamicFilters`, `DynamicSettings`, taxonomy caching and tag-tap routing alongside
+`api.rs`, `home.rs`, `helpers.rs`, `models.rs` and `settings.rs`. `en.weebcentral` uses singular
 `filter.rs` / `helper.rs` / `model.rs`. Any of these is fine; be consistent.
 
 Rough sizes for calibration: `en.weebcentral` 574, `multi.kagane` 709,
-`ru.senkuro` 950, `zh.komiic` 1276, `multi.mangadex` 1703 lines of Rust.
+`ru.senkuro` 950, `zh.komiic` 1276, `multi.onisaga` 1650, `multi.mangadex` 1703 lines of Rust
+(a full JSON API `models.rs` typically runs 340–730 lines across merged sources).
 
 ### Search payloads
 
@@ -234,11 +237,13 @@ at all (`en.comix`, `multi.xcomic`); only ratings affect results.
 
 ### `DynamicSettings` (verified)
 
-Only three sources use it, and the legitimate case is genuinely dynamic content —
-`zh.zaimanhua` renders per-user login state. Building a **static** list at runtime
-is what reviewers object to. If a list is static, put it in `settings.json`. If it
-has to come from the site, `DynamicSettings` is fine, and it also avoids keeping the
-same taxonomy in both Rust and JSON.
+Eight merged sources use it (`zh.zaimanhua`, `multi.onisaga`, `en.novelarchive`, `en.comix`,
+`multi.mangaball`, `multi.mangadex` and others), and the legitimate case is genuinely dynamic
+content — `zh.zaimanhua` renders per-user login state, and `multi.onisaga` populates `Excluded
+Genres` from the same `catalog/taxonomy` endpoint as `DynamicFilters`. Building a **static** list
+at runtime is what reviewers object to. If a list is static, put it in `settings.json`. If it
+has to come from the site, `DynamicSettings` is fine, and sharing a `RefCell<Option<...>>`
+taxonomy cache in `src/filters.rs` avoids keeping the same taxonomy in both Rust and JSON.
 
 Fetch the live filter page once per invocation. No TTL caches — the source instance
 is short-lived, so a cache dies with it.
@@ -368,9 +373,10 @@ and imports, even `pub` ones in private modules. What it doesn't fail, and what 
   to "use" a type all hide code that should go. `check-sources.py` fails the attributes.
 - **Code the compiler can't see is pointless.** A sort that repeats the API's own order (the
   site already lists chapters newest first and pages in order), a field kept only for a
-  display that was removed, a fallback for an error shape the site never sends (probe it), a
-  one-line wrapper around one call, and a helper called once. Check each against a live
-  response or a reference before keeping it.
+  display that was removed, a guard for an unused JS bundle schema variant (`"novel"` or `"text"`
+  on a comics-only site such as `multi.onisaga`), a fallback for an error shape the site never
+  sends (probe it), a one-line wrapper around one call, and a helper called once. Check each
+  against a live response or a reference before keeping it.
 - **After a removal, follow it through.** Taking out a row subtitle removed its label helper,
   three feed fields and the chapter row they fed. Re-run the lints and re-read the files the
   removal touched.

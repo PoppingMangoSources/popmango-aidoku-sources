@@ -2,9 +2,11 @@
 title: Source checks (check-sources.py)
 type: operation
 created: 2026-10-31
-updated: 2026-11-29
+updated: 2026-12-01
 sources:
   - code: scripts/check-sources.py
+  - code: scripts/upstream-usage.py
+  - code: scripts/tests/test_upstream_usage.py
   - code: scripts/check-rule-tests.py
   - code: scripts/tests/test_check_rule_tests.py
   - code: scripts/test-http.py
@@ -43,7 +45,7 @@ sources:
   - code: scripts/tests/test_archives.py
   - code: scripts/tests/test_live_test_report.py
   - code: scripts/tests/test_archive_gates.py
-verified_at: e2cadc50152b00165ff7330f2577c49a3037fa1b
+verified_at: 1cd00a8d
 ---
 
 `scripts/check-sources.py` checks the source rules from the root `CLAUDE.md` / `AGENTS.md`
@@ -180,19 +182,23 @@ printed, never failing.
 
 ## Filter rules
 
-`check_filters_json` (`scripts/check-sources.py:91`) fails a sort default the framework
+`check_filters_json` (`scripts/check-sources.py:134`) fails a sort default the framework
 already uses, `usesTagStyle` beside `isGenre`, and a check filter shown in the header. It
-notes a multi-select that is not a genre filter and leaves `canExclude` unstated
-(`scripts/check-sources.py:106`), and a sort filter that is not first (`scripts/check-sources.py:109`).
+notes a `check` filter that puts a 6+ word sentence in `title` without setting `name`
+(`scripts/check-sources.py:153`), a multi-select that is not a genre filter and leaves
+`canExclude` unstated (`scripts/check-sources.py:160`), and a sort filter that is not first
+(`scripts/check-sources.py:163`).
 
-`check_commercial_control` (`scripts/check-sources.py:106`) fails a filter or setting that
+`check_commercial_control` (`scripts/check-sources.py:124`) fails a filter or setting that
 names prices, sales or purchases, except chapter visibility controls.
 
 > ⚠️ Genre and tag-style lists are skipped there: they name the site's own tags, and yaoi.me's
 > "Salesman" tag failed the check before the `usesTagStyle` exemption.
 
-`check_settings_json` (`scripts/check-sources.py:119`) fails a `hide…`/`show…` adult switch whose
-default shows adult titles on a source rated 1. `check_cards` notes an image scroller left
+`check_settings_json` (`scripts/check-sources.py:187`) fails a `hide…`/`show…` adult switch whose
+default shows adult titles on a source rated 1, and fails a `contentRatings`-style multi-select on
+a source rated 1 that enables explicit adult levels by default or defaults to `"safe"` only while
+`"suggestive"` is in `values` (`scripts/check-sources.py:206`). `check_cards` notes an image scroller left
 without a width, and an Option that is unwrapped and wrapped again
 (`if let Some(q) = q { qs.push("search", Some(&q)) }`, the `OPTIONAL_REWRAP` pattern).
 `check_source_json` notes a listing name that ends in "Chapter Updates" or "Added Titles".
@@ -388,9 +394,16 @@ The current upstream Vine implementation is the known failing baseline for these
 merged calibration still runs Keyoapp and MangaThemesia, and candidate CI runs all selected
 contracts. Its spacing and dynamic tag capability rules also have Python guard regressions.
 The Iken review protections remain in place, including standard test scaffolds and isGenre.
-The empty-string allocation note (`scripts/check-sources.py:482`) checks comment-stripped source
+The empty-string allocation note (`scripts/check-sources.py:552`) checks comment-stripped source
 bodies across line breaks so both `Some(x.into()).filter(...)` and `.map(|x| x.into()).filter(...)`
-are reported before `is_empty()`.
+are reported before `is_empty()`. `check_rust` also notes `DynamicFilters` or `DynamicSettings`
+implemented in `lib.rs` alongside `home.rs` instead of `filters.rs`
+(`scripts/check-sources.py:537`; four merged sources still keep them in `lib.rs`, calibrated on
+2026-12-01), and notes `Chapter.url` or `Chapter.language` set on a home row in `home.rs`
+(`scripts/check-sources.py:539`, from kkantan's review of [[onisaga]]; merged [[mkissa]] sets
+`Chapter.url` there). `scripts/upstream-usage.py` maps chapter-fetching helpers (`scope_chapters`,
+`fetch_chapters`, `get_chapters`, `load_chapters`) to `chapter_list` and matches guarded
+`FilterValue::Select { id, value } if !value.is_empty() && id == "genre"` arms as tag search.
 
 
 Madara now uses the same portable contract runner for clean submissions and fork consumers.

@@ -2,10 +2,10 @@
 title: Sources kept off main (merged-sources and dead-sources)
 type: operation
 created: 2026-11-20
-updated: 2026-11-24
+updated: 2026-12-01
 sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/tree/merged-sources
-verified_at: 9f4bbf5
+verified_at: 1cd00a8d
 ---
 
 A source leaves `main` once it is upstream, or while its upstream branch waits on review. Its
@@ -13,8 +13,9 @@ crate and live tests stay in `main`'s history; what it taught stays in this file
 The `merged-sources` branch keeps the last copy of each merged one, tests included (Atsumaru,
 MangaK, XCOMIC, Toonkotsu, KingOfShojo, RokariComics, Novel Archive and the seven MangaThemesia
 sources merged in the November batch, plus both Keyoapp generations and their ten consumers, VineTheme with its five consumers, MangaBall,
-the MangaTaro template with MangaTaro, Rolia Scan and MKissa, VyManga, yaoi.me, Webnex, and the
-Toonz template with Toonz, Toonx, LewdManhwa and WebtoonClub),
+the MangaTaro template with MangaTaro, Rolia Scan and MKissa, VyManga, yaoi.me, Webnex, the
+Toonz template with Toonz, Toonx, LewdManhwa and WebtoonClub, and OniSaga, Rinko Comics and
+Temple Scan),
 so they can be read and
 tested in one place.
 
@@ -26,6 +27,12 @@ main while other sources use them. Move an unused template and its source-specif
 with its last consumers; preserve review guidance and working history links on main. `scripts/check-archives.py --base <before>` compares every
 removed crate and dependency against `origin/merged-sources` or `origin/dead-sources`; repository
 and push gates reject incomplete preservation. Archive branches do not publish packages.
+
+> ⚠️ When re-archiving a rewritten source that already had an older snapshot on `merged-sources`
+> (`en.rinkocomics` still held its pre-rewrite `src/chapters.rs`), run
+> `git rm -rf --ignore-unmatch sources/<id>` on `merged-sources` before
+> `git checkout <main-sha> -- sources/<id>`. Plain `git checkout` overlays new files without
+> deleting removed ones, which fails both the push hook's source checker and `scripts/check-archives.py`.
 
 | Source | State | Last copy on `main` | Branch | What it taught |
 |---|---|---|---|---|
@@ -79,6 +86,9 @@ and push gates reject incomplete preservation. Archive branches do not publish p
 | `en.toonx` | merged (#927) | `9f4bbf5` | `merged-sources`; template on `main`, maintenance from upstream | section 3, `docs/subsystems/toonz.md` |
 | `en.lewdmanhwa` | merged (#927) | `9f4bbf5` | `merged-sources`; template on `main`, maintenance from upstream | section 3, `docs/subsystems/toonz.md` |
 | `en.webtoonclub` | merged (#927) | `9f4bbf5` | `merged-sources`; template on `main`, maintenance from upstream | section 3, `docs/subsystems/toonz.md` |
+| `multi.onisaga` | merged (#934) | `8d573cae` | `merged-sources`; maintenance from upstream | section 3, [[onisaga]] |
+| `en.rinkocomics` | merged (#935) | `8d573cae` | `merged-sources`; maintenance from upstream | section 3, [[rinkocomics]] |
+| `en.templescan` | merged (#936) | `8d573cae` | `merged-sources`; maintenance from upstream | section 3, [[templescan]] |
 
 A review round on an open branch restores the crate on `main` from its last copy
 (`git checkout <sha> -- sources/<id>` plus its README row), fixes and tests it there with a

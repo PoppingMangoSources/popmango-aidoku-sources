@@ -2,21 +2,22 @@
 title: OniSaga (multi.onisaga)
 type: subsystem
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-01
 sources:
-  - code: sources/multi.onisaga/src/api.rs
-  - code: sources/multi.onisaga/src/filters.rs
-  - code: sources/multi.onisaga/src/home.rs
-  - code: sources/multi.onisaga/src/helpers.rs
-  - code: sources/multi.onisaga/src/lib.rs
-  - code: sources/multi.onisaga/src/models.rs
-  - code: sources/multi.onisaga/src/settings.rs
-  - code: sources/multi.onisaga/res/filters.json
-  - code: sources/multi.onisaga/res/settings.json
-  - code: sources/multi.onisaga/res/source.json
-  - code: sources/multi.onisaga/src/test.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/multi.onisaga/src/api.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/multi.onisaga/src/filters.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/multi.onisaga/src/home.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/multi.onisaga/src/helpers.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/multi.onisaga/src/lib.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/multi.onisaga/src/models.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/multi.onisaga/src/settings.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/multi.onisaga/res/filters.json
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/multi.onisaga/res/settings.json
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/multi.onisaga/res/source.json
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/multi.onisaga/src/test.rs
+  - ext: https://github.com/Aidoku-Community/sources/pull/934
   - ext: https://onisaga.com/browse
-verified_at: 7169615
+verified_at: 8d573cae
 ---
 
 OniSaga (`onisaga.com`) is a Next.js site behind Cloudflare with public media on
@@ -141,3 +142,12 @@ clearing `origins` or `languages` returns empty results before issuing any netwo
 > (for example a monochrome default stream and a partial colour stream). `language_scopes` picks
 > the scope matching `defaultScope` or `streams[].isDefault` before falling back to the highest
 > `readableUnits` count (`sources/multi.onisaga/src/models.rs:495`).
+
+## Merge and archive (1 December 2026)
+
+Merged upstream in #934 (`826cc1da`) after addressing kkantan's three review notes: keeping the
+incoming `manga.key` in `get_manga_update` when `!needs_details`, removing the shadowed ASCII
+`'\''` arm in `slugify` (splitting `’` like `'` so `Valentine's Day` → `valentine-s-day`), and
+omitting `language` on home `MangaWithChapter` chapters (`[[source-checks]]` now notes `Chapter.url`
+and `Chapter.language` in `home.rs`). Preserved with `src/test.rs` at `8d573cae` on
+`merged-sources`; see `[[archives]]`.

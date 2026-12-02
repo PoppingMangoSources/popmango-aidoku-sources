@@ -27,8 +27,10 @@ Running them:
 
 - Install the runner once: `cargo install --git https://github.com/Aidoku/aidoku-rs
   aidoku-test-runner`. It links the system fontconfig and freetype, so install their headers
-  first (`libfontconfig-dev libfreetype-dev` on Ubuntu). `.cargo/config.toml` already names
-  the runner, so `cargo test` in the source directory runs every `#[aidoku_test]`; `scripts/verify-source.sh <dir> --test` runs the
+  first (`libfontconfig-dev libfreetype-dev` on Ubuntu). `.cargo/config.toml` inside each crate
+  sets the `wasm32-unknown-unknown` target and `aidoku-test-runner`, so run `cargo test` with the
+  working directory set to `sources/<id>` (running `cargo test --manifest-path ...` from the repo
+  root misses the crate's `.cargo/config.toml`); `scripts/verify-source.sh <dir> --test` runs the
   gates and then the tests. `cargo clippy --tests --target wasm32-unknown-unknown -- -D
   warnings` lints the test module, which the plain clippy gate skips.
 - `verify-source.sh` also lints the test module when a source has one (`cargo clippy --tests`),

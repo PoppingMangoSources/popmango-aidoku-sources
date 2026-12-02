@@ -15,7 +15,9 @@ Done when `scripts/check-archives.py --base <before-removal>` passes and both br
 ## Steps: Preserve merged sources
 
 Confirm the PR is merged in canonical upstream. Preserve the complete main snapshot, tests,
-icons and shared path dependencies on `merged-sources`, following section 17 of the root guide.
+icons and shared path dependencies on `merged-sources`, following section 17 of the root guide
+(if an older pre-rewrite copy of the crate already exists on `merged-sources`, `git rm -rf --ignore-unmatch`
+it before `git checkout <main-sha> -- sources/<id>` so deleted files do not linger and fail `check-archives.py`).
 Publish the archive first, then remove the crate, README entry and unused icon from main.
 Keep applicable review guidance and shared-template regressions on main. Replace archived
 frontmatter `code:` citations with pinned external references so the wiki retains working links.

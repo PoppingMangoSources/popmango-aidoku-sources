@@ -2,7 +2,7 @@
 title: README art and the install page
 type: operation
 created: 2026-11-07
-updated: 2026-11-20
+updated: 2026-12-01
 sources:
   - code: README.md
   - code: media/banner.svg
@@ -10,7 +10,7 @@ sources:
   - code: public/index.html
   - code: public/main.js
   - code: public/styles.css
-verified_at: 9864f39
+verified_at: 1cd00a8d
 ---
 
 # README art and the install page
@@ -70,8 +70,9 @@ window holds the repository url, and the sources are "routes" on a Route Select 
   `media/heat-<contentRating>.svg`). Each card keeps the two `.aix` links and the `.aix (vN)` label
   that `scripts/bump.sh` rewrites and `scripts/check-sources.py` reads, and `scripts/new-source.sh`
   prints a card in the same shape.
-- `media/badge-sources.svg` and the README's `<b>N routes</b>` line under Route select do hardcode the count, so
-  they change whenever a source joins or leaves `main` (a merge upstream removes it).
+- `media/badge-sources.svg` and the README's `<b>N routes</b>` line under Route select (`24` after
+  archiving `multi.onisaga`, `en.rinkocomics` and `en.templescan` to `[[archives]]`) do hardcode
+  the count, so they change whenever a source joins or leaves `main` (a merge upstream removes it).
 
 > ⚠️ The README loads its header images by relative path (`media/banner.svg`), not through
 > jsDelivr. jsDelivr caches `@main` files for days and ignores a query string, and GitHub's

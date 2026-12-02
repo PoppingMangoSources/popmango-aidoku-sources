@@ -79,11 +79,12 @@ When it reports a change, re-read that file, correct this page, then run it with
 | range `decimal` | false |
 
 Types: `text`, `sort`, `check`, `select`, `multi-select`, `note` (a `text` line), `range`. A
-check sends `1` when ticked and `2` when excluded (`canExclude`); an unticked check isn't sent
-(app `Filter/CheckFilterView.swift`). Values reach the source as
+check decodes both `title` (section heading) and `name` (checkbox row label; app
+`Filter/CheckFilterView.swift`), sending `1` when ticked and `2` when excluded (`canExclude`); an unticked check isn't sent. Values reach the source as
 `FilterValue` with the filter's id; select and multi-select send the `ids` entry for an option
 when the filter has `ids`, else the option text (app `Filter/SelectFilterView.swift`,
-`MultiSelectFilterView.swift`).
+`MultiSelectFilterView.swift`). `Source.getSearchFilters` and `Source.getSettings` append items
+returned by `DynamicFilters` / `DynamicSettings` after the static JSON entries (`Source.swift`).
 
 **Tag taps** (`Source.matchingGenreFilter`): with `supportsTagSearch`, every tag sends
 `select(id: "genre", value: <tag name>)`. Without it, only a tag equal to an option of a
@@ -130,7 +131,10 @@ filter doesn't count.
   components that did load as `get_home`'s result.
 - What each component shows (app `Home/HomeComponents/`):
   - `BigScroller`: cover, title, **authors, description, tags**, and a content rating badge
-    for suggestive and NSFW. This is the component for details. The description is drawn with
+    for suggestive and NSFW (`HomeBigScrollerView`: the entire bottom pill row — including the
+    rating badge — sits inside `if let tags = entry.tags`, so `tags: None` hides the rating pill
+    too, and the view has no status or chapter-count slots of its own). This is the component for
+    details. The description is drawn with
     `Text(description)`, which shows a string as it is, so Markdown escapes appear as backslashes.
   - `Scroller`: cover, title and the link's `subtitle` (`HomeScrollerView`, `entry.subtitle`).
     aidoku-rs's doc comment on the variant says subtitles are not used; the app's view is what

@@ -187,9 +187,23 @@ that shipped:
 - [ ] Before using a `WebView` for an inline JS cookie gate, probe whether a plain request with
       `Accept: text/html` returns the script; when splicing Next.js `S:` streaming chunks, treat
       `Element::html() == None` as empty string rather than failing
-- [ ] Home returns the last real error when no section loads, not a generic message
+- [ ] Home returns the last real error when no section loads, not a generic message; leave
+      `url` and `language` off `MangaWithChapter` chapters in `home.rs` (#934), and populate
+      `BigScroller` `tags` (from `[origin, status, chapter count, demographic, form]` with a
+      fallback when the hero endpoint omits genres) so `HomeBigScrollerView` renders the rating
+      pill too
+- [ ] Put `DynamicFilters`, `DynamicSettings`, per-instance `RefCell<Option<...>>` taxonomy
+      caching and tag-tap routing in `src/filters.rs` alongside `home.rs`; give `check` filters a
+      short `"title"` heading and `"name"` row label; include `"suggestive"` alongside `"safe"` by
+      default on `contentRating: 1` sources, rewrite `__Host-`-gated adult media to `BASE_URL`
+      (and prefix root-relative `/api/...` paths), request card-width covers (`w=480`) rather than
+      full originals, and never `if chapter.locked { bail!(..) }` before requesting the reader page
+- [ ] Before adding a WebView `Verify` login for a `/challenge` redirect, probe plain requests
+      with browser navigation headers (`Accept`, `Sec-Fetch-Dest: document`, `Sec-Fetch-Mode:
+      navigate`, `Sec-Fetch-Site: none`) while keeping `Sec-Fetch-*` off image CDN requests when
+      `Referer` alone works
 - [ ] Group and language rules live in the chapter conversion, so home rows and chapter lists
-      apply the same ones
+      apply the same ones (including `showLocked` on home chapter rows, #935)
 - [ ] Listing names in `source.json` are the site's own titles for those lists
 - [ ] After a merge, diff `upstream/main` against `main` and copy back the reviewer's own commits
 - [ ] `src/test.rs` with `#[aidoku_test]` cases checked against the site's data (AGENTS.md / CLAUDE.md §1)

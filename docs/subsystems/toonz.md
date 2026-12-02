@@ -28,7 +28,7 @@ sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/3fbdaee/sources/en.lewdmanhwa/res/settings.json
   - ext: https://toonz.to/comics
   - ext: https://github.com/keiyoushi/extensions-source/tree/main/src/en/toonz
-verified_at: 119527c
+verified_at: 119527c0
 ---
 
 Toonz (`toonz.to`), Toonx (`toonx.to`), LewdManhwa (`lewdmanhwa.com`) and WebtoonClub

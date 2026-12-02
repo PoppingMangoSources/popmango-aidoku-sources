@@ -184,6 +184,9 @@ somewhere.
 | VyManga | [`docs/subsystems/vymanga.md`](docs/subsystems/vymanga.md) |
 | Iken maintenance | [`docs/subsystems/iken-template.md`](docs/subsystems/iken-template.md) |
 | Toonz template | [`docs/subsystems/toonz.md`](docs/subsystems/toonz.md) |
+| OniSaga | [`docs/subsystems/onisaga.md`](docs/subsystems/onisaga.md) |
+| Rinko Comics | [`docs/subsystems/rinkocomics.md`](docs/subsystems/rinkocomics.md) |
+| Temple Scan | [`docs/subsystems/templescan.md`](docs/subsystems/templescan.md) |
 
 ---
 
@@ -331,7 +334,7 @@ template if nothing fits.
 No links here on purpose — search the Aidoku-Community sources repo by these names.
 
 **Reviews worth rereading before submitting.** PRs 726, 531, 624, 637, 646, 690 (two
-rounds), 603, 824, 828, 833, 835, and our own 735, 815, 821 and 827. Recurring themes across them: consume owned values instead of
+rounds), 603, 824, 828, 833, 835, and our own 735, 815, 821, 827, 934, 935 and 936. Recurring themes across them: consume owned values instead of
 cloning, inline single-use helpers, use the API's own ordering, avoid unnecessary
 dynamic settings, keep search results compact, send partial chapter results,
 construct queries correctly, and handle only deep links you can actually resolve.
@@ -341,6 +344,7 @@ current sources and current reviews win where they disagree.
 **Sources worth reading for structure.** `multi.mangadex` (auth, custom lists, home
 with partial results), `ru.senkuro` (GraphQL in its own module, compact search
 query, one named query per home section), `zh.komiic` (GraphQL), `multi.kagane`,
+`multi.onisaga` (`src/filters.rs` taxonomy cache for `DynamicFilters` and `DynamicSettings`, JSON RPC, age-cookie media routing),
 `multi.mangadotnet`, `multi.mangafire` (JS deobfuscation), `multi.mangaplus`
 (`PageImageProcessor`), `en.comix` (exclusion-style settings, webview),
 `en.weebcentral`, `en.chikari` (novels alongside manga), `multi.ehentai` (separate

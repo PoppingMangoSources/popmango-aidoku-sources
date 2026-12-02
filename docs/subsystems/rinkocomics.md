@@ -2,16 +2,17 @@
 title: Rinko Comics (en.rinkocomics)
 type: subsystem
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-12-01
 sources:
-  - code: sources/en.rinkocomics/src/lib.rs
-  - code: sources/en.rinkocomics/src/helpers.rs
-  - code: sources/en.rinkocomics/src/home.rs
-  - code: sources/en.rinkocomics/src/models.rs
-  - code: sources/en.rinkocomics/src/test.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/en.rinkocomics/src/lib.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/en.rinkocomics/src/helpers.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/en.rinkocomics/src/home.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/en.rinkocomics/src/models.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/en.rinkocomics/src/test.rs
+  - ext: https://github.com/Aidoku-Community/sources/pull/935
   - code: scripts/check-sources.py
   - ext: https://rinkocomics.com/comic/
-verified_at: 626ef2d
+verified_at: 1cd00a8d
 ---
 
 Rinko Comics runs the ComicWorld WordPress theme and serves both comics (`/comic/<slug>/`,
@@ -52,3 +53,11 @@ sandbox can reach, so the live tests in `src/test.rs` run here.
 > ⚠️ Most novel titles on the site already end in "[Novel]", so the source has no Label Novels
 > setting and shows titles as the site writes them (owner's call). A label appended to every
 > novel showed "[Novel] (Novel)"; don't bring one back without checking the site's titles.
+
+## Merge and archive (1 December 2026)
+
+Merged upstream in #935 (`ca7eb8c2`) after addressing kkantan's four review notes: computing the
+values that borrow `label` before moving it with `then_some`, dropping the early
+`if chapter.locked { bail!(..) }` in `get_page_list` (`[[source-checks]]` fails that guard),
+allowing locked chapters on home rows when `showLocked` is on, and borrowing `&str` rather than
+cloning `slug`. Preserved with `src/test.rs` at `8d573cae` on `merged-sources`; see `[[archives]]`.

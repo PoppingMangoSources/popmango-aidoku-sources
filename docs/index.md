@@ -22,6 +22,9 @@ traps found in them. It grows as work touches new areas.
 - Working on Toonz, Toonx, LewdManhwa or WebtoonClub (the toonz template): [[toonz]] (template on main; consumers archived)
 - Working on Swarm: [[swarm]]
 - Working on WebNex: [[webnex]] (archived)
+- Working on OniSaga: [[onisaga]] (archived)
+- Working on Rinko Comics: [[rinkocomics]] (archived)
+- Working on Temple Scan: [[templescan]] (archived)
 
 ---
 
@@ -48,9 +51,9 @@ _(none yet)_
 - [[yaoime]] -- yaoi.me's settings cookie, browse parameters, chapter variants and the signed reader
 - [[toonz]] -- the toonz template: its content cookie, streamed pages, home rows per site and the challenged Toonz pages (template on main; consumers archived)
 - [[swarm]] -- Swarm's API, local exclusions, encrypted page request, languages and uploads
-- [[onisaga]] -- OniSaga's JSON RPC API, home shelves, Zod limits, age cookie and signed reader manifests
-- [[rinkocomics]] -- Rinko Comics' paid-chapter permalinks, load-more AJAX, runner-safe fact reading and genre slugs
-- [[templescan]] -- Temple Scan's browser-header check, why the Verify setting went, and image headers that 403
+- [[onisaga]] -- OniSaga's JSON RPC API, home shelves, Zod limits, age cookie and signed reader manifests (archived)
+- [[rinkocomics]] -- Rinko Comics' paid-chapter permalinks, load-more AJAX, runner-safe fact reading and genre slugs (archived)
+- [[templescan]] -- Temple Scan's browser-header check, why the Verify setting went, and image headers that 403 (archived)
 - [[madara-template]] -- the Madara template: home rows in page order, the sort parameter, GET paging over load-more, locked and text chapters, and the Zin/Zaza clones
 - [[webnex]] -- WebNex's streamed shelves, browse parameters that alias, chapter and year presets, section visibility and the plain-request reader (archived)
 - [[xcomic]] -- XCOMIC's GraphQL API, editions, feeds and filters (upstream only)

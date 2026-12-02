@@ -2,7 +2,7 @@
 title: Madara template
 type: subsystem
 created: 2026-11-28
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
   - code: templates/madara/src/lib.rs
   - code: templates/madara/src/crypto.rs
@@ -22,7 +22,7 @@ sources:
   - code: sources/en.gourmetscans/src/home.rs
   - ext: https://github.com/Aidoku-Community/sources/tree/c2fc2c0ed90e441354d6d9baca4a8d34e069a29c
   - ext: https://github.com/keiyoushi/extensions-source/tree/main/lib-multisrc/madara
-verified_at: 2d884d61f6940bbcbc9dd752540fd6cf9e41adfb
+verified_at: 1cd00a8d
 ---
 
 The Madara template covers WordPress sites on the Madara theme. Consumers on main: Bun Manga,
@@ -107,9 +107,14 @@ MangaGG (Cloudflare refuses this sandbox), MadaraDex (a custom theme whose image
 cookies from a web view), Sleepy Translations (left out by the owner). KenScans runs on the Iken
 template, not Madara.
 
-> ⚠️ Home and full chapter lists share lock detection; home selects the newest real permitted
-> chapter. COCOMIC keeps plain chapter keys when access changes, and the reader still accepts
-> stored `#lock` fragments. Access errors come from the fetched page, not a stored lock flag.
+> ⚠️ Home and full chapter lists share lock detection, and `showLocked` sets `refreshes:
+> ["content"]` so home latest rows update when toggled; home selects the newest real permitted
+> chapter. Home cards and latest rows strip `params.base_url` with `strip_prefix(..)?` so an
+> off-site link is skipped instead of keyed by its full URL (`[[source-checks]]` notes
+> `strip_prefix_or_self`), and Zin Manga strips a trailing `/` before sending `<slug>` to
+> `/api/comics/<slug>/chapters`. COCOMIC keeps plain chapter keys when access changes, and the
+> reader still accepts stored `#lock` fragments. Access errors come from the fetched page, not a
+> stored lock flag.
 
 > ⚠️ A selected image with no URL fails the whole reader instead of disappearing. Both image
 > elements and enclosing page containers are supported. Reader suffixes join existing queries
@@ -117,9 +122,9 @@ template, not Madara.
 > upstream optional-IV and generic/repeated-hash branches, plus direct `chrono` and `digest`
 > dependencies, are preserved at the owner's request. Bounds checks do not remove those paths.
 
-Dynamic genre tags resolve through the current filter options once per tapped search. Ordinary
-searches need no extra request. COCOMIC overrides genre cleanup rather than copying the shared
-details parser, while its redesigned home and reader remain local.
+The owner chose no tag search for Madara consumers (`0b2780e0`), so `supportsTagSearch` stays off
+and ordinary searches make no extra genre-list request. COCOMIC overrides genre cleanup rather than
+copying the shared details parser, while its redesigned home and reader remain local.
 
 Audit evidence (2026-11-29): all 24 submission consumers passed formatting, warning-failing
 Clippy, package and SDK verification. The 13 template tests and four portable public-API

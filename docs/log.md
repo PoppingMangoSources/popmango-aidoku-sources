@@ -318,3 +318,12 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
   in [[madara-template]]. Kept COCOMIC genre validation and Gourmet home recovery local, then
   restored the original shared crypto branches and dependencies at the owner's request while
   retaining bounded input parsing and the fourteen-commit submission structure.
+
+- 2026-12-01: Archived `multi.onisaga` (#934, `826cc1da`), `en.rinkocomics` (#935, `ca7eb8c2`) and
+  `en.templescan` (#936, `c728808c`) onto `merged-sources` (`47292106`, from `8d573cae`), removed
+  their crates and unused icons from `main` (`1cd00a8d`, 24 routes), added calibrated rating
+  multi-select, `check` filter title/name, `filters.rs` placement and home `Chapter.url`/`language`
+  rules to `check-sources.py` plus `chapter_list` and guarded tag-search matching to
+  `upstream-usage.py`, recorded the OniSaga, Rinko Comics and Temple Scan review and in-app lessons
+  across `AGENTS.md` and `.claude/skills/`, and synced [[archives]], [[onisaga]], [[rinkocomics]],
+  [[templescan]], [[source-checks]], [[readme-and-site]] and [[madara-template]].
