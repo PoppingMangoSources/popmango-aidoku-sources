@@ -88,3 +88,11 @@ PR 926 (Webnex) merged into canonical upstream at `9171c4a` on 2026-11-23. The c
 snapshot is main `2e52acec2d185e608a3f3f390f5566d91fd7e715`, including every fork test.
 
 - `en.webnex`
+
+## OniSaga, Rinko Comics and Temple Scan
+
+PR 934 (OniSaga, `826cc1da`), PR 935 (Rinko Comics, `ca7eb8c2`) and PR 936 (Temple Scan, `c728808c`) merged into canonical upstream on 2026-12-01. The complete fork snapshot is main `8d573caef0c94013b29631c57eca363650b95f56`, including every source test and the Rinko Comics and Temple Scan README icons.
+
+- `multi.onisaga`
+- `en.rinkocomics`
+- `en.templescan`

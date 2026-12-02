@@ -1,11 +1,14 @@
 {
 	"info": {
 		"id": "en.rinkocomics",
-		"name": "RinkoComics",
-		"version": 16,
+		"name": "Rinko Comics",
+		"version": 27,
 		"url": "https://rinkocomics.com",
 		"contentRating": 0,
 		"languages": ["en"],
 		"minAppVersion": "0.7.1"
+	},
+	"config": {
+		"supportsTagSearch": true
 	}
 }
