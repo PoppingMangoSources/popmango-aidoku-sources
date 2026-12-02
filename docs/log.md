@@ -327,3 +327,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
   `upstream-usage.py`, recorded the OniSaga, Rinko Comics and Temple Scan review and in-app lessons
   across `AGENTS.md` and `.claude/skills/`, and synced [[archives]], [[onisaga]], [[rinkocomics]],
   [[templescan]], [[source-checks]], [[readme-and-site]] and [[madara-template]].
+
+- 2026-12-02: Registered upstream dead-source removal branches (`remove-dead-sources`,
+  `chore/remove-*`) in `scripts/check-upstream-scope.py` and `.githooks/pre-push` (`f4c040ea`) so
+  submissions cut from `upstream/main` allow only complete `sources/<id>/` deletions; synced
+  [[source-checks]].

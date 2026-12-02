@@ -2,9 +2,10 @@
 title: Source checks (check-sources.py)
 type: operation
 created: 2026-10-31
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - code: scripts/check-sources.py
+  - code: scripts/check-upstream-scope.py
   - code: scripts/upstream-usage.py
   - code: scripts/tests/test_upstream_usage.py
   - code: scripts/check-rule-tests.py
@@ -45,7 +46,7 @@ sources:
   - code: scripts/tests/test_archives.py
   - code: scripts/tests/test_live_test_report.py
   - code: scripts/tests/test_archive_gates.py
-verified_at: 1cd00a8d
+verified_at: f4c040ea
 ---
 
 `scripts/check-sources.py` checks the source rules from the root `CLAUDE.md` / `AGENTS.md`
@@ -378,7 +379,10 @@ and review stamps; they do not replace live tests or manual review.
 
 > ⚠️ Template submissions use the tooling checkout's hook but must pass `--repo` for the
 > submission worktree and `--upstream` to the source checker. Otherwise the hook checks the
-> fork's unrelated history and reports unrelated consumers as failures.
+> fork's unrelated history and reports unrelated consumers as failures. Upstream dead-source
+> removal branches (`remove-dead-sources`, `chore/remove-*`) are validated against
+> `upstream/main` via `inspect_removal` in `scripts/check-upstream-scope.py` (allowing only
+> complete deletions under `sources/<id>/` with no merge commits) and skip fork archive checks.
 
 > ⚠️ An HTTP 522 from a source request does not establish a global site outage. Compare
 > direct requests, a fresh browser session and the device report. Keep the origin-timeout
