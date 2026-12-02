@@ -150,6 +150,9 @@ def check_filters_json(path: Path, rating: object = None) -> None:
             fail(path, f"{name!r} sets usesTagStyle, which isGenre already implies")
         if item.get("type") == "check" and not item.get("hideFromHeader"):
             fail(path, f"check {name!r} shows in the filters header; set hideFromHeader")
+        if (item.get("type") == "check" and not item.get("name")
+                and len(str(item.get("title", "")).split()) >= 6):
+            note(path, f"check {name!r} puts a sentence in title without name; put the section heading in title and the toggle label in name")
         keys = list(item)
         if "isGenre" in keys and "options" in keys and keys.index("isGenre") > keys.index("options"):
             note(path, f"{name!r} sets isGenre after its options; reviewers ask for it before the options and ids")
@@ -174,6 +177,7 @@ def check_filters_json(path: Path, rating: object = None) -> None:
 
 
 ADULT_LEVELS = {"erotica", "pornographic", "explicit", "nsfw", "adult", "18+"}
+EXPLICIT_ADULT_LEVELS = {"pornographic", "explicit", "nsfw", "adult", "18+"}
 ADULT_SWITCH = re.compile(r"^(hide|show)\w*(adult|nsfw|18)", re.I)
 
 
@@ -199,6 +203,14 @@ def check_settings_json(path: Path, rating: object) -> None:
         if (rating == 1 and item.get("type") == "select" and "rating" in str(item.get("key", "")).lower()
                 and str(item.get("default", "")).lower() in ADULT_LEVELS):
             fail(path, f"select {item.get('key')!r} defaults to {item.get('default')!r} with contentRating 1; default to a level that hides adult titles or rate the source 2")
+        if (rating == 1 and item.get("type") == "multi-select" and "rating" in str(item.get("key", "")).lower()
+                and isinstance(item.get("default"), list)):
+            values = {str(v).lower() for v in item.get("values", [])}
+            defaults = {str(v).lower() for v in item.get("default", [])}
+            if defaults & EXPLICIT_ADULT_LEVELS:
+                fail(path, f"multi-select {item.get('key')!r} enables explicit adult ratings by default with contentRating 1; keep them opt-in or rate the source 2")
+            elif "safe" in defaults and "suggestive" in values and "suggestive" not in defaults:
+                fail(path, f"multi-select {item.get('key')!r} defaults to safe only with contentRating 1; include suggestive alongside safe")
         if item.get("type") != "switch":
             continue
         key = str(item.get("key", ""))
@@ -509,6 +521,7 @@ def check_naming(source: Path) -> None:
 
 def check_rust(source: Path, single_language: bool) -> None:
     has_settings = (source / "src" / "settings.rs").exists()
+    has_home = (source / "src" / "home.rs").exists()
     for path in sorted((source / "src").rglob("*.rs")):
         check_text_file(path)
         lines = path.read_text().splitlines()
@@ -521,6 +534,13 @@ def check_rust(source: Path, single_language: bool) -> None:
         if path.name == "test.rs":
             continue
         body = path.read_text()
+        if path.name == "lib.rs" and has_home and re.search(r"\bimpl\s+Dynamic(?:Filters|Settings)\s+for\b", body):
+            note(path, "implements DynamicFilters or DynamicSettings in lib.rs alongside home.rs; put dynamic filter and setting builders in filters.rs")
+        if path.name == "home.rs":
+            for match_obj in re.finditer(r"\bChapter\s*\{((?:[^{}]|\{[^{}]*\})*)\}", body):
+                for field in re.finditer(r"\b(url|language):\s*Some\(", match_obj.group(1)):
+                    at = body.count("\n", 0, match_obj.start(1) + field.start()) + 1
+                    note(path, f"line {at} sets Chapter.{field.group(1)} on a home row, which the app does not use (kkantan)")
         if path.name == "helpers.rs":
             fns = re.findall(r"^\s*(?:pub(?:\([^)]*\))?\s+)?fn\s+\w+", body, re.M)
             non_blank = sum(1 for line in body.splitlines() if line.strip() and not line.lstrip().startswith("//"))

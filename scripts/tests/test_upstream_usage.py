@@ -34,9 +34,23 @@ class UpstreamUsageTests(unittest.TestCase):
         self.assertIn(hits['en.a'], {'sources/en.a/src/lib.rs:2', 'sources/en.a/src/home.rs:1'})
 
     def test_features_detect_what_a_source_does(self):
-        detected = {label for label, pattern in usage.FEATURES
-                    if re.search(pattern, 'send_partial_result(&manga);\nHomeComponentValue::MangaChapterList {')}
-        self.assertEqual(detected, {'Partial details while chapters load', 'Chapter list row'})
+        sample = (
+            'send_partial_result(&manga);\n'
+            'HomeComponentValue::MangaChapterList {\n'
+            'FilterValue::Select { id, value } if !value.is_empty() && id == "genre" => {}\n'
+        )
+        detected = {label for label, pattern in usage.FEATURES if re.search(pattern, sample)}
+        self.assertEqual(
+            detected,
+            {
+                'Partial details while chapters load',
+                'Chapter list row',
+                'Tag search ("genre" select)',
+            },
+        )
+        self.assertTrue(
+            any(re.search(pat, 'scope_chapters') and 'chapter_list' in note for pat, note in usage.EQUIVALENTS)
+        )
 
 
 class SiteUrlTests(unittest.TestCase):

@@ -29,6 +29,8 @@ EQUIVALENTS = [
      "endpoints are formatted inline from BASE_URL or API_URL (11 sources)"),
     (r"^RATINGS$", "the full rating list is CONTENT_RATINGS (multi.xcomic)"),
     (r"^(?:FILTERS_URL|FILTER_URL)$", "fetch the filter list in a function, as en.toonkotsu's listed_facets"),
+    (r"^(?:scope_chapters|fetch_chapters|get_chapters|load_chapters)$",
+     "chapter list builders are named chapter_list (multi.mangaball, en.toonkotsu, multi.yaoime, multi.onisaga)"),
 ]
 # Features worth comparing with merged code before writing them: the SDK surface and the
 # patterns reviews keep asking about.
@@ -64,7 +66,7 @@ FEATURES = [
     ("HTML scraping", r"\.select_first\("),
     ("Response status checks", r"status_code\(\)"),
     ("Query string builder", r"QueryParameters::new\(\)"),
-    ("Tag search (\"genre\" select)", r"FilterValue::Select\s*\{[^}]*\}\s*if id == \"genre\"|\"genre\" =>"),
+    ("Tag search (\"genre\" select)", r"FilterValue::Select\s*\{[^}]*\}\s*if[^\n{]*\bid == \"genre\"|\"genre\" =>"),
     ("Cookies", r"\"Cookie\"|get_cookies|set_cookie"),
     ("Encryption / hashing", r"(?i)aes|sha2|hmac|md5"),
     ("Regex", r"Regex::new\("),

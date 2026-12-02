@@ -830,6 +830,111 @@ class SurvivingMutantTests(unittest.TestCase):
         self.assertFalse(any('allocates a String before checking is_empty()' in item for item in checks.notes), checks.notes)
         self.assertFalse(any('appends & after a query string variable' in item for item in checks.notes), checks.notes)
 
+    def test_multiselect_content_ratings_defaults_and_check_filter_labels(self):
+        settings = self.write(
+            'res/settings.json',
+            json.dumps([
+                {
+                    'type': 'multi-select',
+                    'key': 'contentRatings',
+                    'values': ['safe', 'suggestive', 'mature', 'explicit'],
+                    'default': ['safe'],
+                }
+            ], indent='\t') + '\n',
+        )
+        self.assertTrue(
+            any('defaults to safe only' in f for f in self.outcome(checks.check_settings_json, settings, 1))
+        )
+
+        settings = self.write(
+            'res/settings.json',
+            json.dumps([
+                {
+                    'type': 'multi-select',
+                    'key': 'contentRatings',
+                    'values': ['safe', 'suggestive', 'mature', 'explicit'],
+                    'default': ['safe', 'suggestive', 'explicit'],
+                }
+            ], indent='\t') + '\n',
+        )
+        self.assertTrue(
+            any('enables explicit adult ratings by default' in f for f in self.outcome(checks.check_settings_json, settings, 1))
+        )
+        self.assertEqual(self.outcome(checks.check_settings_json, settings, 2), [])
+
+        settings = self.write(
+            'res/settings.json',
+            json.dumps([
+                {
+                    'type': 'multi-select',
+                    'key': 'contentRatings',
+                    'values': ['safe', 'suggestive', 'mature', 'explicit'],
+                    'default': ['safe', 'suggestive'],
+                }
+            ], indent='\t') + '\n',
+        )
+        self.assertEqual(self.outcome(checks.check_settings_json, settings, 1), [])
+
+        filters = self.write(
+            'res/filters.json',
+            json.dumps([
+                {
+                    'type': 'check',
+                    'id': 'readable',
+                    'title': 'Only works with readable chapters here',
+                    'hideFromHeader': True,
+                }
+            ], indent='\t') + '\n',
+        )
+        checks.notes.clear()
+        self.assertEqual(self.outcome(checks.check_filters_json, filters, 1), [])
+        self.assertTrue(any('puts a sentence in title without name' in item for item in checks.notes), checks.notes)
+
+        filters = self.write(
+            'res/filters.json',
+            json.dumps([
+                {
+                    'type': 'check',
+                    'id': 'readable',
+                    'title': 'Availability',
+                    'name': 'Readable Chapters',
+                    'hideFromHeader': True,
+                }
+            ], indent='\t') + '\n',
+        )
+        checks.notes.clear()
+        self.assertEqual(self.outcome(checks.check_filters_json, filters, 1), [])
+        self.assertFalse(any('puts a sentence in title without name' in item for item in checks.notes), checks.notes)
+
+    def test_dynamic_filters_in_lib_and_home_chapter_fields_are_noted(self):
+        self.write(
+            'src/home.rs',
+            'pub fn row() -> Chapter {\n\tChapter { key: "1".into(), language: Some("en".into()), url: Some("https://a.test".into()), ..Default::default() }\n}\n',
+        )
+        self.write(
+            'src/lib.rs',
+            'impl DynamicFilters for Example {\n\tfn get_dynamic_filters(&self) -> u8 {\n\t\t1\n\t}\n}\n',
+        )
+        checks.notes.clear()
+        self.assertEqual(self.outcome(checks.check_rust, self.source, False), [])
+        self.assertTrue(any('put dynamic filter and setting builders in filters.rs' in item for item in checks.notes), checks.notes)
+        self.assertTrue(any('sets Chapter.language on a home row' in item for item in checks.notes), checks.notes)
+        self.assertTrue(any('sets Chapter.url on a home row' in item for item in checks.notes), checks.notes)
+
+        self.write(
+            'src/home.rs',
+            'pub fn row() -> Chapter {\n\tChapter { key: "1".into(), url: None, ..Default::default() }\n}\n',
+        )
+        self.write('src/lib.rs', 'pub fn keep() -> u8 {\n\t1\n}\n')
+        self.write(
+            'src/filters.rs',
+            'impl DynamicFilters for Example {\n\tfn get_dynamic_filters(&self) -> u8 {\n\t\t1\n\t}\n}\n',
+        )
+        checks.notes.clear()
+        self.assertEqual(self.outcome(checks.check_rust, self.source, False), [])
+        self.assertFalse(any('put dynamic filter and setting builders in filters.rs' in item for item in checks.notes), checks.notes)
+        self.assertFalse(any('on a home row' in item for item in checks.notes), checks.notes)
+
 
 class KeyoappHttpTests(unittest.TestCase):
     def test_only_checked_fetches_are_allowed_in_keyoapp_parsers(self):
