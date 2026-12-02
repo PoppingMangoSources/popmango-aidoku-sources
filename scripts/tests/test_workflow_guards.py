@@ -170,6 +170,25 @@ class ScopeTests(unittest.TestCase):
         self.assertEqual(scope.template_for_branch('feat/keyoapp-template'), 'keyoapp')
         self.assertIsNone(scope.template_for_branch('feat/en.example'))
         self.assertIsNone(scope.template_for_branch('chore/keyoapp-template'))
+        self.assertTrue(scope.removal_for_branch('remove-dead-sources'))
+        self.assertTrue(scope.removal_for_branch('chore/remove-en.example'))
+        self.assertFalse(scope.removal_for_branch('main'))
+        self.assertFalse(scope.removal_for_branch('dead-sources'))
+
+    def test_removal_branch_allows_only_complete_source_deletions(self):
+        upstream = self.git('rev-parse', 'HEAD')
+        self.git('rm', 'sources/en.example/src/lib.rs')
+        self.commit('partial delete')
+        partial = scope.inspect_removal(self.repo, upstream, 'HEAD')
+        self.assertTrue(any('partially deleted' in e for e in partial['errors']))
+        self.git('rm', '-r', 'sources/en.example')
+        self.commit('complete delete')
+        clean = scope.inspect_removal(self.repo, upstream, 'HEAD')
+        self.assertEqual(clean['errors'], [])
+        (self.repo / 'README.md').write_text('fork edit\n')
+        self.commit('touch readme')
+        dirty = scope.inspect_removal(self.repo, upstream, 'HEAD')
+        self.assertTrue(any('only deletions under sources/<id>/ are allowed' in e for e in dirty['errors']))
 
     def test_template_branch_is_scoped_through_its_consumer(self):
         self.new_template_consumer(1)

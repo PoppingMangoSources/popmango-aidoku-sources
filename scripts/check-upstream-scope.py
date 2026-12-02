@@ -20,6 +20,7 @@ SOURCE_BRANCHES = {
     "fix-siren-domain": "en.sirenscans",
 }
 TEMPLATE_BRANCH = re.compile(r"feat/([a-z0-9_]+)-template\Z")
+REMOVAL_BRANCHES = {"remove-dead-sources"}
 
 
 def source_for_branch(branch):
@@ -27,6 +28,10 @@ def source_for_branch(branch):
         return SOURCE_BRANCHES[branch]
     prefix, _, source = branch.partition("/")
     return source if prefix in {"feat", "fix"} and SOURCE_ID.fullmatch(source) else None
+
+
+def removal_for_branch(branch):
+    return branch in REMOVAL_BRANCHES or bool(re.fullmatch(r"chore/remove-[a-z0-9._-]+", branch))
 
 
 def template_for_branch(branch):
@@ -175,13 +180,51 @@ def inspect(repo, base, head, source, branch=None):
     return {"sha": head, "source": source, "errors": sorted(errors), "description": f"{len(commits)} submission commit(s)"}
 
 
+def inspect_removal(repo, base, head):
+    base = git(repo, "rev-parse", "--verify", base + "^{commit}").decode().strip()
+    head = git(repo, "rev-parse", "--verify", head + "^{commit}").decode().strip()
+    git(repo, "merge-base", base, head)
+    commits = git(repo, "rev-list", base + ".." + head).decode().splitlines()
+    if not commits:
+        return {"sha": head, "source": "removed", "errors": [], "description": "Already upstream; no removal commits"}
+    errors = set()
+    removed = set()
+
+    def check_deleted(entries):
+        items = entries.decode("utf-8", "replace").strip("\0").split("\0") if entries.strip(b"\0") else []
+        for index in range(0, len(items), 2):
+            status = items[index]
+            path = items[index + 1] if index + 1 < len(items) else ""
+            parts = path.split("/")
+            if status != "D" or len(parts) < 3 or parts[0] != "sources" or not SOURCE_ID.fullmatch(parts[1]):
+                errors.add(f"only deletions under sources/<id>/ are allowed: {status} {path}")
+            else:
+                removed.add(parts[1])
+
+    delta = git(repo, "diff", "--no-renames", "--name-status", "-z", base + "..." + head)
+    if not delta:
+        errors.add("removal branch has commits but no deleted sources")
+    check_deleted(delta)
+    for commit in commits:
+        parents = git(repo, "rev-list", "--parents", "-n", "1", commit).split()
+        if len(parents) > 2:
+            errors.add(f"merge commit {commit[:12]}; rebase the submission instead")
+        paths = git(repo, "diff-tree", "--root", "--no-commit-id", "--no-renames", "--name-status", "-r", "-z", commit)
+        check_deleted(paths)
+    for source in sorted(removed):
+        if git(repo, "ls-tree", "-r", head, "--", f"sources/{source}"):
+            errors.add(f"sources/{source} was only partially deleted")
+    label = ",".join(sorted(removed)) or "removed"
+    return {"sha": head, "source": label, "errors": sorted(errors), "description": f"{len(commits)} removal commit(s) ({len(removed)} source(s))"}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", default=".")
     parser.add_argument("--base", default="upstream/main")
     parser.add_argument("--head", default="HEAD")
     parser.add_argument("--source")
-    parser.add_argument("--branch", help="Infer source from feat/<id>, fix/<id> or the documented legacy Kagane branch")
+    parser.add_argument("--branch", help="Infer source from feat/<id>, fix/<id> or a registered upstream branch")
     parser.add_argument("--all", action="store_true", help="Inspect every origin submission branch")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
@@ -197,23 +240,29 @@ def main():
         refs = git(args.repo, "for-each-ref", "--format=%(refname:strip=3)", "refs/remotes/origin").decode().splitlines()
         for branch in refs:
             head = "refs/remotes/origin/" + branch
-            source = branch_source(branch, head)
-            if source:
-                targets.append((branch, head, source))
+            if removal_for_branch(branch):
+                targets.append((branch, head, None))
+            else:
+                source = branch_source(branch, head)
+                if source:
+                    targets.append((branch, head, source))
     else:
         branch = args.branch or git(args.repo, "branch", "--show-current").decode().strip()
-        source = args.source or branch_source(branch, args.head)
-        if not source:
-            parser.error("provide --source <id> or a recognized --branch")
-        targets = [(branch, args.head, source)]
+        if not args.source and removal_for_branch(branch):
+            targets = [(branch, args.head, None)]
+        else:
+            source = args.source or branch_source(branch, args.head)
+            if not source:
+                parser.error("provide --source <id> or a recognized --branch")
+            targets = [(branch, args.head, source)]
     reports = []
     for branch, head, source in targets:
         try:
-            report = inspect(args.repo, args.base, head, source, branch)
+            report = inspect_removal(args.repo, args.base, head) if source is None else inspect(args.repo, args.base, head, source, branch)
         except (subprocess.CalledProcessError, ValueError, KeyError, TypeError) as error:
             resolved = subprocess.run(["git", "-C", args.repo, "rev-parse", "--verify", head + "^{commit}"], text=True, capture_output=True)
             sha = resolved.stdout.strip() if resolved.returncode == 0 else None
-            report = {"sha": sha, "source": source, "errors": [f"cannot validate submission: {error}"], "description": "Validation unavailable"}
+            report = {"sha": sha, "source": source or "removed", "errors": [f"cannot validate submission: {error}"], "description": "Validation unavailable"}
         report["branch"] = branch
         reports.append(report)
     if args.json:
