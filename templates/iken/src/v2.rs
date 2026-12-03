@@ -13,7 +13,7 @@ use aidoku::{
 };
 use chrono::{DateTime, NaiveDateTime};
 use core::cell::RefCell;
-use serde::{Deserialize, de::DeserializeOwned};
+use serde::{Deserialize, Deserializer, de::DeserializeOwned};
 
 const PAGE_SIZE: usize = 24;
 const SORTS: [&str; 4] = ["popular", "newest", "title", "chapters"];
@@ -52,7 +52,7 @@ pub(crate) struct V2MangaDetails {
 #[derive(Deserialize)]
 pub(crate) struct V2Chapter {
 	id: i64,
-	#[serde(deserialize_with = "crate::models::number")]
+	#[serde(deserialize_with = "number")]
 	chapter_number: f32,
 	title: Option<String>,
 	#[serde(default)]
@@ -70,6 +70,20 @@ struct V2Pages {
 #[derive(Deserialize)]
 struct V2Genre {
 	title: String,
+}
+
+fn number<'de, D: Deserializer<'de>>(deserializer: D) -> core::result::Result<f32, D::Error> {
+	#[derive(Deserialize)]
+	#[serde(untagged)]
+	enum Number {
+		Float(f32),
+		Text(String),
+	}
+
+	match Number::deserialize(deserializer)? {
+		Number::Float(value) => Ok(value),
+		Number::Text(value) => value.parse().map_err(serde::de::Error::custom),
+	}
 }
 
 fn api_request(url: &str, referer: &str) -> Result<Request> {

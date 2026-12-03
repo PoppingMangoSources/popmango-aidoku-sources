@@ -599,8 +599,13 @@ def check_version_bump(source: Path, version: int, base: str, lock_sync: bool = 
             except ValueError:
                 continue
     changed = git("diff", "--name-only", base, "--", *paths).splitlines()
-    if not any(not name.endswith(("/src/test.rs", "/src/source_test.rs")) for name in changed):
+    runtime = [name for name in changed if not name.endswith(("/src/test.rs", "/src/source_test.rs"))]
+    if not runtime:
         return
+    if lock_sync and not any(name.startswith(paths[0] + "/") and name != paths[0] + "/Cargo.lock" for name in runtime):
+        if all(Path(name).parts[-2:] in {("src", "v2.rs"), ("src", "lib.rs")} for name in runtime if name != paths[0] + "/Cargo.lock"):
+            if not re.search(r"\bImplV2\b", crate_text(source)):
+                return
     try:
         before = json.loads(git("show", f"{base}:{path.relative_to(ROOT)}"))
     except subprocess.CalledProcessError:
