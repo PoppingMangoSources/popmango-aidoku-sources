@@ -38,7 +38,7 @@ sources:
   - ext: https://github.com/Aidoku-Community/sources/commit/d88a384f99bcccff7e2e4340b5b19bd6ea66210f
   - ext: https://github.com/Aidoku-Community/sources/commit/289b5613bb47f62c6eb91de3d8b2282643586533
   - ext: https://github.com/Aidoku-Community/sources/commit/79f1619cc0d14e853619b4e13d48b5331cd099b1
-verified_at: 9aec65af
+verified_at: a0fd2939
 ---
 
 > ⚠️ The comments kkantan left on #900 and #905 are listed under "kkantan's review comments"

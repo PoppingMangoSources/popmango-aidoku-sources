@@ -47,7 +47,7 @@ sources:
   - code: scripts/tests/test_live_test_report.py
   - code: scripts/tests/test_archive_gates.py
   - code: scripts/tests/test_workflow_guards.py
-verified_at: 9aec65af
+verified_at: a0fd2939
 ---
 
 `scripts/check-sources.py` checks the source rules from the root `CLAUDE.md` / `AGENTS.md`
