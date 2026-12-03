@@ -1,0 +1,33 @@
+[
+	{
+		"type": "sort",
+		"canAscend": false,
+		"options": [
+			"Popular",
+			"Latest Update",
+			"A - Z",
+			"Most Chapters"
+		]
+	},
+	{
+		"type": "range",
+		"id": "chapters",
+		"title": "Chapters",
+		"min": 0,
+		"hideFromHeader": true
+	},
+	{
+		"type": "text",
+		"id": "created_after",
+		"title": "Added After",
+		"placeholder": "YYYY-MM-DD",
+		"hideFromHeader": true
+	},
+	{
+		"type": "text",
+		"id": "created_before",
+		"title": "Added Before",
+		"placeholder": "YYYY-MM-DD",
+		"hideFromHeader": true
+	}
+]
