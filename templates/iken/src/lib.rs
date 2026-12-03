@@ -1,10 +1,12 @@
 #![no_std]
 use aidoku::{
-	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, Home, HomeLayout, ImageRequestProvider,
-	Manga, MangaPageResult, Page, PageContext, Result, Source,
+	Chapter, DeepLinkHandler, DeepLinkResult, DynamicFilters, Filter, FilterValue, Home,
+	HomeLayout, ImageRequestProvider, Listing, ListingProvider, Manga, MangaPageResult, Page,
+	PageContext, Result, Source,
 	alloc::{String, Vec, borrow::Cow},
 	imports::net::Request,
 };
+use core::cell::RefCell;
 
 mod helpers;
 pub mod home;
@@ -12,9 +14,11 @@ mod imp;
 mod markdown;
 mod models;
 mod settings;
+mod v2;
 
 pub use helpers::sized_banner;
 pub use imp::Impl;
+pub use v2::ImplV2;
 
 pub struct Params {
 	pub base_url: Cow<'static, str>,
@@ -98,6 +102,81 @@ impl<T: Impl> ImageRequestProvider for Iken<T> {
 }
 
 impl<T: Impl> DeepLinkHandler for Iken<T> {
+	fn handle_deep_link(&self, url: String) -> Result<Option<DeepLinkResult>> {
+		self.inner.handle_deep_link(&self.params, url)
+	}
+}
+
+pub struct IkenV2<T: ImplV2> {
+	inner: T,
+	params: Params,
+	genres: RefCell<Option<Vec<String>>>,
+	resigned: v2::ResignedCache,
+}
+
+impl<T: ImplV2> Source for IkenV2<T> {
+	fn new() -> Self {
+		let inner = T::new();
+		let params = inner.params();
+		Self {
+			inner,
+			params,
+			genres: RefCell::new(None),
+			resigned: RefCell::new(None),
+		}
+	}
+
+	fn get_search_manga_list(
+		&self,
+		query: Option<String>,
+		page: i32,
+		filters: Vec<FilterValue>,
+	) -> Result<MangaPageResult> {
+		self.inner
+			.get_search_manga_list(&self.params, query, page, filters)
+	}
+
+	fn get_manga_update(
+		&self,
+		manga: Manga,
+		needs_details: bool,
+		needs_chapters: bool,
+	) -> Result<Manga> {
+		self.inner
+			.get_manga_update(&self.params, manga, needs_details, needs_chapters)
+	}
+
+	fn get_page_list(&self, manga: Manga, chapter: Chapter) -> Result<Vec<Page>> {
+		self.inner.get_page_list(&self.params, manga, chapter)
+	}
+}
+
+impl<T: ImplV2> Home for IkenV2<T> {
+	fn get_home(&self) -> Result<HomeLayout> {
+		self.inner.get_home(&self.params)
+	}
+}
+
+impl<T: ImplV2> ListingProvider for IkenV2<T> {
+	fn get_manga_list(&self, listing: Listing, page: i32) -> Result<MangaPageResult> {
+		self.inner.get_manga_list(&self.params, listing, page)
+	}
+}
+
+impl<T: ImplV2> DynamicFilters for IkenV2<T> {
+	fn get_dynamic_filters(&self) -> Result<Vec<Filter>> {
+		self.inner.get_dynamic_filters(&self.params, &self.genres)
+	}
+}
+
+impl<T: ImplV2> ImageRequestProvider for IkenV2<T> {
+	fn get_image_request(&self, url: String, context: Option<PageContext>) -> Result<Request> {
+		self.inner
+			.get_image_request(&self.params, &self.resigned, url, context)
+	}
+}
+
+impl<T: ImplV2> DeepLinkHandler for IkenV2<T> {
 	fn handle_deep_link(&self, url: String) -> Result<Option<DeepLinkResult>> {
 		self.inner.handle_deep_link(&self.params, url)
 	}
