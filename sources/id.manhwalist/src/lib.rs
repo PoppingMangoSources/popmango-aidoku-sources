@@ -2,7 +2,7 @@
 use aidoku::{Source, prelude::*};
 use mangathemesia::{Impl, MangaThemesia, Params};
 
-const BASE_URL: &str = "https://manhwalist02.site";
+const BASE_URL: &str = "https://m1.manhwalist.my.id";
 
 struct Manhwalist;
 

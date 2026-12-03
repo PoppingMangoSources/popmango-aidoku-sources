@@ -2,8 +2,8 @@
 	"info": {
 		"id": "id.manhwalist",
 		"name": "Manhwalist",
-		"version": 7,
-		"url": "https://manhwalist02.site",
+		"version": 8,
+		"url": "https://m1.manhwalist.my.id",
 		"contentRating": 0,
 		"languages": ["id"],
 		"minAppVersion": "0.8.3"
