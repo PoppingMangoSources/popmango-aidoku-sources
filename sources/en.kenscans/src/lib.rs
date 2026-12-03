@@ -1,16 +1,15 @@
 #![no_std]
 use aidoku::{Source, prelude::*};
-use iken::{Iken, Impl, Params};
+use iken::{IkenV2, ImplV2, Params};
 
 #[cfg(test)]
 mod test;
 
 const BASE_URL: &str = "https://kencomics.com";
-const API_URL: &str = "https://api.kencomics.com";
 
 struct KenScans;
 
-impl Impl for KenScans {
+impl ImplV2 for KenScans {
 	fn new() -> Self {
 		Self
 	}
@@ -18,10 +17,16 @@ impl Impl for KenScans {
 	fn params(&self) -> Params {
 		Params {
 			base_url: BASE_URL.into(),
-			api_url: API_URL.into(),
 			..Default::default()
 		}
 	}
 }
 
-register_source!(Iken<KenScans>, Home, DeepLinkHandler, ImageRequestProvider);
+register_source!(
+	IkenV2<KenScans>,
+	Home,
+	ListingProvider,
+	DynamicFilters,
+	DeepLinkHandler,
+	ImageRequestProvider
+);

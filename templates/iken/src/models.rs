@@ -104,7 +104,9 @@ pub struct Image {
 	pub order: Option<i32>,
 }
 
-fn number<'de, D: Deserializer<'de>>(deserializer: D) -> core::result::Result<f32, D::Error> {
+pub(crate) fn number<'de, D: Deserializer<'de>>(
+	deserializer: D,
+) -> core::result::Result<f32, D::Error> {
 	#[derive(Deserialize)]
 	#[serde(untagged)]
 	enum Number {

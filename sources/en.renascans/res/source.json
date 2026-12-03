@@ -1,0 +1,16 @@
+{
+	"info": {
+		"id": "en.renascans",
+		"name": "Renascans",
+		"version": 1,
+		"url": "https://renascans.net",
+		"contentRating": 0,
+		"languages": [
+			"en"
+		],
+		"minAppVersion": "0.8.3"
+	},
+	"config": {
+		"supportsTagSearch": true
+	}
+}
