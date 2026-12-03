@@ -2,7 +2,7 @@
 use aidoku::{Source, prelude::*};
 use tukutema::{Impl, Params, Tukutema};
 
-const BASE_URL: &str = "https://natsu.tv";
+const BASE_URL: &str = "https://natsu.one";
 
 struct Natsu;
 

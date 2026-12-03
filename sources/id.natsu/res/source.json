@@ -2,8 +2,8 @@
 	"info": {
 		"id": "id.natsu",
 		"name": "Natsu",
-		"version": 2,
-		"url": "https://natsu.tv",
+		"version": 3,
+		"url": "https://natsu.one",
 		"contentRating": 1,
 		"languages": ["id"],
 		"minAppVersion": "0.7.1"
