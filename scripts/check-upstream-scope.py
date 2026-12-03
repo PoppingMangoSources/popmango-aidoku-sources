@@ -21,6 +21,7 @@ SOURCE_BRANCHES = {
 }
 TEMPLATE_BRANCH = re.compile(r"feat/([a-z0-9_]+)-template\Z")
 REMOVAL_BRANCHES = {"remove-dead-sources"}
+MULTI_SOURCE_BRANCHES = {"update-urls"}
 
 
 def source_for_branch(branch):
@@ -34,9 +35,13 @@ def removal_for_branch(branch):
     return branch in REMOVAL_BRANCHES or bool(re.fullmatch(r"chore/remove-[a-z0-9._-]+", branch))
 
 
+def multi_source_for_branch(branch):
+    return branch in MULTI_SOURCE_BRANCHES
+
+
 def template_for_branch(branch):
     """feat/<name>-template submits a template with the sources that show it working (#824)."""
-    named = {"fix-iken": "iken", "fix-vine": "vinetheme", "fix-madara": "madara"}
+    named = {"fix-iken": "iken", "fix-vine": "vinetheme", "fix-madara": "madara", "fix-ken": "iken"}
     if branch in named:
         return named[branch]
     match = TEMPLATE_BRANCH.fullmatch(branch)
@@ -218,6 +223,67 @@ def inspect_removal(repo, base, head):
     return {"sha": head, "source": label, "errors": sorted(errors), "description": f"{len(commits)} removal commit(s) ({len(removed)} source(s))"}
 
 
+def inspect_multi_update(repo, base, head):
+    base = git(repo, "rev-parse", "--verify", base + "^{commit}").decode().strip()
+    head = git(repo, "rev-parse", "--verify", head + "^{commit}").decode().strip()
+    git(repo, "merge-base", base, head)
+    commits = git(repo, "rev-list", base + ".." + head).decode().splitlines()
+    if not commits:
+        return {"sha": head, "source": "updated", "errors": [], "description": "Already upstream; no update commits"}
+    errors = set()
+    updated = set()
+
+    def check_paths(data):
+        for raw in data.split(b"\0"):
+            if not raw:
+                continue
+            path = raw.decode("utf-8", "replace")
+            parts = path.split("/")
+            if len(parts) < 3 or parts[0] != "sources" or not SOURCE_ID.fullmatch(parts[1]):
+                errors.add(f"only existing sources/<id>/ updates are allowed: {path}")
+            elif path.endswith(".aix") or any(part in {"target", "public", ".git"} for part in parts):
+                errors.add(f"generated/nested repository file: {path}")
+            else:
+                updated.add(parts[1])
+
+    delta = git(repo, "diff", "--no-renames", "--name-only", "-z", base + "..." + head)
+    if not delta:
+        errors.add("multi-source update branch has commits but no source changes")
+    check_paths(delta)
+    for path in delta.decode("utf-8", "replace").split("\0"):
+        if not path.endswith("/Cargo.toml"):
+            continue
+        def dev_dependencies(ref):
+            try:
+                return tomllib.loads(git(repo, "show", f"{ref}:{path}").decode()).get("dev-dependencies", {})
+            except (subprocess.CalledProcessError, tomllib.TOMLDecodeError):
+                return {}
+        previous_dev, current_dev = dev_dependencies(base), dev_dependencies(head)
+        for dependency in ("aidoku", "aidoku-test"):
+            if dependency in previous_dev and dependency not in current_dev:
+                errors.add(f"{path} removes standard {dependency!r} test dependency; retain it even without tests")
+    for commit in commits:
+        parents = git(repo, "rev-list", "--parents", "-n", "1", commit).split()
+        if len(parents) > 2:
+            errors.add(f"merge commit {commit[:12]}; rebase the submission instead")
+        paths = git(repo, "diff-tree", "--root", "--no-commit-id", "--no-renames", "--name-only", "-r", "-z", commit)
+        check_paths(paths)
+    for source in sorted(updated):
+        previous = source_version(repo, base, source)
+        if previous is None:
+            errors.add(f"{source} is not upstream; submit a new source on its own branch")
+            continue
+        metadata_path = f"sources/{source}/res/source.json"
+        metadata = json.loads(git(repo, "show", head + ":" + metadata_path))["info"]
+        if metadata.get("id") != source:
+            errors.add(f"{source}: source.json id does not match the directory")
+        version = metadata.get("version")
+        if type(version) is not int or version != previous + 1:
+            errors.add(f"{source}: an upstream update must use version {previous + 1}, found {version}")
+    label = ",".join(sorted(updated)) or "updated"
+    return {"sha": head, "source": label, "errors": sorted(errors), "description": f"{len(commits)} update commit(s) ({len(updated)} source(s))"}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", default=".")
@@ -242,6 +308,8 @@ def main():
             head = "refs/remotes/origin/" + branch
             if removal_for_branch(branch):
                 targets.append((branch, head, None))
+            elif multi_source_for_branch(branch):
+                targets.append((branch, head, "*"))
             else:
                 source = branch_source(branch, head)
                 if source:
@@ -250,6 +318,8 @@ def main():
         branch = args.branch or git(args.repo, "branch", "--show-current").decode().strip()
         if not args.source and removal_for_branch(branch):
             targets = [(branch, args.head, None)]
+        elif not args.source and multi_source_for_branch(branch):
+            targets = [(branch, args.head, "*")]
         else:
             source = args.source or branch_source(branch, args.head)
             if not source:
@@ -258,7 +328,12 @@ def main():
     reports = []
     for branch, head, source in targets:
         try:
-            report = inspect_removal(args.repo, args.base, head) if source is None else inspect(args.repo, args.base, head, source, branch)
+            if source is None:
+                report = inspect_removal(args.repo, args.base, head)
+            elif source == "*":
+                report = inspect_multi_update(args.repo, args.base, head)
+            else:
+                report = inspect(args.repo, args.base, head, source, branch)
         except (subprocess.CalledProcessError, ValueError, KeyError, TypeError) as error:
             resolved = subprocess.run(["git", "-C", args.repo, "rev-parse", "--verify", head + "^{commit}"], text=True, capture_output=True)
             sha = resolved.stdout.strip() if resolved.returncode == 0 else None

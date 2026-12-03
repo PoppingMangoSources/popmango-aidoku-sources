@@ -46,6 +46,7 @@ class ScopeTests(unittest.TestCase):
 
     def test_requested_iken_branch_maps_to_template(self):
         self.assertEqual(scope.template_for_branch("fix-iken"), "iken")
+        self.assertEqual(scope.template_for_branch("fix-ken"), "iken")
         self.assertEqual(scope.template_for_branch("fix-vine"), "vinetheme")
         self.assertEqual(scope.template_for_branch("fix-madara"), "madara")
         self.assertIsNone(scope.template_for_branch("fix-other"))
@@ -59,11 +60,12 @@ class ScopeTests(unittest.TestCase):
             executable = folder / 'python3'
             executable.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
             executable.chmod(0o755)
-            for template, expected in [('iken', True), ('', False)]:
+            for template, multi_update, expected in [('iken', '', True), ('', '1', True), ('', '', False)]:
                 output = subprocess.check_output(['bash', '-euo', 'pipefail', '-c', block],
                     env={**os.environ, 'PATH': str(folder) + ':' + os.environ['PATH'],
-                         'root': '/submission', 'tooling': '/fork', 'base': 'canonical', 'template': template,
-                         'branch': 'fix-iken' if template else 'main'}, text=True)
+                         'root': '/submission', 'tooling': '/fork', 'base': 'canonical',
+                         'template': template, 'multi_update': multi_update,
+                         'branch': 'fix-iken' if template else ('update-urls' if multi_update else 'main')}, text=True)
                 args = output.splitlines()
                 self.assertEqual(args[:5], ['/fork/scripts/check-sources.py', '--repo', '/submission', '--base', 'canonical'])
                 self.assertEqual('--upstream' in args, expected)
@@ -174,6 +176,8 @@ class ScopeTests(unittest.TestCase):
         self.assertTrue(scope.removal_for_branch('chore/remove-en.example'))
         self.assertFalse(scope.removal_for_branch('main'))
         self.assertFalse(scope.removal_for_branch('dead-sources'))
+        self.assertTrue(scope.multi_source_for_branch('update-urls'))
+        self.assertFalse(scope.multi_source_for_branch('main'))
 
     def test_removal_branch_allows_only_complete_source_deletions(self):
         upstream = self.git('rev-parse', 'HEAD')
@@ -189,6 +193,33 @@ class ScopeTests(unittest.TestCase):
         self.commit('touch readme')
         dirty = scope.inspect_removal(self.repo, upstream, 'HEAD')
         self.assertTrue(any('only deletions under sources/<id>/ are allowed' in e for e in dirty['errors']))
+
+    def test_multi_source_update_branch_validates_all_changed_sources(self):
+        second = self.repo / 'sources/id.other'
+        (second / 'res').mkdir(parents=True)
+        (second / 'src').mkdir()
+        (second / 'res/source.json').write_text(json.dumps({'info': {'id': 'id.other', 'version': 7}}) + '\n')
+        (second / 'src/lib.rs').write_text('before\n')
+        self.commit('second upstream source')
+        upstream = self.git('rev-parse', 'HEAD')
+        self.metadata(2)
+        (self.source / 'src/lib.rs').write_text('updated\n')
+        self.commit('update first')
+        (second / 'res/source.json').write_text(json.dumps({'info': {'id': 'id.other', 'version': 8}}) + '\n')
+        (second / 'src/lib.rs').write_text('after\n')
+        self.commit('update second')
+        clean = scope.inspect_multi_update(self.repo, upstream, 'HEAD')
+        self.assertEqual(clean['errors'], [])
+        (second / 'res/source.json').write_text(json.dumps({'info': {'id': 'id.other', 'version': 7}}) + '\n')
+        self.commit('drop bump')
+        unbumped = scope.inspect_multi_update(self.repo, upstream, 'HEAD')
+        self.assertTrue(any('id.other' in e and 'version 8' in e for e in unbumped['errors']))
+        brand_new = self.repo / 'sources/en.new'
+        (brand_new / 'res').mkdir(parents=True)
+        (brand_new / 'res/source.json').write_text(json.dumps({'info': {'id': 'en.new', 'version': 1}}) + '\n')
+        self.commit('add new source')
+        added = scope.inspect_multi_update(self.repo, upstream, 'HEAD')
+        self.assertTrue(any('en.new is not upstream' in e for e in added['errors']))
 
     def test_template_branch_is_scoped_through_its_consumer(self):
         self.new_template_consumer(1)

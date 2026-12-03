@@ -19,8 +19,9 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     source=$(python3 -c 'import runpy,sys; print(runpy.run_path(sys.argv[1])["source_for_branch"](sys.argv[2]) or "")' "$tooling/scripts/check-upstream-scope.py" "$branch")
     template=$(python3 -c 'import runpy,sys; print(runpy.run_path(sys.argv[1])["template_for_branch"](sys.argv[2]) or "")' "$tooling/scripts/check-upstream-scope.py" "$branch")
     removal=$(python3 -c 'import runpy,sys; print("1" if runpy.run_path(sys.argv[1])["removal_for_branch"](sys.argv[2]) else "")' "$tooling/scripts/check-upstream-scope.py" "$branch")
+    multi_update=$(python3 -c 'import runpy,sys; print("1" if runpy.run_path(sys.argv[1])["multi_source_for_branch"](sys.argv[2]) else "")' "$tooling/scripts/check-upstream-scope.py" "$branch")
     # A template branch is scoped like a source branch, then every crate it changes is verified below.
-    if [ -n "$source" ] || [ -n "$template" ] || [ -n "$removal" ]; then
+    if [ -n "$source" ] || [ -n "$template" ] || [ -n "$removal" ] || [ -n "$multi_update" ]; then
         git fetch -q https://github.com/Aidoku-Community/sources.git main:refs/remotes/upstream/main
         python3 "$tooling/scripts/check-upstream-scope.py" --repo "$root" --head "$local_sha" --branch "$branch"
     fi
@@ -37,8 +38,8 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         python3 "$tooling/scripts/review-contracts.py" --repo "$root" --crate "sources/$source"
     else
         base=$remote_sha
-        if [ -n "$template" ]; then
-            # A template branch is built on upstream, so its crates are the ones it changes there.
+        if [ -n "$template" ] || [ -n "$multi_update" ]; then
+            # A template or multi-source update branch is built on upstream, so its crates are the ones it changes there.
             base=$(git merge-base HEAD refs/remotes/upstream/main)
         elif [[ "$base" =~ ^0+$ ]] || ! git cat-file -e "$base" 2>/dev/null; then
             base=$(git merge-base HEAD origin/main)
@@ -66,7 +67,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         done <<< "$crates"
         python3 "$tooling/scripts/review-contracts.py" --repo "$root" --base "$base"
         source_checks=(--repo "$root" --base "$base")
-        [ -z "$template" ] || source_checks+=(--upstream)
+        { [ -z "$template" ] && [ -z "${multi_update:-}" ]; } || source_checks+=(--upstream)
         case "$branch" in
             merged-sources|dead-sources)
                 # Archives keep the source rules without install cards or new versions, as ci-gates.py does
