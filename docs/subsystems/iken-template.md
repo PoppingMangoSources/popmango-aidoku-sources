@@ -2,8 +2,14 @@
 title: Iken template and consumers
 type: subsystem
 created: 2026-11-11
-updated: 2026-11-17
+updated: 2026-12-02
 sources:
+  - code: templates/iken/src/lib.rs
+  - code: templates/iken/src/models.rs
+  - code: templates/iken/src/v2.rs
+  - code: templates/iken/src/test.rs
+  - code: sources/en.kenscans
+  - code: sources/en.renascans
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/56d5306e971cb47db1cc0ea9d3a08767d637fa64/templates/iken/src/lib.rs
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/56d5306e971cb47db1cc0ea9d3a08767d637fa64/templates/iken/src/imp.rs
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/56d5306e971cb47db1cc0ea9d3a08767d637fa64/templates/iken/src/models.rs
@@ -25,13 +31,14 @@ sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/56d5306e971cb47db1cc0ea9d3a08767d637fa64/sources/en.sanascans/Cargo.toml
   - ext: https://github.com/Aidoku-Community/sources/pull/900#pullrequestreview-5897319010
   - ext: https://github.com/keiyoushi/extensions-source/tree/main/lib-multisrc/iken
+  - ext: https://github.com/keiyoushi/extensions-source/commit/4888caa269dcb6e1b91bb668a92fb9c53c9a7764
   - ext: https://github.com/LucifersCircle/pirate.vodka-extensions/tree/0.9/stable/src/Hijala
   - ext: https://github.com/kittycatgit/kitty-extensions-0.9/tree/main/src/SanaScans
   - ext: https://github.com/Aidoku-Community/sources/commit/a5b9802a25780ba5db5dbe2590793e88bfd3d355
   - ext: https://github.com/Aidoku-Community/sources/commit/d88a384f99bcccff7e2e4340b5b19bd6ea66210f
   - ext: https://github.com/Aidoku-Community/sources/commit/289b5613bb47f62c6eb91de3d8b2282643586533
   - ext: https://github.com/Aidoku-Community/sources/commit/79f1619cc0d14e853619b4e13d48b5331cd099b1
-verified_at: 38322e3
+verified_at: 9aec65af
 ---
 
 > ⚠️ The comments kkantan left on #900 and #905 are listed under "kkantan's review comments"
@@ -340,3 +347,35 @@ section. Excluded headings still bound their neighbors. Featured carousels use a
 already available from home HTML and existing responses, without per-card requests. True
 banner artwork uses ImageScroller and known dimensions; portrait-cover hero slides remain
 BigScroller. Vortex banners show at 340 by 124 (the artwork runs about 2.75:1) and request a 680px image; Hive keeps its custom script banners local, at 340 by 128.
+
+## V2 `/api/v1` backend (`IkenV2`, Ken Scans and Renascans)
+
+Ken Scans (`https://kencomics.com`, merged upstream in #938 at v1) and Renascans
+(`https://renascans.net`, new `en.renascans` v1) retired their `api.<domain>` v1 hosts (`NXDOMAIN`)
+and moved to a shared same-origin `/api/v1` JSON backend. Rather than introducing a separate
+template directory, `templates/iken/src/v2.rs` exports `ImplV2` and `IkenV2<T: ImplV2>` alongside
+`Impl` and `Iken<T>` (`templates/iken/src/lib.rs:112`), following the same `v2.rs` pattern as
+[[keyoapp-template]] while reusing `helpers::check_response`, `helpers::names`, `helpers::tag_name`,
+`helpers::sorted_tags`, `helpers::content_rating`, `markdown::parse` and `settings::show_locked`.
+
+- **Catalogue & filters (`GET /api/v1/manga`, `GET /api/v1/genres`):** `limit=24`, `offset`,
+  `sort` (`popular`, `newest`, `title`, `chapters`; `canAscend: false`), `q`, comma-joined
+  `genres` and `exclude_genres`, `min_chapters`/`max_chapters` (exposed as a single `range` filter),
+  `created_after`/`created_before`, and `X-Total-Count` pagination. Commercial `availability`
+  (`on_sale`/`full_price`) is omitted per Product rules. Dynamic genres cache per instance in
+  `RefCell<Option<Vec<String>>>` and pair with `"supportsTagSearch": true`.
+- **Details & chapters (`GET /api/v1/manga/{slug}`):** Series keys are slugs (`en.kenscans` sets
+  `"breakingChangeVersion": 2`). `images.weserv.nl` proxy cover URLs unwrap `url=` (`ssl:`
+  stripped). HTML descriptions render through `markdown::parse`, preserving emphasis and paragraph
+  boundaries without `send_partial_result` because details and chapters return in one response.
+  Chapters reverse via `.into_iter().rev()` and filter by `show_locked || !is_locked`.
+- **Signed reader pages (`GET /api/v1/chapters/{id}`):** Page links carry 30-minute `exp=` epoch
+  signatures. `get_page_list` never bails early on `chapter.locked`, appends `#<chapter_id>` to
+  each page URL, and `ImageRequestProvider` re-fetches `/api/v1/chapters/{id}` once into a
+  `RefCell` cache when `exp` is expired so remaining pages reuse the refreshed URLs.
+- **Verification boundary:** Both `kencomics.com` and `renascans.net` return Cloudflare HTTP 403 to
+  datacenter runner IPs; deterministic `review_` regressions in `templates/iken/src/test.rs`,
+  `sources/en.kenscans/src/test.rs` and `sources/en.renascans/src/test.rs` verify URL unwrapping,
+  slug/deep-link normalization, chapter title cleanup, compact card/detail decoding and signature
+  expiry offline, while live/reader verification remains an in-app device check. Upstream
+  submission rides on `fix-ken` from `upstream/main`.

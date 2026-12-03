@@ -332,3 +332,11 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
   `chore/remove-*`) in `scripts/check-upstream-scope.py` and `.githooks/pre-push` (`f4c040ea`) so
   submissions cut from `upstream/main` allow only complete `sources/<id>/` deletions; synced
   [[source-checks]].
+
+- 2026-12-02: Extended `remove-dead-sources` to ten dead upstream removals (`en.firescans`,
+  `en.mangatx`, `en.manhuagold`, `en.mangasect`, `id.komiksin`, `vi.truyen3q`, `vi.foxtruyen`,
+  `vi.cmanga`, `en.grimscans`, `th.prettyfrank`), added `update-urls` (`id.natsu` and
+  `id.manhwalist` domain updates) and `fix-ken` scope validation (`58a26c26`), implemented `IkenV2`
+  in `templates/iken/src/v2.rs`, migrated `en.kenscans` (v2) and added `en.renascans` (v1, 25
+  routes on `main`, `9aec65af`); synced [[iken-template]], [[source-checks]], [[readme-and-site]],
+  [[keyoapp-template]] and [[vinetheme-template]].

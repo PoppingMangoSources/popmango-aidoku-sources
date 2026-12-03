@@ -46,7 +46,8 @@ sources:
   - code: scripts/tests/test_archives.py
   - code: scripts/tests/test_live_test_report.py
   - code: scripts/tests/test_archive_gates.py
-verified_at: f4c040ea
+  - code: scripts/tests/test_workflow_guards.py
+verified_at: 9aec65af
 ---
 
 `scripts/check-sources.py` checks the source rules from the root `CLAUDE.md` / `AGENTS.md`
@@ -379,10 +380,13 @@ and review stamps; they do not replace live tests or manual review.
 
 > ⚠️ Template submissions use the tooling checkout's hook but must pass `--repo` for the
 > submission worktree and `--upstream` to the source checker. Otherwise the hook checks the
-> fork's unrelated history and reports unrelated consumers as failures. Upstream dead-source
-> removal branches (`remove-dead-sources`, `chore/remove-*`) are validated against
-> `upstream/main` via `inspect_removal` in `scripts/check-upstream-scope.py` (allowing only
-> complete deletions under `sources/<id>/` with no merge commits) and skip fork archive checks.
+> fork's unrelated history and reports unrelated consumers as failures. `fix-ken` maps to `iken`
+> in `template_for_branch`. Upstream dead-source removal branches (`remove-dead-sources`,
+> `chore/remove-*`) are validated against `upstream/main` via `inspect_removal` in
+> `scripts/check-upstream-scope.py` (allowing only complete deletions under `sources/<id>/` with
+> no merge commits) and skip fork archive checks, while registered multi-source URL update
+> branches (`update-urls`, `inspect_multi_update`) require every changed crate to exist in
+> `upstream/main` and bump `version` by `+1`.
 
 > ⚠️ An HTTP 522 from a source request does not establish a global site outage. Compare
 > direct requests, a fresh browser session and the device report. Keep the origin-timeout
