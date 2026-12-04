@@ -246,7 +246,7 @@ LINE_RULES = [
         "guards against neither flag being set; get_manga_update is never called that way",
     ),
     (
-        re.compile(r"\bquery[\w.()]*\.(?:filter|map)\(\|\w+\|\s*!\w+\.is_empty\(\)"),
+        re.compile(r"\bquery[\w.():]*\.(?:filter|map)\(\|\w+\|\s*!\w+\.is_empty\(\)"),
         "checks for an empty query; the app passes None instead",
     ),
     (
@@ -319,6 +319,12 @@ BANNER_WIDTH = re.compile(r"\b(?:banner_)?width:\s*Some\((\d+)\)")
 STABLE_SORT = re.compile(r"\.sort(\(\)|_by\(|_by_key\(|_by_cached_key\()")
 QUERY_APPEND = re.compile(r'format!\("[^"\n]*\{([a-z_][a-z0-9_]*)\}\?')
 OPTIONAL_REWRAP = re.compile(r"if let Some\((\w+)\) = \1 \{\n[^\n]*\bSome\(&?\1\)")
+OPTION_PUSH = re.compile(r'\.(?:push|push_encoded|set)\(\s*"([^"]+)",\s*([a-z_]\w*)(?:\.as_deref\(\))?\s*\)')
+INHERENT_INTO_MANGA = re.compile(r"\bfn into_manga\(self\)\s*->\s*Manga\b")
+HAND_TIMESTAMP = re.compile(r"\bNaiveDateTime::parse_from_str\(")
+BLANK_PAGE_URLS = re.compile(r"\.filter\(\|(\w*url\w*)\|\s*!\1\.is_empty\(\)\)")
+# A pasted link may be trimmed before matching the base url, as multi.mangaball does.
+TRIMMED_QUERY = re.compile(r"\bquery(?:\.as_deref\(\))?\s*\.(?:map\(str::trim\)|trim\(\))(?!\.strip_prefix)")
 # `text()` returns normalized, trimmed text (es.eternalmangas review)
 TRIMMED_TEXT = re.compile(r"\.text\(\)\)?\s*\.(?:map|filter)\(\|(\w+)(?::[^|]*)?\|\s*!?\1\.trim\(\)")
 
@@ -422,6 +428,23 @@ def check_api_use(path: Path, text: str) -> None:
     line = lambda match: text.count("\n", 0, match.start()) + 1
     for match in BARE_PUSH.finditer(text):
         fail(path, f"line {line(match)} pushes {match.group(1)!r} with None, which sends a bare key; push only when there is a value")
+    # The obsidian template's `qs.push("q", query)` sent a bare `q` with no search.
+    for match in OPTION_PUSH.finditer(text):
+        guard = text[: match.start()].rsplit("\n", 3)[-3:]
+        if not any(re.search(rf"\b{match.group(2)}\.is_some\(\)", before) for before in guard):
+            note(path, f"line {line(match)} pushes the Option {match.group(2)!r} unguarded; None sends a bare {match.group(1)!r}, so push inside `if {match.group(2)}.is_some()`")
+    # kkantan on #624; merged sources still convert this way, so it is a note.
+    for match in INHERENT_INTO_MANGA.finditer(text):
+        note(path, f"line {line(match)} converts with an inherent into_manga(self); implement From for Manga and map with Into::into")
+    # kkantan on #909 and #900 prefers parse_date; merged Iken keeps chrono for RFC 3339.
+    for match in HAND_TIMESTAMP.finditer(text):
+        note(path, f"line {line(match)} parses a timestamp by hand; use parse_date_with_options, or chrono's parse_from_rfc3339 only where the fraction digits vary")
+    # The obsidian template dropped blank page links; review on #902 asked for an error.
+    for match in BLANK_PAGE_URLS.finditer(text):
+        note(path, f"line {line(match)} drops blank urls; when they are page links, fail the page list instead of skipping a page")
+    # kkantan on #903: "the site doesn't appear to trim queries".
+    for match in TRIMMED_QUERY.finditer(text):
+        note(path, f"line {line(match)} trims the search query; send it as typed")
     for match in DEFAULT_KEY_FROM.finditer(text):
         if DEFAULT_KEY.search(match.group(0)):
             fail(path, f"line {line(match)} defaults a missing key in From; make it TryFrom with an error")

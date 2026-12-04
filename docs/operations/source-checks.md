@@ -250,6 +250,14 @@ without a width, and an Option that is unwrapped and wrapped again
 > kkantan asked for it on two PRs, and upstream's backlog still notes. Don't "fix" the note
 > by deleting a stated `false`; that brings the note back on our sources.
 
+> ⚠️ Five `check_api_use` notes came from the obsidian template's misses
+> (`scripts/check-sources.py:426`): an `Option` pushed without an `is_some()` guard in the three
+> lines above (a `None` sends a bare key), an inherent `into_manga(self)`, a
+> `NaiveDateTime::parse_from_str`, a trimmed search query (a trim followed by `strip_prefix`
+> passes, for pasted links) and a `.filter(|url| !url.is_empty())` that may drop page links.
+> Merged sources hit each one (6, 4, 2, 14 and 6 on 2026-12-04), so they stay notes. The
+> empty-query failure now matches `query.map(str::trim)`, which its old pattern skipped.
+
 ## Version bump
 
 > ⚠️ The bump rule runs only with `--base` (`scripts/check-sources.py:337`), comparing

@@ -471,6 +471,11 @@ class CardRuleTests(unittest.TestCase):
     def test_api_use_rules_fail(self):
         cases = {
             'bare key': 'query.push("sort", None);\n',
+            'unguarded': 'qs.push("q", query);\n',
+            'inherent into_manga': 'impl Series {\n\tpub fn into_manga(self) -> Manga {\n\t}\n}\n',
+            'by hand': 'NaiveDateTime::parse_from_str(raw, "%Y-%m-%dT%H:%M:%S")\n',
+            'trims the search query': 'if let Some(query) = query.map(str::trim) {\n}\n',
+            'drops blank urls': 'pages.content.into_iter().filter(|url| !url.is_empty()).collect()\n',
             'TryFrom': 'impl From<Entry> for Manga {\n\tfn from(e: Entry) -> Self {\n\t\tlet key = e.key().unwrap_or_default();\n\t}\n}\n',
             'en_US_POSIX': 'let date = parse_date(text.trim(), "MMM d, yyyy");\n',
             'json_owned': 'let body = Request::get(url)?.string()?;\nlet list: List = serde_json::from_str(&body)?;\n',
@@ -492,6 +497,13 @@ class CardRuleTests(unittest.TestCase):
     def test_api_use_rules_pass(self):
         text = (
             'if let Some(sort) = sort {\n\tquery.push("sort", Some(sort));\n}\n'
+            'if query.is_some() {\n\tqs.push("q", query);\n}\n'
+            'impl From<Series> for Manga {\n\tfn from(series: Series) -> Self {\n\t}\n}\n'
+            'DateTime::parse_from_rfc3339(&date).ok()\n'
+            'qs.push("q", Some(query));\n'
+            'let path = query.trim().strip_prefix(BASE_URL)?;\n'
+            'if pages.content.iter().any(String::is_empty) {\n\tbail!("missing page");\n}\n'
+            'let tags = names.filter(|name| !name.is_empty());\n'
             'impl TryFrom<Entry> for Manga {\n\tfn try_from(e: Entry) -> Result<Self> {\n\t\tlet key = e.key().ok_or_else(|| error!("no key"))?;\n\t}\n}\n'
             'impl From<Entry> for Manga {\n\tfn from(e: Entry) -> Self {\n\t\tlet description = e.text.unwrap_or_default();\n\t}\n}\n'
             'Chapter {\n\tkey,\n\ttitle: name.unwrap_or_default(),\n\t..Default::default()\n};\n'
@@ -760,6 +772,7 @@ class SurvivingMutantTests(unittest.TestCase):
             ('let c = Chapter { language: Some("en".into()) };\n', 'chapter language'),
             ('let a = defaults_get::<String>("a");\n', 'outside settings.rs'),
             ('bail!(AidokuError::Unimplemented);\n', 'Unimplemented'),
+            ('if let Some(q) = query.map(str::trim).filter(|q| !q.is_empty()) {}\n', 'empty query'),
         ]
         for line, expect in cases:
             with self.subTest(expect=expect):

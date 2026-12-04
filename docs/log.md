@@ -345,3 +345,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
   `en.renascans` (site-ordered home rows, flight picks, renewed signed page links); added
   [[obsidian]], cut the V2 section from [[iken-template]] and remapped `fix-ken` in
   [[source-checks]].
+
+- 2026-12-04: Checked the obsidian template against each kkantan row in standards
+  ([[obsidian-kkantan-rows]]); a blank page link now fails the chapter and static filter ids
+  use `push_encoded`. Added the obsidian lessons to standards and five notes to
+  [[source-checks]]; [[obsidian]] gained the bare-`q` and chrono traps.

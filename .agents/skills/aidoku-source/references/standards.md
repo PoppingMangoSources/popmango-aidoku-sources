@@ -649,6 +649,28 @@ call: change it or say why not); **—** needs the site or the app, so it is rea
 | Novel-exclusion fields (`medium`, `content_kind`, `kind`) were kept from bundle Zod enums although OniSaga serves zero novels | Verify the live site's tabs and catalogue before adding guards for unused bundle schema variants (`"novel"`, `"text"`), and delete dead guards. | — |
 | Temple Scan's `/challenge` 307 redirect kept firing despite a `Verify` web-login setting, and `Sec-Fetch-*` headers caused 403s on `media.templetoons.com` | Probe browser navigation headers (`Accept`, `Sec-Fetch-Dest: document`, `Sec-Fetch-Mode: navigate`, `Sec-Fetch-Site: none`) on plain requests before adding a WebView `Verify` login (whose `WKWebsiteDataStore` shares no cookies with `URLSession.shared`), detect challenge pages by script URL (`/app/challenge/page-`) rather than `<title>`, keep `Sec-Fetch-*` off image CDN requests when `Referer` alone works, and decode HTML description entities (`&#x27;`) via `Html::parse_fragment` rather than hand loops. | — |
 
+### From the obsidian template (our own check against merged sources and every row above, 2026-12-04)
+
+The template went to `main` with every gate green and these still in it. The row-by-row check
+is in `docs/operations/obsidian-kkantan-rows.md`.
+
+| What was flagged | The rule | |
+|---|---|---|
+| `qs.push("q", query)` with an `Option` sent `limit=24&offset=0&q&sort=newest` on browse with no search | `push(name, None)` writes a bare key. Push an `Option` only inside `if x.is_some()`, without unwrapping and rewrapping it (#908). `check-sources.py` notes an unguarded push. | N |
+| `query.map(str::trim).filter(\|q\| !q.is_empty())` passed the empty-query rule | Its pattern had no `:` in the character class, so `str::trim` hid the call. The rule now covers any chain from `query` to the emptiness filter. | F |
+| `query.trim()` before searching | Send the query as typed (#903); trim only a pasted link before matching it against the base url, as `multi.mangaball` does. `check-sources.py` notes the trim. | N |
+| `fn into_manga(self) -> Manga` on the API types | `impl From<..> for Manga` and `map(Into::into)` (#624); keep a method only where it needs arguments `From` cannot take. `check-sources.py` notes the inherent method. | N |
+| A `NaiveDateTime` fallback for a date shape no capture showed | Parse only shapes the site returns. kkantan prefers `parse_date` (#900, #909); keep chrono's `parse_from_rfc3339` only where one format cannot read every shape, as here (`…15.62998Z` and `…00Z`). `check-sources.py` notes a hand parse. | N |
+| `decode_uri` on deep-link slugs, which 2 of 187 merged sources call | Before the first draft, act on every rare name `upstream-usage.py` prints: replace it with the usual equivalent or write down what the site needs it for. | R |
+| The home's latest url built by hand beside `browse_query` | Build every request for one endpoint with the same query builder, so a home row and its see-all listing cannot drift apart. | R |
+| A `check-sources.py` exception for Iken v2 left after the module was removed | Delete a special case in the checker, the docs and the tests in the commit that removes what it covered. | R |
+| Blank page links dropped with `.filter(\|url\| !url.is_empty())` | Fail the chapter when any page link is blank (the page-list row from #902). `check-sources.py` notes a blank-url filter. | N |
+| Type and status filter ids sent with `set`, which encodes | Values from `filters.json` ids are already safe; use `push_encoded` (#908). Genre names and typed text keep the encoding call. | R |
+| Credits split on `,` and `&` without a page of real credits | The real credits seen carry no separator (`Kim Sujin Kim Taejun`). Choose separators from a console probe of several multi-credit series (the MangaTaro row above). | R |
+| A 135-line HTML to Markdown converter from novel reading, kept for descriptions on sites that list a Novel type but serve no novels (owner's check) | Port only what the site serves now. Keep a filter option the site offers, but add novel reading once a novel exists to test it. Descriptions that are plain `<p>` paragraphs become paragraph text, as merged `ja.rawdevart` strips HTML. | R |
+| Comments such as "The home page's Latest Releases." and "A chapter path's number, as in /manga/<slug>/chapter-12.5" over code that says the same (owner's correction, after a review that had already cut comments) | Read each comment as the reviewer would: delete it unless the code cannot say why (a site quirk, an order that matters, a runner difference). Test comments follow the same rule. | R |
+| Page links signed with `exp=` that expire after 30 minutes | Put the chapter id in each page's `PageContext`; in `get_image_request`, renew an expired link from one chapter request cached for that chapter, never one request per page. | — |
+
 ## Product rules
 
 Commercial price, sale, discount and purchasing controls are omitted from source forms,

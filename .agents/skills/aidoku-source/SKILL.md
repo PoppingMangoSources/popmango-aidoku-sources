@@ -80,6 +80,10 @@ currently accepts) and match their shape: module placement, naming, fetch helper
 viewer/status/rating helpers, deduplication, date parsing, and home rows. Never copy an unmerged
 fork branch's inline layout without checking merged upstream first. Diverge only for a reason
 the site forces, and say it in the PR. The same report ends `scripts/review-source.sh`.
+Act on every rare name it prints before the first draft, not after review: the obsidian template
+shipped `decode_uri`, a hand-built home url and an unguarded `Option` push that this step would
+have caught. Then check the draft against each kkantan row in `references/standards.md` one at a
+time and write a verdict per row, as `docs/operations/obsidian-kkantan-rows.md` does.
 
 Follow AGENTS.md / CLAUDE.md §2 and §6 for layout. Checklist, each item a real review comment or a bug
 that shipped:

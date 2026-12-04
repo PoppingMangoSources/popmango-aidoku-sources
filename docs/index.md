@@ -75,6 +75,7 @@ _(none yet)_
 ## operations
 
 - [[source-checks]] -- what `scripts/check-sources.py` checks, where it runs, fail vs note
+- [[obsidian-kkantan-rows]] -- the obsidian template checked against each of the 183 kkantan rows in standards, with a verdict per row
 - [[readme-and-site]] -- the README art, the install page, and why images load from the repo
 - [[archives]] -- sources kept off main: the archive procedure and every archived source's last copy
 
