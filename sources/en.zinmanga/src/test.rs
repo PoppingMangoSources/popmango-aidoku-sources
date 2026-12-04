@@ -2,11 +2,33 @@
 
 use super::{BASE_URL, ZinManga};
 use aidoku::{
-	DeepLinkHandler, DeepLinkResult, DynamicFilters, FilterValue, Home, HomeComponentValue, Source,
+	DeepLinkHandler, DeepLinkResult, FilterValue, Home, HomeComponentValue, Source,
 	alloc::{String, Vec, format, vec},
 };
 use aidoku_test::aidoku_test;
 use madara::Madara;
+
+#[aidoku_test]
+fn long_series_loads_every_chapter_page() {
+	// The chapter API pages at most 100 at a time; this series had 125 chapters on 2026-12-04.
+	let manga = Madara::<ZinManga>::new()
+		.get_manga_update(
+			aidoku::Manga {
+				key: "/manga/books-bought-with-tax/".into(),
+				..Default::default()
+			},
+			false,
+			true,
+		)
+		.unwrap();
+	let chapters = manga.chapters.unwrap();
+	assert!(chapters.len() >= 125, "{} chapters", chapters.len());
+	assert_eq!(chapters.last().unwrap().chapter_number, Some(1.0));
+	let mut keys: Vec<&str> = chapters.iter().map(|c| c.key.as_str()).collect();
+	keys.sort_unstable();
+	keys.dedup();
+	assert_eq!(keys.len(), chapters.len());
+}
 
 #[aidoku_test]
 fn slashed_key_still_loads_chapters() {
@@ -75,7 +97,19 @@ fn live_site_round_trip() {
 			.iter()
 			.all(|m| first.entries.iter().all(|f| f.key != m.key))
 	);
-	assert!(!source.get_dynamic_filters().unwrap().is_empty());
+	// Genres are static in filters.json; one of them still narrows the site's search.
+	let genre = source
+		.get_search_manga_list(
+			None,
+			1,
+			vec![FilterValue::MultiSelect {
+				id: "genre[]".into(),
+				included: vec!["action".into()],
+				excluded: vec![],
+			}],
+		)
+		.unwrap();
+	assert!(!genre.entries.is_empty());
 	for index in [0, 1, 2, 3, 4, 5, 6] {
 		let sorted = source
 			.get_search_manga_list(

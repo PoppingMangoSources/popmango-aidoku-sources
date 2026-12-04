@@ -8,8 +8,8 @@ use super::{
 	},
 };
 use aidoku::{
-	DeepLinkHandler, DynamicFilters, FilterValue, Home, HomeComponentValue, ListingProvider, Manga,
-	PageContent, Source,
+	DeepLinkHandler, FilterValue, Home, HomeComponentValue, ListingProvider, Manga, PageContent,
+	Source,
 	alloc::{String, Vec, format, vec},
 	imports::{
 		defaults::{DefaultValue, defaults_set},
@@ -162,8 +162,19 @@ fn home_listings_search_details_and_pages() {
 		.unwrap();
 	assert!(!search.entries.is_empty());
 
-	let filters = source.get_dynamic_filters().unwrap();
-	assert_eq!(filters.len(), 1);
+	// Genres are static in filters.json; one of them still narrows the site's search.
+	let genre = source
+		.get_search_manga_list(
+			None,
+			1,
+			vec![FilterValue::MultiSelect {
+				id: "genre[]".into(),
+				included: vec!["action".into()],
+				excluded: vec![],
+			}],
+		)
+		.unwrap();
+	assert!(!genre.entries.is_empty());
 
 	let trainer = Manga {
 		key: "/manga/genius-martial-arts-trainer/".into(),

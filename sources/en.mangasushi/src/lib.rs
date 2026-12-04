@@ -28,7 +28,6 @@ register_source!(
 	Madara<Mangasushi>,
 	ListingProvider,
 	Home,
-	DynamicFilters,
 	DeepLinkHandler,
 	ImageRequestProvider
 );

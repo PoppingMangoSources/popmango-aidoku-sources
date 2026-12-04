@@ -28,7 +28,6 @@ register_source!(
 	Madara<TritiniaScans>,
 	ListingProvider,
 	Home,
-	DynamicFilters,
 	DeepLinkHandler,
 	ImageRequestProvider
 );

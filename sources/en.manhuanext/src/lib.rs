@@ -30,7 +30,6 @@ register_source!(
 	Madara<ManhuaNext>,
 	ListingProvider,
 	Home,
-	DynamicFilters,
 	DeepLinkHandler,
 	ImageRequestProvider
 );

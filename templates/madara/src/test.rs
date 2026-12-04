@@ -397,14 +397,22 @@ fn review_chapter_titles_keep_names_only() {
 fn review_credits_and_tags_drop_blanks_and_repeats() {
 	let html = Html::parse_with_url(
 		r#"<div class="post-title"><h1>X</h1></div>
-		<div class="author-content"><a>Ann</a><a></a><a>Bo</a><a>Ann</a></div>
+		<div class="author-content"><a>Ann</a><a></a><a>Bo</a><a>Ann</a><a>Yoo Na Jin , 유나진, Bo</a></div>
 		<div class="genres-content"><a>Romance</a><a>Action</a><a>Romance</a></div>"#,
 		BASE_URL,
 	)
 	.unwrap();
 	let mut manga = aidoku::Manga::default();
 	Site.apply_manga_details(&Site.params(), &mut manga, &html, BASE_URL);
-	assert_eq!(manga.authors, Some(vec!["Ann".into(), "Bo".into()]));
+	assert_eq!(
+		manga.authors,
+		Some(vec![
+			"Ann".into(),
+			"Bo".into(),
+			"Yoo Na Jin".into(),
+			"유나진".into()
+		])
+	);
 	assert_eq!(manga.tags, Some(vec!["Action".into(), "Romance".into()]));
 }
 

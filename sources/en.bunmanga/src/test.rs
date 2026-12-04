@@ -2,8 +2,7 @@
 
 use super::{BASE_URL, BunManga};
 use aidoku::{
-	DeepLinkHandler, DeepLinkResult, DynamicFilters, FilterValue, Home, HomeComponentValue, Manga,
-	Source,
+	DeepLinkHandler, DeepLinkResult, FilterValue, Home, HomeComponentValue, Manga, Source,
 	alloc::{String, Vec, format, vec},
 	imports::defaults::{DefaultValue, defaults_set},
 };
@@ -53,7 +52,19 @@ fn live_site_round_trip() {
 			.iter()
 			.all(|m| first.entries.iter().all(|f| f.key != m.key))
 	);
-	assert!(!source.get_dynamic_filters().unwrap().is_empty());
+	// Genres are static in filters.json; one of them still narrows the site's search.
+	let genre = source
+		.get_search_manga_list(
+			None,
+			1,
+			vec![FilterValue::MultiSelect {
+				id: "genre[]".into(),
+				included: vec!["action".into()],
+				excluded: vec![],
+			}],
+		)
+		.unwrap();
+	assert!(!genre.entries.is_empty());
 	for index in [0, 1, 2, 3, 4, 5, 6] {
 		let sorted = source
 			.get_search_manga_list(

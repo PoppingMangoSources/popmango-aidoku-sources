@@ -271,6 +271,36 @@ class CardRuleTests(unittest.TestCase):
             checks.check_reviewed_consumer(self.source, {})
             self.assertEqual(bool(checks.failures), fails)
 
+    def madara_consumer(self):
+        (self.source / "src").mkdir()
+        (self.source / "Cargo.toml").write_text('[dependencies]\nmadara = {path="../../templates/madara"}\n')
+        return self.source / "src/lib.rs"
+
+    def test_madara_home_needs_listing_provider(self):
+        library = self.madara_consumer()
+        for code, fails in [
+            ("register_source!(\n\tMadara<Example>,\n\tDeepLinkHandler,\n\tHome\n);", True),
+            ("register_source!(Madara<Example>, ListingProvider, Home, DeepLinkHandler);", False),
+            ("register_source!(Madara<Example>, DeepLinkHandler);", False),
+        ]:
+            with self.subTest(code=code):
+                checks.failures.clear()
+                library.write_text(code)
+                checks.check_reviewed_consumer(self.source, {})
+                self.assertEqual(any("ListingProvider" in item for item in checks.failures), fails)
+
+    def test_madara_dynamic_genres_are_noted(self):
+        library = self.madara_consumer()
+        for code, noted in [
+            ("register_source!(Madara<Example>, ListingProvider, Home, DynamicFilters);", True),
+            ("register_source!(Madara<Example>, ListingProvider, Home);", False),
+        ]:
+            with self.subTest(code=code):
+                checks.notes.clear()
+                library.write_text(code)
+                checks.check_reviewed_consumer(self.source, {})
+                self.assertEqual(any("filters.json" in item for item in checks.notes), noted)
+
     def test_sort_after_other_filters_is_noted(self):
         checks.notes.clear()
         path = self.source / 'res/filters.json'
@@ -413,6 +443,14 @@ class CardRuleTests(unittest.TestCase):
         checks.check_api_use(self.path, 'parse_date(date, "dd/MM/yyyy")\n')
         self.assertEqual(checks.notes, [])
 
+    def test_iso_timestamp_without_posix_locale_is_noted(self):
+        checks.notes.clear()
+        checks.check_api_use(self.path, "parse_date(&date, \"yyyy-MM-dd'T'HH:mm:ss.SSSXXX\")\n")
+        self.assertTrue(any("en_US_POSIX" in item for item in checks.notes))
+        checks.notes.clear()
+        checks.check_api_use(self.path, "parse_date_with_options(&date, \"yyyy-MM-dd'T'HH:mm:ssXXX\", \"en_US_POSIX\", \"UTC\")\n")
+        self.assertEqual(checks.notes, [])
+
     def test_iso_timestamp_reshaped_before_parsing_is_noted(self):
         checks.notes.clear()
         checks.check_api_use(self.path, ".and_then(|date| parse_date_with_options(date.replace('T', \" \"), \"yyyy-MM-dd HH:mm:ss\", \"en_US_POSIX\", \"UTC\"))\n")
@@ -443,14 +481,6 @@ class CardRuleTests(unittest.TestCase):
         self.assertEqual(checks.failures, [])
 
     def test_deep_link_scheme_split_is_noted(self):
-    def test_iso_timestamp_without_posix_locale_is_noted(self):
-        checks.notes.clear()
-        checks.check_api_use(self.path, "parse_date(&date, \"yyyy-MM-dd'T'HH:mm:ss.SSSXXX\")\n")
-        self.assertTrue(any("en_US_POSIX" in item for item in checks.notes))
-        checks.notes.clear()
-        checks.check_api_use(self.path, "parse_date_with_options(&date, \"yyyy-MM-dd'T'HH:mm:ssXXX\", \"en_US_POSIX\", \"UTC\")\n")
-        self.assertEqual(checks.notes, [])
-
         checks.notes.clear()
         checks.check_api_use(self.path, 'fn handle_deep_link(&self, url: String) -> Result<Option<DeepLinkResult>> {\n\tlet Some(path) = url.split_once("://").map(|(_, rest)| rest) else {\n')
         self.assertEqual(len(checks.notes), 1)

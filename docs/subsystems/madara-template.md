@@ -22,7 +22,7 @@ sources:
   - code: sources/en.gourmetscans/src/home.rs
   - ext: https://github.com/Aidoku-Community/sources/tree/c2fc2c0ed90e441354d6d9baca4a8d34e069a29c
   - ext: https://github.com/keiyoushi/extensions-source/tree/main/lib-multisrc/madara
-verified_at: 1cd00a8d
+verified_at: c51643d
 ---
 
 The Madara template covers WordPress sites on the Madara theme. Consumers on main: Bun Manga,
@@ -116,6 +116,16 @@ deep links.
 > home is restyled and built in the source. Zin Manga loads chapters from
 > `/api/comics/<slug>/chapters`, sending the details as a partial result first.
 
+> ⚠️ Zin's chapter API caps `per_page` at 100 and reports `last_page`, so the source walks every
+> page until `last_page` or an empty page (`sources/en.zinmanga/src/lib.rs`), as merged Okutoon
+> does. One page cut series past chapter 100 short (#940); `long_series_loads_every_chapter_page`
+> pins a 125-chapter series. Both sites still repeat a few series across their own browse pages
+> 1 and 2 (seen 2026-12-04), which fails the live round trip's no-overlap check.
+
+> ⚠️ The home's latest column links a `latest` listing, so a consumer that registers `Home`
+> must register `ListingProvider` too, or the "see all" link answers unimplemented (#940).
+> `check-sources.py` fails a Madara consumer that misses it.
+
 > ⚠️ Keys keep each site's own form as its links print it, slash or not. Forcing a trailing slash
 > (an automated rewrite, reverted 2026-11-30) would rewrite saved keys on every consumer already
 > upstream without a `breakingChangeVersion`. Details updates keep the incoming manga key. The
@@ -143,8 +153,18 @@ template, not Madara.
 > dependencies, are preserved at the owner's request. Bounds checks do not remove those paths.
 
 The owner chose no tag search for Madara consumers (`0b2780e0`), so `supportsTagSearch` stays off
-and ordinary searches make no extra genre-list request. COCOMIC overrides genre cleanup rather than
-copying the shared details parser, while its redesigned home and reader remain local.
+and ordinary searches make no extra genre-list request. Genres are a static `genre[]` filter in
+`res/filters.json`, captured with the template's `update_genres.py`, as kkantan asked on #940;
+only Gourmet keeps `DynamicFilters`. COCOMIC's redesigned home and reader remain local.
+
+> ⚠️ COCOMIC's first checkbox group files about 200 "Ch.N : ..." chapter labels as genres, so its
+> static list drops labels starting `Ch.` plus a number and keeps the remaining 179 genres.
+
+> ⚠️ Gourmet's site redirects every page to its Ko-fi for days at a time, so its genre page could
+> not be captured (2026-12-04); it keeps `DynamicFilters` until the site is back.
+
+> ⚠️ Credits split on commas (`helpers::credits`): some sites keep every name in one term
+> ("Pome Plums, Hwa Yeon Jae, Monopoly"). Names are trimmed and deduplicated in site order.
 
 Audit evidence (2026-11-29): all 24 submission consumers passed formatting, warning-failing
 Clippy, package and SDK verification. The 13 template tests and four portable public-API
@@ -201,10 +221,6 @@ The nine thin consumers are Bun Manga, KS Group Scans, MangaFree, MangaManiacs, 
 Mangasushi, Manhua Next, S2Read and Tritinia Scans. COCOMIC, Gourmet, Zin and Zaza retain only
 behavior required by their own markup or API. Source fixes stay in their original source
 commits; shared crypto restoration folds into the first template commit, retaining fourteen.
-
-> ⚠️ The shared genre correction did not cover COCOMIC's custom override. Its raw form values
-> now get trim/nonblank validation before sorted name/ID pairing. The custom fixture includes
-> blank IDs, blank labels and duplicates, so testing only the default parser cannot hide this.
 
 > ⚠️ Gourmet's homepage error previously returned before its independent Completed request.
 > Both are now attempted; usable shelves survive the other request's failure, and an empty

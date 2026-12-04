@@ -28,7 +28,6 @@ register_source!(
 	Madara<MangaManiacs>,
 	ListingProvider,
 	Home,
-	DynamicFilters,
 	DeepLinkHandler,
 	ImageRequestProvider
 );

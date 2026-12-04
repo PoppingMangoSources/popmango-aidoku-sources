@@ -814,6 +814,13 @@ def check_reviewed_consumer(source: Path, info: dict) -> None:
             if re.search(r"\.\s*child_nodes\s*\(", rust):
                 fail(source / "res/source.json", f"template {template!r} uses child_nodes; every consumer needs minAppVersion 0.8.3")
     source_id = source.name
+    lib = source / "src/lib.rs"
+    registration = re.search(r"register_source!\((.*?)\);", lib.read_text(), re.S) if lib.is_file() else None
+    traits = set(re.findall(r"\b\w+\b", registration.group(1))) if registration else set()
+    if "madara" in templates and "Home" in traits and "ListingProvider" not in traits:
+        fail(source / "src/lib.rs", "Madara's home links its latest row to a listing; register ListingProvider with Home")
+    if "madara" in templates and "DynamicFilters" in traits:
+        note(source / "src/lib.rs", "Madara genres belong in filters.json (update_genres.py); keep DynamicFilters only where the list can't be captured")
     if "vinetheme" in templates and re.search(r"\bDynamicFilters\b", (source / "src/lib.rs").read_text()):
         if not info.get("config", {}).get("supportsTagSearch"):
             fail(source / "res/source.json", "Vine dynamic genre/tag taps require supportsTagSearch")
