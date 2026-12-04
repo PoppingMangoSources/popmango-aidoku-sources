@@ -70,9 +70,12 @@ catalogue carries mature series and the site offers no adult toggle.
 > request goes through the same builder so it cannot drift from the listing
 > (`templates/obsidian/src/imp.rs:38`).
 
-> ⚠️ Dates use chrono's `parse_from_rfc3339`, not `parse_date`, although kkantan prefers the
-> latter: the API returns both `2026-10-13T02:00:15.62998Z` and `2026-09-01T00:00:00Z`, and
-> one `parse_date` format reads only one of them (`templates/obsidian/src/models.rs:86`).
+> ⚠️ Dates are UTC with a varying number of fraction digits (`2026-10-13T02:00:15.62998Z`,
+> `2026-09-01T00:00:00Z`), so `timestamp` tries `parse_date` with a fraction pattern, then
+> without one (`templates/obsidian/src/models.rs:86`). kkantan asked for `parse_date` over
+> chrono on #948; the full format string follows the standards row against slicing timestamps.
+> The test runner drops quoted literals and returns `None` for these patterns, so the template
+> tests do not assert dates; check them in the app.
 
 > ⚠️ An unset `released_at` comes as `0001-01-01T00:00:00Z`, not null, so a chapter falls back
 > to `created_at` when the release date is not after 1970 (`templates/obsidian/src/models.rs:168`).

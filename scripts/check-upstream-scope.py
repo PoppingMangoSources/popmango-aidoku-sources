@@ -20,6 +20,8 @@ SOURCE_BRANCHES = {
     "fix-siren-domain": "en.sirenscans",
 }
 TEMPLATE_BRANCH = re.compile(r"feat/([a-z0-9_]+)-template\Z")
+# A review-fix commit the owner asked for, appended after the submission's own commits.
+REVIEW_FIX = re.compile(r"fix\([a-z0-9_.-]+\): address review feedback")
 REMOVAL_BRANCHES = {"remove-dead-sources"}
 MULTI_SOURCE_BRANCHES = {"update-urls"}
 
@@ -154,6 +156,12 @@ def inspect(repo, base, head, source, branch=None):
             git(repo, "cat-file", "-e", f"{base}:templates/{template}")
         except subprocess.CalledProcessError:
             template_prefix = f"templates/{template}/"
+    # Newest first, so only review fixes after every other commit may change the new template.
+    review_fixes = set()
+    for commit in commits[:-1]:
+        if not REVIEW_FIX.fullmatch(git(repo, "log", "-1", "--format=%s", commit).decode().strip()):
+            break
+        review_fixes.add(commit)
     for commit in commits:
         parents = git(repo, "rev-list", "--parents", "-n", "1", commit).split()
         if len(parents) > 2:
@@ -165,7 +173,7 @@ def inspect(repo, base, head, source, branch=None):
             if commit == commits[-1]:
                 if not all(path.startswith(template_prefix) for path in paths):
                     errors.add(f"first template commit must contain only {template_prefix}")
-            elif any(path.startswith(template_prefix) for path in paths):
+            elif commit not in review_fixes and any(path.startswith(template_prefix) for path in paths):
                 errors.add(f"fold {template_prefix} changes into the first template commit, not {commit[:12]}")
     changed_templates = {
         path.split("/")[1] for path in delta.decode("utf-8", "replace").split("\0") if path.startswith("templates/")

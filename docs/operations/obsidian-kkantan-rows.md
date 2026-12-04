@@ -38,10 +38,10 @@ not arise. Numbers follow `standards.md` order.
   `Juicy Rinsy , Subing`) and `/` (`CHT / Yir`) and never `&`, so it now splits on `,` and `/`.
 - **Found beside row 84** (dates): an unset `released_at` comes as year one and was shown as
   such; chapters now fall back to `created_at` (see [[obsidian]]).
-- **Kept with a reason, row 84** (`chrono::DateTime::parse_from_rfc3339`, "the built-in
-  `parse_date` should be favored"): the API mixes `2026-10-13T02:00:15.62998Z` and
-  `2026-09-01T00:00:00Z`, so one `parse_date` format cannot read both; merged Iken keeps chrono
-  for the same reason. A reply is drafted under row 84 below.
+- **FIXED on review, row 84** (`chrono::DateTime::parse_from_rfc3339`, "the built-in
+  `parse_date` should be favored"): kept at first because the API mixes
+  `2026-10-13T02:00:15.62998Z` and `2026-09-01T00:00:00Z`; kkantan asked again on #948, so
+  `timestamp` now tries a fraction pattern, then one without, and chrono is gone (see [[obsidian]]).
 
 ## Rows
 
@@ -56,7 +56,7 @@ not arise. Numbers follow `standards.md` order.
 9. `fn into_manga(self)`: PASS, `From<Series>`, `From<SeriesDetails>`, `From<Pick>`; `into_chapter` and `into_latest` take arguments `From` cannot.
 10. `AidokuError::message`, `.map_err` on `Request`: PASS, none.
 11. `.string()` then `serde_json::from_str`: PASS, `get_json_owned`; `rsc.rs` reads script text, which has no response to decode.
-12. Hand-written ISO parser: PASS, no hand parsing (see row 84 for chrono).
+12. Hand-written ISO parser: PASS, no hand parsing (see row 84).
 13. HMAC in `JsContext`: N/A.
 14. `Home` returning `Unimplemented`: PASS, it builds the home.
 15. Neither-flag guard: PASS, none.
@@ -128,7 +128,7 @@ not arise. Numbers follow `standards.md` order.
 81. `.text()` then a trim filter: PASS, see row 61.
 82. `isGenre` after `options`: N/A, filters built in Rust.
 83. `mod` above `const`, no blank lines: PASS.
-84. chrono instead of `parse_date`: kept, the fraction digits vary (summary above). Draft reply if asked: "the api mixes timestamps with and without fractional seconds, so one parse_date format can't read both; chrono's rfc3339 parser handles both, same as the iken template".
+84. chrono instead of `parse_date`: FIXED on #948, two `parse_date` patterns (summary above).
 85. Space indentation: PASS, rustfmt with hard tabs.
 86. Banner sizes: N/A.
 87. Stitched pages in the paged reader: PASS, only `manga` opens right to left; everything else is Webtoon.
@@ -172,7 +172,7 @@ not arise. Numbers follow `standards.md` order.
 125. Owned parameters only read: PASS, `filters` and `latest` are consumed; `tags` borrows.
 126. `url` on a home chapter: PASS, none.
 127. `for` loop push with `continue`: PASS, the two remaining loops keep the site's order while deduplicating.
-128. `parse_date` on a `Z` timestamp: PASS, chrono reads the zone.
+128. `parse_date` on a `Z` timestamp: PASS, `XXX` reads the zone and `parse_date` pins UTC.
 129. A long settings footer: PASS, none.
 130. Bumps on a no-op update: PASS.
 131. `BigScroller` with only cover, title and genres: PASS, both sites show the featured hero themselves and the owner asked for it; picks carry synopses.

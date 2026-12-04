@@ -253,6 +253,27 @@ class ScopeTests(unittest.TestCase):
         self.commit('template fix in consumer commit')
         self.assertTrue(any('first template commit' in error for error in inspect()))
 
+    def test_new_template_review_fix_commit_may_change_template(self):
+        self.git('reset', '--hard', self.base)
+        template = self.repo / 'templates/theme'
+        (template / 'src').mkdir(parents=True)
+        (template / 'Cargo.toml').write_text('[package]\nname="theme"\n')
+        (template / 'src/lib.rs').write_text('template\n')
+        self.commit('feat: add theme template')
+        (self.source / 'res').mkdir(parents=True)
+        self.metadata(1)
+        (self.source / 'Cargo.toml').write_text('[dependencies]\ntheme={path="../../templates/theme"}\n')
+        self.commit('feat: add en.example')
+        def inspect():
+            return scope.inspect(self.repo, self.base, 'HEAD', 'en.example', 'feat/theme-template')['errors']
+        (template / 'src/lib.rs').write_text('review fix\n')
+        self.commit('fix(theme): address review feedback')
+        self.assertEqual(inspect(), [])
+        (self.source / 'src').mkdir()
+        (self.source / 'src/lib.rs').write_text('consumer\n')
+        self.commit('feat: add en.example parts')
+        self.assertTrue(any('first template commit' in error for error in inspect()))
+
     def test_new_template_first_commit_cannot_include_consumer(self):
         self.git('reset', '--hard', self.base)
         template = self.repo / 'templates/theme'

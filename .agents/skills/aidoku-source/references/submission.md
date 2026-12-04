@@ -150,7 +150,9 @@ upstream, is reviewed and is updated after a merge.
   `chore/<name>-template-before-rebuild-<sha>` and pushes with a lease. Owner's call for
   Toonz on 2026-11-22: separate commits rather than one. Owner's correction on 2026-11-23:
   fold shared template changes into the first template commit, then keep one commit per
-  consumer. A new template's later consumer commits must not modify the template.
+  consumer. A new template's later consumer commits must not modify the template; only a
+  `fix(<scope>): address review feedback` commit appended after all of them may, when the owner
+  asks for a separate review-fix commit (#948, 2026-12-04).
 - An upstream worktree has no `rust-toolchain.toml`, so cargo there falls back to the machine's
   default Rust. `scripts/toolchain.sh` exports the pinned version, and `verify-source.sh`,
   `template-branch.sh` and the pre-push hook source it, so a worktree formats as upstream CI
