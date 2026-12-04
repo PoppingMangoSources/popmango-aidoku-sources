@@ -2,7 +2,7 @@ use crate::helpers::{chapter_title, content_rating, description, names, status, 
 use aidoku::{
 	Chapter, Manga, MangaWithChapter,
 	alloc::{String, Vec, string::ToString},
-	imports::std::parse_date,
+	imports::std::parse_date_with_options,
 	prelude::*,
 };
 use serde::Deserialize;
@@ -86,8 +86,9 @@ pub struct Pick {
 // Whole seconds come without a fraction.
 fn timestamp(date: Option<String>) -> Option<i64> {
 	let date = date?;
-	parse_date(&date, "yyyy-MM-dd'T'HH:mm:ss.SSSXXX")
-		.or_else(|| parse_date(&date, "yyyy-MM-dd'T'HH:mm:ssXXX"))
+	parse_date_with_options(&date, "yyyy-MM-dd'T'HH:mm:ss.SSSXXX", "en_US_POSIX", "UTC").or_else(
+		|| parse_date_with_options(&date, "yyyy-MM-dd'T'HH:mm:ssXXX", "en_US_POSIX", "UTC"),
+	)
 }
 
 impl From<Series> for Manga {

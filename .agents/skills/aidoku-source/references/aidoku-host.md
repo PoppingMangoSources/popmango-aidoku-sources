@@ -198,7 +198,9 @@ filter doesn't count.
 - `current_date` is seconds since 1970 as a float; `utc_offset` is the device's offset.
 - The Swift import uses `DateFormatter`, but aidoku-rs `parse_date` passes **UTC** explicitly;
   `parse_local_date` passes `current`. `parse_date_with_options` selects both locale and zone.
-  English month/day names need `en_US_POSIX` for a predictable locale.
+  English month/day names need `en_US_POSIX` for a predictable locale. `parse_date` passes no
+  locale, so the formatter keeps the device's locale and calendar (`Std.swift:113`); fixed
+  numeric formats use `parse_date_with_options` with `en_US_POSIX` too.
 - `print` goes to the log handler (`aidoku logcat` in the app's Log Server setting).
 - `sleep(seconds)` blocks the source.
 - `send_partial_result` delivers a partial home or manga while the call is still running.

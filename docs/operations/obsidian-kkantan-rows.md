@@ -41,7 +41,8 @@ not arise. Numbers follow `standards.md` order.
 - **FIXED on review, row 84** (`chrono::DateTime::parse_from_rfc3339`, "the built-in
   `parse_date` should be favored"): kept at first because the API mixes
   `2026-10-13T02:00:15.62998Z` and `2026-09-01T00:00:00Z`; kkantan asked again on #948, so
-  `timestamp` now tries a fraction pattern, then one without, and chrono is gone (see [[obsidian]]).
+  `timestamp` now tries a fraction pattern, then one without, with `en_US_POSIX` and UTC, and
+  chrono is gone (see [[obsidian]]).
 
 ## Rows
 
@@ -172,7 +173,7 @@ not arise. Numbers follow `standards.md` order.
 125. Owned parameters only read: PASS, `filters` and `latest` are consumed; `tags` borrows.
 126. `url` on a home chapter: PASS, none.
 127. `for` loop push with `continue`: PASS, the two remaining loops keep the site's order while deduplicating.
-128. `parse_date` on a `Z` timestamp: PASS, `XXX` reads the zone and `parse_date` pins UTC.
+128. `parse_date` on a `Z` timestamp: PASS, `parse_date_with_options` with `en_US_POSIX` and UTC, `XXX` for the zone.
 129. A long settings footer: PASS, none.
 130. Bumps on a no-op update: PASS.
 131. `BigScroller` with only cover, title and genres: PASS, both sites show the featured hero themselves and the owner asked for it; picks carry synopses.

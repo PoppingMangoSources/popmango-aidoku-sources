@@ -443,6 +443,14 @@ class CardRuleTests(unittest.TestCase):
         self.assertEqual(checks.failures, [])
 
     def test_deep_link_scheme_split_is_noted(self):
+    def test_iso_timestamp_without_posix_locale_is_noted(self):
+        checks.notes.clear()
+        checks.check_api_use(self.path, "parse_date(&date, \"yyyy-MM-dd'T'HH:mm:ss.SSSXXX\")\n")
+        self.assertTrue(any("en_US_POSIX" in item for item in checks.notes))
+        checks.notes.clear()
+        checks.check_api_use(self.path, "parse_date_with_options(&date, \"yyyy-MM-dd'T'HH:mm:ssXXX\", \"en_US_POSIX\", \"UTC\")\n")
+        self.assertEqual(checks.notes, [])
+
         checks.notes.clear()
         checks.check_api_use(self.path, 'fn handle_deep_link(&self, url: String) -> Result<Option<DeepLinkResult>> {\n\tlet Some(path) = url.split_once("://").map(|(_, rest)| rest) else {\n')
         self.assertEqual(len(checks.notes), 1)

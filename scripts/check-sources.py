@@ -362,6 +362,8 @@ MODEL_REQUIRED_STRINGS = {
 }
 NAMED_DATE = re.compile(r'\bparse_date\(\s*[^,()]+(?:\([^()]*\))?[^,()]*,\s*"([^"]*(?:MMM|EEE)[^"]*)"')
 UTC_DATE = re.compile(r"""\bparse_date\([^;]*?"[^"]*'Z'"\s*\)""")
+# parse_date passes no locale, so the app's formatter keeps the device's calendar (#948 check).
+ISO_DATE = re.compile(r"""\bparse_date\([^;]*?"(yyyy-MM-dd'T'[^"']*)"\s*\)""")
 RESHAPED_DATE = re.compile(r"""\bparse_date(?:_with_options)?\([^;]*?\.replace\('T',\s*" "\)""")
 SCHEME_SPLIT_LINK = re.compile(r'fn handle_deep_link\b[^}]*?split_once\("://"\)', re.S)
 # #928: "we wouldn't want the full url to end up as a key, so this should fail if the base url is
@@ -461,6 +463,8 @@ def check_api_use(path: Path, text: str) -> None:
     # kkantan on #916; merged sources still do this, so it is a note.
     for match in UTC_DATE.finditer(text):
         note(path, f"line {line(match)} parses a UTC timestamp in the device's time zone; use parse_date_with_options with \"UTC\"")
+    for match in ISO_DATE.finditer(text):
+        note(path, f"line {line(match)} parses {match.group(1)!r} with the device's locale and calendar; use parse_date_with_options with \"en_US_POSIX\" and \"UTC\"")
     # Toonz reshaped its timestamps only so the test runner could parse them.
     for match in RESHAPED_DATE.finditer(text):
         note(path, f"line {line(match)} reshapes an ISO timestamp before parsing; parse it as \"yyyy-MM-dd'T'HH:mm:ss.SSSXXX\" in \"UTC\"")
