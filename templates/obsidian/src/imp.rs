@@ -29,11 +29,10 @@ fn details(params: &Params, slug: &str) -> Result<Option<SeriesDetails>> {
 
 fn chapter_urls(params: &Params, id: &str) -> Result<Vec<String>> {
 	let pages: Pages = get_json(params, &format!("/api/v1/chapters/{id}"))?;
-	Ok(pages
-		.content
-		.into_iter()
-		.filter(|url| !url.is_empty())
-		.collect())
+	if pages.content.iter().any(String::is_empty) {
+		bail!("Chapter has a missing page");
+	}
+	Ok(pages.content)
 }
 
 pub fn browse_query(
@@ -54,7 +53,7 @@ pub fn browse_query(
 				sort = SORTS.get(index as usize).copied().unwrap_or(sort);
 			}
 			FilterValue::Select { id, value } if !value.is_empty() => match id.as_str() {
-				"type" | "status" => qs.set(&id, Some(&value)),
+				"type" | "status" => qs.push_encoded(&id, Some(&value)),
 				"genre" => qs.set("genres", Some(&value)),
 				_ => {}
 			},
