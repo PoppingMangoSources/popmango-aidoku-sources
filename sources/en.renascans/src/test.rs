@@ -14,13 +14,13 @@ fn review_home_rows_in_site_order() {
 		.params()
 		.home_rows
 		.iter()
-		.map(|(name, row)| {
-			let kind = match row {
-				Row::Featured(_) | Row::Picks(_) => "big scroller",
-				Row::Scroller { .. } => "scroller",
-				Row::Latest => "latest",
-			};
-			(*name, kind)
+		.map(|row| match row {
+			Row::Carousel | Row::HeroSlides => ("", "big scroller"),
+			Row::Picks(name) => (*name, "big scroller"),
+			Row::Trending(name) | Row::MostPopular(name) | Row::Tiles(name, _) => {
+				(*name, "scroller")
+			}
+			Row::Latest(name) => (*name, "latest"),
 		})
 		.collect();
 	assert_eq!(rows, EXPECTED_ROWS);

@@ -15,13 +15,14 @@ sources:
   - code: sources/en.renascans
   - ext: https://kencomics.com
   - ext: https://renascans.net
-verified_at: 2035643
+  - ext: https://github.com/keiyoushi/extensions-source/tree/main/lib-multisrc/renascans
+verified_at: a702a5b
 ---
 
 Ken Scans (`kencomics.com`) and Renascans (`renascans.net`) left the Iken API for one
 same-origin `/api/v1` JSON backend with a Next.js front end. The `obsidian` template holds it;
 each consumer is a `Params` block with its base URL and its home rows in site order
-(`templates/obsidian/src/lib.rs:50`). It replaced the Iken v2 port, which lived in
+(`templates/obsidian/src/lib.rs:38`). It replaced the Iken v2 port, which lived in
 `templates/iken/src/v2.rs` until 2026-12-04; [[iken-template]] covers the original API only.
 Endpoints and home markup come from pages captured in the owner's browser on 2026-12-03,
 because both sites answer this server with Cloudflare 403.
@@ -36,11 +37,24 @@ because both sites answer this server with Cloudflare 403.
   the move off numeric Iken ids.
 - **Pages:** `/api/v1/chapters/{id}` returns absolute signed links; a blank link fails the
   chapter rather than leaving a hole (`templates/obsidian/src/imp.rs:30`).
-- **Home:** one page request and one API request, sent together (`templates/obsidian/src/home.rs:196`).
-  `Row::Featured` reads slides, `Row::Scroller` reads cards, `Row::Picks` reads a series array
-  from the page's flight data and `Row::Latest` is the API's newest list as a chapter list
-  (`templates/obsidian/src/lib.rs:38`). `review_home_rows_in_site_order` in each consumer
-  pins the owner's order.
+- **Home:** one page request and one API request, sent together (`templates/obsidian/src/home.rs:263`).
+  Each `Row` is named after the markup that draws it, and the template owns its selectors, so a
+  consumer lists rows and headings only, as upstream Toonz consumers do
+  (`templates/obsidian/src/lib.rs:28`). Renascans uses `Carousel`, `Trending` and
+  `MostPopular`; Ken Scans uses `HeroSlides` and `Tiles` by section id; both use `Latest` (the
+  API's newest list as a chapter list) and Ken adds `Picks` from the page's flight data. The
+  engine's own style settings (`slider_theme`, `sec_popular`) do not predict the markup: Ken
+  reports `classic` popular rows and serves `#s-trend article.tile`.
+  `review_home_rows_in_site_order` in each consumer pins the owner's order.
+- **Slides:** a big scroller has no status slot, so a slide's status badge goes first in its
+  tags, ahead of the detail tags in their usual order (`templates/obsidian/src/home.rs:130`).
+  Renascans cuts slide descriptions at 400 characters mid-word; one of that length ends at its
+  last whole word with "…" (`templates/obsidian/src/home.rs:43`). Details replace it with the
+  full text.
+- **Descriptions:** HTML with `<p>` and `<br>` only. As merged `en.mkissa` does, `<br>` becomes a
+  Markdown hard break and `</p>` a paragraph (`templates/obsidian/src/helpers.rs:109`).
+- **Credits:** captured credits separate people with `,` (`Juicy Rinsy , Subing`) and `/`
+  (`CHT / Yir`), never `&` (`templates/obsidian/src/helpers.rs:153`).
 
 > ⚠️ Page links carry a 30-minute `exp=` signature. Pages keep the chapter id in their
 > `PageContext`, and `get_image_request` refetches the chapter once when a link has expired,
@@ -54,30 +68,39 @@ because both sites answer this server with Cloudflare 403.
 
 > ⚠️ Dates use chrono's `parse_from_rfc3339`, not `parse_date`, although kkantan prefers the
 > latter: the API returns both `2026-10-13T02:00:15.62998Z` and `2026-09-01T00:00:00Z`, and
-> one `parse_date` format reads only one of them (`templates/obsidian/src/models.rs:105`).
+> one `parse_date` format reads only one of them (`templates/obsidian/src/models.rs:86`).
+
+> ⚠️ An unset `released_at` comes as `0001-01-01T00:00:00Z`, not null, so a chapter falls back
+> to `created_at` when the release date is not after 1970 (`templates/obsidian/src/models.rs:168`).
+
+> ⚠️ In the app, `/api/v1` answered HTTP 403 on Renascans while its home page loaded
+> (2026-12-04): Latest Releases came up empty and details showed "HTTP 403". API calls now send
+> the headers a browser's `fetch()` does (`Accept: */*`, `Sec-Fetch-Dest/Mode/Site`), as the
+> keiyoushi client for these sites does and merged `en.templescan` does for its pages
+> (`templates/obsidian/src/helpers.rs:23`). Not yet confirmed on a device.
 
 > ⚠️ Renascans' style classes carry a build hash, so its rows match on the end of the class
 > name (`[class$=_t]`, `a[class*=_slide]`). Its covers sit inside `<noscript>`; a parser that
 > runs scripts reads that as text, so the fallback reads `text()` before `html()`
-> (`templates/obsidian/src/home.rs:30`).
+> (`templates/obsidian/src/home.rs:63`).
 
-> ⚠️ Ken's Top Rated headings hold a screen-reader "Rank N:" prefix, so Ken's tiles take the
-> title from the cover's alt text (an empty title selector).
+> ⚠️ Ken's Top Rated headings hold a screen-reader "Rank N:" prefix, so `Tiles` take the
+> title from the cover's alt text (`templates/obsidian/src/home.rs:220`).
 
 > ⚠️ Editor's Choice picks name their genres by reference to another flight record, so the
 > template copies tags, rating and status from the featured slide of the same series
-> (`templates/obsidian/src/home.rs:121`).
+> (`templates/obsidian/src/home.rs:221`).
 
 > ⚠️ The test runner escapes a script's text (`&amp;`) where the app reads it as data; the
 > template test normalises the pick cover rather than the parser.
 
 Both sites list a Novel type, which the filter keeps, but the owner found it returns no
 novels (2026-12-04), so the template has no novel reading; add it once a site serves one.
-Descriptions are HTML paragraphs read as plain text, as merged `ja.rawdevart` does.
+Compared with keiyoushi's client for the same engine: it also offers an availability (sale
+price) filter, which this fork's rules leave out, and a `popular` sort where the site's own
+browse page sends `rating`, which the template follows.
 
-Unverified: whether credits ever join several
-people with `,` or `&` (`names()` splits on both, and the captured credits carry neither);
-and every live request; the review tests run on captured pages and a device check is still
-needed. [[obsidian-kkantan-rows]] holds the verdict for each kkantan row. The upstream
+Unverified: every live request; the review tests run on captured pages and a device check is
+still needed. [[obsidian-kkantan-rows]] holds the verdict for each kkantan row. The upstream
 submission is the `fix-ken` branch, which `scripts/check-upstream-scope.py` maps to this
 template.

@@ -1,7 +1,7 @@
 #![expect(clippy::unwrap_used)]
 
 use crate::{
-	Impl, Obsidian, Params, Row, Slides,
+	Impl, Obsidian, Params, Row,
 	helpers::{chapter_title, content_rating, is_expired, manga_slug, status, tags},
 	home::layout,
 	imp::browse_query,
@@ -19,75 +19,21 @@ use aidoku_test::aidoku_test;
 const KEN_URL: &str = "https://kencomics.com";
 const RENA_URL: &str = "https://renascans.net";
 
-const KEN_ROWS: &[(&str, Row)] = &[
-	(
-		"",
-		Row::Featured(Slides {
-			item: "section.hero3 a.h3slide",
-			title: "h2",
-			description: "",
-			genres: ".h3gen",
-			badges: ".chip",
-		}),
-	),
-	(
-		"Popular Today",
-		Row::Scroller {
-			item: "#s-trend article.tile",
-			title: "",
-		},
-	),
-	("Latest Releases", Row::Latest),
-	(
-		"Top Rated",
-		Row::Scroller {
-			item: "#s-top article.tile",
-			title: "",
-		},
-	),
-	(
-		"Recently Added",
-		Row::Scroller {
-			item: "#s-new article.tile",
-			title: "",
-		},
-	),
-	("Editor's Choice", Row::Picks(r#""picks":"#)),
-	(
-		"Completed Series",
-		Row::Scroller {
-			item: "#s-done article.tile",
-			title: "",
-		},
-	),
+const KEN_ROWS: &[Row] = &[
+	Row::HeroSlides,
+	Row::Tiles("Popular Today", "s-trend"),
+	Row::Latest("Latest Releases"),
+	Row::Tiles("Top Rated", "s-top"),
+	Row::Tiles("Recently Added", "s-new"),
+	Row::Picks("Editor's Choice"),
+	Row::Tiles("Completed Series", "s-done"),
 ];
 
-const RENA_ROWS: &[(&str, Row)] = &[
-	(
-		"",
-		Row::Featured(Slides {
-			item: "a[class*=_slide][href]",
-			title: "h2",
-			description: "p",
-			genres: "",
-			badges: "[class$=_badge], [class$=_status]",
-		}),
-	),
-	(
-		"Trending",
-		Row::Scroller {
-			item: "a[class*=_trendItem]",
-			title: "[class$=_t]",
-		},
-	),
-	("Latest Releases", Row::Latest),
-	(
-		"Most Popular",
-		Row::Scroller {
-			item: "a.pop-item",
-			title: ".cap",
-		},
-	),
+const RENA_ROWS: &[Row] = &[
+	Row::Carousel,
+	Row::Trending("Trending"),
+	Row::Latest("Latest Releases"),
+	Row::MostPopular("Most Popular"),
 ];
 
 const LATEST: &str = r#"[
@@ -111,7 +57,7 @@ impl Impl for Ken {
 	}
 }
 
-fn params(base_url: &'static str, home_rows: &'static [(&'static str, Row)]) -> Params {
+fn params(base_url: &'static str, home_rows: &'static [Row]) -> Params {
 	Params {
 		base_url,
 		home_rows,
@@ -204,13 +150,13 @@ fn review_ken_home_rows_in_site_order() {
 	);
 	assert_eq!(
 		featured[0].tags,
-		Some(strings(&["Drama", "Josei", "Manhwa", "Romance"]))
+		Some(strings(&["Ongoing", "Drama", "Josei", "Manhwa", "Romance"]))
 	);
 	assert_eq!(featured[0].status, MangaStatus::Ongoing);
 	assert_eq!(featured[0].description, None);
 	assert_eq!(
 		featured[1].tags,
-		Some(strings(&["Drama", "Josei", "Manga", "Romance"]))
+		Some(strings(&["Ongoing", "Drama", "Josei", "Manga", "Romance"]))
 	);
 
 	let top = links(&home[3]);
@@ -279,7 +225,7 @@ fn review_renascans_home_rows_in_site_order() {
 			"yard-for-two-tsij4vrw"
 		]
 	);
-	assert_eq!(featured[0].tags, Some(strings(&["Manhwa"])));
+	assert_eq!(featured[0].tags, Some(strings(&["Ongoing", "Manhwa"])));
 	assert_eq!(featured[0].status, MangaStatus::Ongoing);
 	assert!(
 		featured[0]
@@ -287,6 +233,14 @@ fn review_renascans_home_rows_in_site_order() {
 			.as_deref()
 			.unwrap()
 			.starts_with("His wife has gone missing.")
+	);
+	// The site cuts these at 400 characters, mid-word.
+	assert!(
+		featured[2]
+			.description
+			.as_deref()
+			.unwrap()
+			.ends_with("in the last…")
 	);
 	assert_eq!(
 		featured[0].cover.as_deref(),
@@ -396,7 +350,7 @@ fn review_browse_query_follows_the_filters() {
 #[aidoku_test]
 fn review_details_and_chapters() {
 	let details: SeriesDetails = serde_json::from_str(
-		r#"{"id":1,"title":"Camouflage Couple","slug":"camouflage-couple","cover":"https://images.weserv.nl/?url=ssl:storage.kencomics.com/uploads/covers/a.webp&we&il","status":"ongoing","type":"Manga","description":"<p>First <strong>line</strong>.</p><p>Second line.</p>","author":"Kim, Lee & Kim","artist":"","genres":["Romance","drama","Mature"],"chapters":[{"id":12,"chapter_number":2,"title":"Chapter 2","is_locked":true,"created_at":"2026-10-02T00:00:00Z"},{"id":11,"chapter_number":1.5,"title":"The Wedding","is_locked":false,"released_at":"2026-10-01T00:00:00Z","created_at":"2026-09-01T00:00:00Z"}]}"#,
+		r#"{"id":1,"title":"Camouflage Couple","slug":"camouflage-couple","cover":"https://images.weserv.nl/?url=ssl:storage.kencomics.com/uploads/covers/a.webp&we&il","status":"ongoing","type":"Manga","description":"<p>First <strong>line</strong>.<br>Same paragraph.</p>\n<p>Second line.</p>","author":"Juicy Rinsy , Subing / Juicy Rinsy","artist":"","genres":["Romance","drama","Mature"],"chapters":[{"id":12,"chapter_number":2,"title":"Chapter 2","is_locked":true,"released_at":"0001-01-01T00:00:00Z","created_at":"2026-10-02T00:00:00Z"},{"id":11,"chapter_number":1.5,"title":"The Wedding","is_locked":false,"released_at":"2026-10-01T00:00:00Z","created_at":"2026-09-01T00:00:00Z"}]}"#,
 	)
 	.unwrap();
 	let manga = details.to_details(KEN_URL);
@@ -409,7 +363,7 @@ fn review_details_and_chapters() {
 		manga.cover.as_deref(),
 		Some("https://images.weserv.nl/?url=ssl:storage.kencomics.com/uploads/covers/a.webp&we&il")
 	);
-	assert_eq!(manga.authors, Some(strings(&["Kim", "Lee"])));
+	assert_eq!(manga.authors, Some(strings(&["Juicy Rinsy", "Subing"])));
 	assert_eq!(manga.artists, None);
 	assert_eq!(
 		manga.tags,
@@ -420,7 +374,7 @@ fn review_details_and_chapters() {
 	assert_eq!(manga.status, MangaStatus::Ongoing);
 	assert_eq!(
 		manga.description.as_deref(),
-		Some("First line.\n\nSecond line.")
+		Some("First line.  \nSame paragraph.\n\nSecond line.")
 	);
 
 	let chapters: Vec<_> = details
@@ -431,6 +385,7 @@ fn review_details_and_chapters() {
 	assert_eq!(chapters[0].key, "12");
 	assert_eq!(chapters[0].title, None);
 	assert!(chapters[0].locked);
+	assert_eq!(chapters[0].date_uploaded, Some(1_790_899_200));
 	assert_eq!(chapters[1].title.as_deref(), Some("The Wedding"));
 	assert_eq!(chapters[1].chapter_number, Some(1.5));
 	assert_eq!(chapters[1].date_uploaded, Some(1_790_812_800));

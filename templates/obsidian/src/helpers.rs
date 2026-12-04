@@ -19,10 +19,14 @@ pub fn check_response(response: Response, url: &str) -> Result<Response> {
 	Ok(response)
 }
 
+// The API refuses calls without the headers the site's own fetch() sends.
 pub fn request(params: &Params, url: &str) -> Result<Request> {
 	Ok(Request::get(url)?
-		.header("Accept", "application/json")
+		.header("Accept", "*/*")
 		.header("Referer", &format!("{}/", params.base_url))
+		.header("Sec-Fetch-Dest", "empty")
+		.header("Sec-Fetch-Mode", "cors")
+		.header("Sec-Fetch-Site", "same-origin")
 		.timeout(30.))
 }
 
@@ -62,7 +66,7 @@ pub fn status(status: Option<&str>) -> MangaStatus {
 }
 
 // The sites store some names in lowercase and capitalise them only with CSS.
-fn tag_name(name: &str) -> String {
+pub fn tag_name(name: &str) -> String {
 	if name.chars().any(char::is_uppercase) {
 		return name.into();
 	}
@@ -92,20 +96,37 @@ pub fn tags<S: AsRef<str>>(series_type: Option<&str>, genres: &[S]) -> Vec<Strin
 	tags
 }
 
+// The wrapper works in the test runner too, where a fragment has no body to select.
+fn html_text(html: &str) -> Option<String> {
+	Html::parse(format!("<div id=text>{html}</div>"))
+		.ok()?
+		.select_first("#text")?
+		.text()
+		.filter(|text| !text.is_empty())
+}
+
+// Details render Markdown, where a line break needs two trailing spaces.
 pub fn description(html: &str) -> Option<String> {
-	let document = Html::parse_fragment(html).ok()?;
-	let paragraphs: Vec<String> = document
-		.select("p")
-		.into_iter()
-		.flatten()
-		.filter_map(|paragraph| paragraph.text())
-		.collect();
-	let text = if paragraphs.is_empty() {
-		document.select_first("body")?.text()?
-	} else {
-		paragraphs.join("\n\n")
-	};
-	(!text.is_empty()).then_some(text)
+	let mut text = html.replace(['\r', '\n'], " ");
+	for (tag, value) in [
+		("<br>", "\n"),
+		("<br/>", "\n"),
+		("<br />", "\n"),
+		("</p>", "\n\n"),
+	] {
+		text = text.replace(tag, value);
+	}
+	let mut paragraphs: Vec<String> = Vec::new();
+	let mut lines: Vec<String> = Vec::new();
+	for line in text.split('\n').chain([""]) {
+		if let Some(line) = html_text(line) {
+			lines.push(line);
+		} else if !lines.is_empty() {
+			paragraphs.push(lines.join("  \n"));
+			lines.clear();
+		}
+	}
+	(!paragraphs.is_empty()).then(|| paragraphs.join("\n\n"))
 }
 
 pub fn content_rating(tags: &[String]) -> ContentRating {
@@ -131,7 +152,7 @@ pub fn viewer(series_type: Option<&str>) -> Viewer {
 
 pub fn names(text: &str) -> Option<Vec<String>> {
 	let mut names: Vec<String> = Vec::new();
-	for name in text.split([',', '&']).map(str::trim) {
+	for name in text.split([',', '/']).map(str::trim) {
 		if !name.is_empty() && !names.iter().any(|existing| existing == name) {
 			names.push(name.into());
 		}

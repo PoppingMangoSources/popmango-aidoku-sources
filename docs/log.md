@@ -350,3 +350,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
   ([[obsidian-kkantan-rows]]); a blank page link now fails the chapter and static filter ids
   use `push_encoded`. Added the obsidian lessons to standards and five notes to
   [[source-checks]]; [[obsidian]] gained the bare-`q` and chrono traps.
+
+- 2026-12-04: From the owner's in-app log and captures, [[obsidian]] now owns its home rows'
+  markup, sends browser fetch headers to the API (Renascans answered 403), splits credits on
+  `,` and `/`, keeps `<br>` breaks, ignores year-one release dates and shows a slide's status
+  in its tags. [[obsidian-kkantan-rows]] marks rows 116 and 117 fixed.

@@ -83,6 +83,12 @@ pub struct Pick {
 	synopsis: Option<String>,
 }
 
+fn timestamp(date: Option<String>) -> Option<i64> {
+	DateTime::parse_from_rfc3339(&date?)
+		.ok()
+		.map(|date| date.timestamp())
+}
+
 impl From<Series> for Manga {
 	fn from(series: Series) -> Self {
 		let tags = tags(series.series_type.as_deref(), &series.genres);
@@ -107,10 +113,7 @@ impl Series {
 			chapter: Chapter {
 				key: chapter.id.to_string(),
 				chapter_number: Some(chapter.chapter_number),
-				date_uploaded: chapter
-					.created_at
-					.and_then(|date| DateTime::parse_from_rfc3339(&date).ok())
-					.map(|date| date.timestamp()),
+				date_uploaded: timestamp(chapter.created_at),
 				locked: chapter.is_locked,
 				..Default::default()
 			},
@@ -162,11 +165,10 @@ impl SeriesChapter {
 				.as_deref()
 				.and_then(|title| chapter_title(title, self.chapter_number)),
 			chapter_number: Some(self.chapter_number),
-			date_uploaded: self
-				.released_at
-				.or(self.created_at)
-				.and_then(|date| DateTime::parse_from_rfc3339(&date).ok())
-				.map(|date| date.timestamp()),
+			// An unset release date comes as year one.
+			date_uploaded: timestamp(self.released_at)
+				.filter(|date| *date > 0)
+				.or_else(|| timestamp(self.created_at)),
 			url: Some(format!(
 				"{base_url}/manga/{slug}/chapter-{}",
 				self.chapter_number

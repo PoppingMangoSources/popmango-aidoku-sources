@@ -1,6 +1,6 @@
 #![no_std]
 use aidoku::{Source, prelude::*};
-use obsidian::{Impl, Obsidian, Params, Row, Slides};
+use obsidian::{Impl, Obsidian, Params, Row};
 
 #[cfg(test)]
 mod test;
@@ -17,33 +17,11 @@ impl Impl for Renascans {
 	fn params(&self) -> Params {
 		Params {
 			base_url: BASE_URL,
-			// The page's style classes carry a build hash, so rows match on the class name's end.
 			home_rows: &[
-				(
-					"",
-					Row::Featured(Slides {
-						item: "a[class*=_slide][href]",
-						title: "h2",
-						description: "p",
-						genres: "",
-						badges: "[class$=_badge], [class$=_status]",
-					}),
-				),
-				(
-					"Trending",
-					Row::Scroller {
-						item: "a[class*=_trendItem]",
-						title: "[class$=_t]",
-					},
-				),
-				("Latest Releases", Row::Latest),
-				(
-					"Most Popular",
-					Row::Scroller {
-						item: "a.pop-item",
-						title: ".cap",
-					},
-				),
+				Row::Carousel,
+				Row::Trending("Trending"),
+				Row::Latest("Latest Releases"),
+				Row::MostPopular("Most Popular"),
 			],
 		}
 	}

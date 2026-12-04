@@ -23,33 +23,22 @@ const PAGE_SIZE: usize = 24;
 // In the sort filter's order.
 const SORTS: [&str; 4] = ["newest", "rating", "title", "chapters"];
 
-// An empty selector reads nothing.
-#[derive(Clone, Copy)]
-pub struct Slides {
-	pub item: &'static str,
-	pub title: &'static str,
-	pub description: &'static str,
-	pub genres: &'static str,
-	pub badges: &'static str,
-}
-
+// The home page's rows, each named after the markup that draws it; the slides have no heading.
 #[derive(Clone, Copy)]
 pub enum Row {
-	Featured(Slides),
-	// An empty title selector reads the title from the cover's alt text.
-	Scroller {
-		item: &'static str,
-		title: &'static str,
-	},
-	// The series array under this property of the page's flight data.
+	Carousel,
+	HeroSlides,
+	Trending(&'static str),
+	MostPopular(&'static str),
+	// A section of tiles, by its heading and element id.
+	Tiles(&'static str, &'static str),
 	Picks(&'static str),
-	Latest,
+	Latest(&'static str),
 }
 
 pub struct Params {
 	pub base_url: &'static str,
-	// An empty heading shows none.
-	pub home_rows: &'static [(&'static str, Row)],
+	pub home_rows: &'static [Row],
 }
 
 pub struct Obsidian<T: Impl> {

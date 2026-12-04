@@ -11,7 +11,7 @@ sources:
   - code: sources/en.kenscans/src/lib.rs
   - code: sources/en.renascans/src/lib.rs
   - code: .claude/skills/aidoku-source/references/standards.md
-verified_at: 2035643
+verified_at: a702a5b
 ---
 
 # Obsidian template against every kkantan row
@@ -33,9 +33,11 @@ not arise. Numbers follow `standards.md` order.
 - **FIXED, row 100** (comments): the owner found comments that only restated the code; 19
   went. A 135-line Markdown converter taken from novel reading went too: the sites list a
   Novel type but serve no novels, and descriptions are plain `<p>` paragraphs.
-- **OPEN, row 117** (comma split credits): `names()` splits on `,` and `&`, chosen without a page
-  of real credits. The three seen (`Sommar`, `Choncook`, `Kim Sujin Kim Taejun`) carry no
-  separator at all; the comma rule needs a console probe of several multi-credit series.
+- **FIXED, rows 116 and 117** (credit separators): `names()` split on `,` and `&`, chosen without
+  a page of real credits. The owner's captures show `,` (`Chamua, Somko, Teava`,
+  `Juicy Rinsy , Subing`) and `/` (`CHT / Yir`) and never `&`, so it now splits on `,` and `/`.
+- **Found beside row 84** (dates): an unset `released_at` comes as year one and was shown as
+  such; chapters now fall back to `created_at` (see [[obsidian]]).
 - **Kept with a reason, row 84** (`chrono::DateTime::parse_from_rfc3339`, "the built-in
   `parse_date` should be favored"): the API mixes `2026-10-13T02:00:15.62998Z` and
   `2026-09-01T00:00:00Z`, so one `parse_date` format cannot read both; merged Iken keeps chrono
@@ -158,8 +160,8 @@ not arise. Numbers follow `standards.md` order.
 113. Unwrap then rewrap `query`: PASS, `if query.is_some() { qs.push("q", query) }`.
 114. `breakingChangeVersion` dropped: PASS, kept.
 115. Chapter count as two texts: PASS, a range.
-116. Authors joined by `/`: PASS, not a separator on these sites.
-117. Comma split credits: OPEN, see the summary.
+116. Authors joined by `/`: FIXED, it is a separator on these sites (`CHT / Yir`); the first check called it PASS without real credits.
+117. Comma split credits: FIXED, see the summary.
 118. `urls` beside `url`: PASS, none.
 119. A local offset: N/A.
 120. `escape_markdown` on descriptions: PASS, descriptions are HTML paragraphs read as plain text; the Markdown converter copied from novel reading is gone.

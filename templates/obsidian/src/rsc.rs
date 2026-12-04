@@ -26,12 +26,13 @@ fn decode(page: &Document) -> String {
 	flight
 }
 
-pub fn picks(page: &Document, property: &str) -> Vec<Pick> {
+pub fn picks(page: &Document) -> Vec<Pick> {
+	const PROPERTY: &str = r#""picks":"#;
 	let flight = decode(page);
 	flight
-		.match_indices(property)
+		.match_indices(PROPERTY)
 		.find_map(|(start, _)| {
-			serde_json::Deserializer::from_str(&flight[start + property.len()..])
+			serde_json::Deserializer::from_str(&flight[start + PROPERTY.len()..])
 				.into_iter::<Vec<Pick>>()
 				.next()?
 				.ok()

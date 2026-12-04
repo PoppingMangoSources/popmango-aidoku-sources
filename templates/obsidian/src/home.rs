@@ -1,6 +1,6 @@
 use crate::{
-	Params, Row, SORTS, Slides,
-	helpers::{check_response, content_rating, manga_slug, request, status, tags},
+	Params, Row, SORTS,
+	helpers::{check_response, content_rating, manga_slug, request, status, tag_name, tags},
 	imp::browse_query,
 	models::Series,
 	rsc, settings,
@@ -17,14 +17,47 @@ use aidoku::{
 	prelude::*,
 };
 
+struct Slides {
+	item: &'static str,
+	description: Option<&'static str>,
+	genres: Option<&'static str>,
+	badges: &'static str,
+}
+
+// Its style classes carry a build hash, so it matches on the end of a class name.
+const CAROUSEL: Slides = Slides {
+	item: "a[class*=_slide][href]",
+	description: Some("p"),
+	genres: None,
+	badges: "[class$=_badge], [class$=_status]",
+};
+
+const HERO_SLIDES: Slides = Slides {
+	item: "section.hero3 a.h3slide",
+	description: None,
+	genres: Some(".h3gen"),
+	badges: ".chip",
+};
+
+// The site cuts slide descriptions at this many characters, mid-word.
+const SLIDE_DESCRIPTION_LIMIT: usize = 400;
+
 fn text(element: &Element, selector: &str) -> Option<String> {
-	if selector.is_empty() {
-		return None;
-	}
 	element
 		.select_first(selector)?
 		.text()
 		.filter(|text| !text.is_empty())
+}
+
+fn slide_description(text: String) -> String {
+	if text.chars().count() < SLIDE_DESCRIPTION_LIMIT {
+		return text;
+	}
+	let end = text
+		.trim_end()
+		.rfind(char::is_whitespace)
+		.unwrap_or(text.len());
+	format!("{}…", text[..end].trim_end())
 }
 
 fn cover(element: &Element) -> Option<String> {
@@ -41,13 +74,14 @@ fn cover(element: &Element) -> Option<String> {
 		})
 }
 
-fn card(element: &Element, title: &str) -> Option<Manga> {
+// Without a title selector, the title is the cover's alt text.
+fn card(element: &Element, title: Option<&str>) -> Option<Manga> {
 	let href = match element.attr("href") {
 		Some(href) => href,
 		None => element.select_first("a[href*='/manga/']")?.attr("href")?,
 	};
 	let key = manga_slug(&href[href.find("/manga/")?..])?;
-	let title = text(element, title).or_else(|| {
+	let title = title.and_then(|title| text(element, title)).or_else(|| {
 		element
 			.select_first("img[alt]")?
 			.attr("alt")
@@ -63,33 +97,43 @@ fn card(element: &Element, title: &str) -> Option<Manga> {
 }
 
 fn slide(element: &Element, slides: &Slides) -> Option<Manga> {
-	let mut manga = card(element, slides.title)?;
+	let mut manga = card(element, Some("h2"))?;
 	let mut series_type = None;
-	if !slides.badges.is_empty() {
-		for badge in element
-			.select(slides.badges)
-			.into_iter()
-			.flatten()
-			.filter_map(|badge| badge.text())
-		{
-			let badge_status = status(Some(&badge));
-			if badge_status != MangaStatus::Unknown {
-				manga.status = badge_status;
-			} else if badge.parse::<f32>().is_err() {
-				// Some layouts set the type in capitals.
-				series_type = Some(badge.to_lowercase());
-			}
+	let mut status_badge = None;
+	// Some layouts set the badges in capitals.
+	for badge in element
+		.select(slides.badges)
+		.into_iter()
+		.flatten()
+		.filter_map(|badge| badge.text())
+		.map(|badge| badge.to_lowercase())
+	{
+		let badge_status = status(Some(&badge));
+		if badge_status != MangaStatus::Unknown {
+			manga.status = badge_status;
+			status_badge = Some(badge);
+		} else if badge.parse::<f32>().is_err() {
+			series_type = Some(badge);
 		}
 	}
-	let genres: Vec<String> = text(element, slides.genres)
+	let genres: Vec<String> = slides
+		.genres
+		.and_then(|genres| text(element, genres))
 		.iter()
 		.flat_map(|genres| genres.split([',', '·']))
 		.map(String::from)
 		.collect();
-	let tags = tags(series_type.as_deref(), &genres);
+	let mut tags = tags(series_type.as_deref(), &genres);
 	manga.content_rating = content_rating(&tags);
+	// A big scroller has no status of its own to show.
+	if let Some(badge) = status_badge {
+		tags.insert(0, tag_name(&badge));
+	}
 	manga.tags = (!tags.is_empty()).then_some(tags);
-	manga.description = text(element, slides.description);
+	manga.description = slides
+		.description
+		.and_then(|description| text(element, description))
+		.map(slide_description);
 	Some(manga)
 }
 
@@ -114,8 +158,48 @@ fn big_scroller(entries: Vec<Manga>) -> Option<HomeComponentValue> {
 	})
 }
 
-fn heading(name: &str) -> Option<String> {
-	(!name.is_empty()).then(|| name.into())
+fn heading(row: &Row) -> Option<String> {
+	match row {
+		Row::Carousel | Row::HeroSlides => None,
+		Row::Trending(name)
+		| Row::MostPopular(name)
+		| Row::Tiles(name, _)
+		| Row::Picks(name)
+		| Row::Latest(name) => Some((*name).into()),
+	}
+}
+
+fn featured(
+	page: Option<&Document>,
+	selectors: &Slides,
+	slides: &mut Vec<Manga>,
+) -> Option<HomeComponentValue> {
+	let entries = unique(
+		select(page, selectors.item)
+			.iter()
+			.filter_map(|element| slide(element, selectors)),
+	);
+	slides.extend(entries.iter().cloned());
+	big_scroller(entries)
+}
+
+fn scroller(
+	page: Option<&Document>,
+	item: &str,
+	title: Option<&str>,
+) -> Option<HomeComponentValue> {
+	let entries: Vec<Link> = unique(
+		select(page, item)
+			.iter()
+			.filter_map(|element| card(element, title)),
+	)
+	.into_iter()
+	.map(Link::from)
+	.collect();
+	(!entries.is_empty()).then_some(HomeComponentValue::Scroller {
+		entries,
+		listing: None,
+	})
 }
 
 pub fn layout(
@@ -126,33 +210,16 @@ pub fn layout(
 ) -> Vec<HomeComponent> {
 	let mut slides: Vec<Manga> = Vec::new();
 	let mut components = Vec::new();
-	for (name, row) in params.home_rows {
+	for row in params.home_rows {
 		let value = match row {
-			Row::Featured(selectors) => {
-				let entries = unique(
-					select(page, selectors.item)
-						.iter()
-						.filter_map(|element| slide(element, selectors)),
-				);
-				slides.extend(entries.iter().cloned());
-				big_scroller(entries)
-			}
-			Row::Scroller { item, title } => {
-				let entries: Vec<Link> = unique(
-					select(page, item)
-						.iter()
-						.filter_map(|element| card(element, title)),
-				)
-				.into_iter()
-				.map(Link::from)
-				.collect();
-				(!entries.is_empty()).then_some(HomeComponentValue::Scroller {
-					entries,
-					listing: None,
-				})
-			}
-			Row::Picks(property) => big_scroller(unique(
-				page.map(|page| rsc::picks(page, property))
+			Row::Carousel => featured(page, &CAROUSEL, &mut slides),
+			Row::HeroSlides => featured(page, &HERO_SLIDES, &mut slides),
+			Row::Trending(_) => scroller(page, "a[class*=_trendItem]", Some("[class$=_t]")),
+			Row::MostPopular(_) => scroller(page, "a.pop-item", Some(".cap")),
+			// Top Rated headings start with a screen-reader "Rank N:", so tiles take the alt text.
+			Row::Tiles(_, id) => scroller(page, &format!("#{id} article.tile"), None),
+			Row::Picks(_) => big_scroller(unique(
+				page.map(rsc::picks)
 					.unwrap_or_default()
 					.into_iter()
 					.map(|pick| {
@@ -166,7 +233,7 @@ pub fn layout(
 						manga
 					}),
 			)),
-			Row::Latest => {
+			Row::Latest(name) => {
 				let entries: Vec<_> = core::mem::take(&mut latest)
 					.into_iter()
 					.filter_map(|series| series.into_latest(show_locked))
@@ -184,7 +251,7 @@ pub fn layout(
 		};
 		if let Some(value) = value {
 			components.push(HomeComponent {
-				title: heading(name),
+				title: heading(row),
 				subtitle: None,
 				value,
 			});
@@ -199,13 +266,17 @@ pub fn get_home(params: &Params) -> Result<HomeLayout> {
 		components: params
 			.home_rows
 			.iter()
-			.map(|(name, row)| HomeComponent {
-				title: heading(name),
+			.map(|row| HomeComponent {
+				title: heading(row),
 				subtitle: None,
 				value: match row {
-					Row::Featured(_) | Row::Picks(_) => HomeComponentValue::empty_big_scroller(),
-					Row::Scroller { .. } => HomeComponentValue::empty_scroller(),
-					Row::Latest => HomeComponentValue::empty_manga_chapter_list(),
+					Row::Carousel | Row::HeroSlides | Row::Picks(_) => {
+						HomeComponentValue::empty_big_scroller()
+					}
+					Row::Trending(_) | Row::MostPopular(_) | Row::Tiles(..) => {
+						HomeComponentValue::empty_scroller()
+					}
+					Row::Latest(_) => HomeComponentValue::empty_manga_chapter_list(),
 				},
 			})
 			.collect(),
