@@ -46,7 +46,7 @@ class ScopeTests(unittest.TestCase):
 
     def test_requested_iken_branch_maps_to_template(self):
         self.assertEqual(scope.template_for_branch("fix-iken"), "iken")
-        self.assertEqual(scope.template_for_branch("fix-ken"), "iken")
+        self.assertEqual(scope.template_for_branch("fix-ken"), "obsidian")
         self.assertEqual(scope.template_for_branch("fix-vine"), "vinetheme")
         self.assertEqual(scope.template_for_branch("fix-madara"), "madara")
         self.assertIsNone(scope.template_for_branch("fix-other"))

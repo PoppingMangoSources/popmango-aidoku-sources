@@ -340,3 +340,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
   in `templates/iken/src/v2.rs`, migrated `en.kenscans` (v2) and added `en.renascans` (v1, 25
   routes on `main`, `9aec65af`); synced [[iken-template]], [[source-checks]], [[readme-and-site]],
   [[keyoapp-template]] and [[vinetheme-template]].
+
+- 2026-12-04: Replaced the Iken v2 port with the `obsidian` template for `en.kenscans` and
+  `en.renascans` (site-ordered home rows, flight picks, renewed signed page links); added
+  [[obsidian]], cut the V2 section from [[iken-template]] and remapped `fix-ken` in
+  [[source-checks]].

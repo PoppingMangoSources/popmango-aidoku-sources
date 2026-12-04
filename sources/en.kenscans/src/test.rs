@@ -2,64 +2,69 @@
 
 use super::{BASE_URL, KenScans};
 use aidoku::{
-	Chapter, DeepLinkHandler, DeepLinkResult, DynamicFilters, Home, ImageRequestProvider, Manga,
-	Source,
-	alloc::{format, vec},
+	Chapter, DeepLinkHandler, DeepLinkResult, DynamicFilters, Home, Manga, Source,
+	alloc::{Vec, format, vec},
 };
 use aidoku_test::aidoku_test;
-use iken::IkenV2;
+use obsidian::{Impl, Obsidian, Row};
 
 #[aidoku_test]
-fn review_v2_deep_links_and_image_requests() {
-	let source = IkenV2::<KenScans>::new();
+fn review_home_rows_in_site_order() {
+	let rows: Vec<_> = KenScans::new()
+		.params()
+		.home_rows
+		.iter()
+		.map(|(name, row)| {
+			let kind = match row {
+				Row::Featured(_) | Row::Picks(_) => "big scroller",
+				Row::Scroller { .. } => "scroller",
+				Row::Latest => "latest",
+			};
+			(*name, kind)
+		})
+		.collect();
+	assert_eq!(rows, EXPECTED_ROWS);
+}
+
+#[aidoku_test]
+fn review_series_deep_links() {
+	let source = Obsidian::<KenScans>::new();
 	assert_eq!(
 		source
-			.handle_deep_link(format!("{BASE_URL}/manga/example-series"))
+			.handle_deep_link(format!("{BASE_URL}/manga/example-series?ref=home"))
 			.unwrap(),
 		Some(DeepLinkResult::Manga {
 			key: "example-series".into()
 		})
 	);
 	assert_eq!(
-		source
-			.handle_deep_link(format!("{BASE_URL}/series/example-series?ref=home"))
-			.unwrap(),
-		Some(DeepLinkResult::Manga {
-			key: "example-series".into()
-		})
-	);
-	let req = source
-		.get_image_request(
-			format!("{BASE_URL}/uploads/page.webp?exp=4102444800&sig=ok#42"),
-			None,
-		)
-		.unwrap();
-	assert_eq!(
-		req.url().unwrap().as_str(),
-		format!("{BASE_URL}/uploads/page.webp?exp=4102444800&sig=ok")
+		source.handle_deep_link(format!("{BASE_URL}/shop")).unwrap(),
+		None
 	);
 }
 
 #[aidoku_test]
 fn live_site_round_trip() {
-	let source = IkenV2::<KenScans>::new();
+	let source = Obsidian::<KenScans>::new();
 
 	assert!(!source.get_dynamic_filters().unwrap().is_empty());
 	assert!(!source.get_home().unwrap().components.is_empty());
 
 	let first = source.get_search_manga_list(None, 1, vec![]).unwrap();
 	assert!(!first.entries.is_empty());
+	assert!(first.has_next_page);
 	let manga = first.entries.into_iter().next().unwrap();
 	let key = manga.key.clone();
 	let manga = source.get_manga_update(manga, true, true).unwrap();
 	assert!(!manga.title.is_empty());
 	assert!(manga.cover.is_some());
-	let chapter = manga.chapters.as_ref().unwrap().first().unwrap().clone();
+	let chapter = manga.chapters.unwrap().remove(0);
+	assert!(!chapter.locked);
 	assert!(
 		!source
 			.get_page_list(
 				Manga {
-					key: key.clone(),
+					key,
 					..Default::default()
 				},
 				Chapter {
@@ -70,11 +75,27 @@ fn live_site_round_trip() {
 			.unwrap()
 			.is_empty()
 	);
-
-	assert_eq!(
+	assert!(
 		source
-			.handle_deep_link(format!("{BASE_URL}/manga/{key}"))
-			.unwrap(),
-		Some(DeepLinkResult::Manga { key })
+			.get_manga_update(
+				Manga {
+					key: "no-such-series-anywhere".into(),
+					..Default::default()
+				},
+				true,
+				false,
+			)
+			.is_err()
 	);
 }
+
+// The site's own home page, top to bottom.
+const EXPECTED_ROWS: [(&str, &str); 7] = [
+	("", "big scroller"),
+	("Popular Today", "scroller"),
+	("Latest Releases", "latest"),
+	("Top Rated", "scroller"),
+	("Recently Added", "scroller"),
+	("Editor's Choice", "big scroller"),
+	("Completed Series", "scroller"),
+];

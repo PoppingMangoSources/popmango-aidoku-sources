@@ -380,7 +380,7 @@ and review stamps; they do not replace live tests or manual review.
 
 > ⚠️ Template submissions use the tooling checkout's hook but must pass `--repo` for the
 > submission worktree and `--upstream` to the source checker. Otherwise the hook checks the
-> fork's unrelated history and reports unrelated consumers as failures. `fix-ken` maps to `iken`
+> fork's unrelated history and reports unrelated consumers as failures. `fix-ken` maps to `obsidian`
 > in `template_for_branch`. Upstream dead-source removal branches (`remove-dead-sources`,
 > `chore/remove-*`) are validated against `upstream/main` via `inspect_removal` in
 > `scripts/check-upstream-scope.py` (allowing only complete deletions under `sources/<id>/` with

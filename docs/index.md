@@ -21,6 +21,7 @@ traps found in them. It grows as work touches new areas.
 - Working on yaoi.me: [[yaoime]]
 - Working on Toonz, Toonx, LewdManhwa or WebtoonClub (the toonz template): [[toonz]] (template on main; consumers archived)
 - Working on Swarm: [[swarm]]
+- Working on Ken Scans or Renascans (the obsidian template): [[obsidian]]
 - Working on WebNex: [[webnex]] (archived)
 - Working on OniSaga: [[onisaga]] (archived)
 - Working on Rinko Comics: [[rinkocomics]] (archived)
@@ -50,6 +51,7 @@ _(none yet)_
 - [[vinetheme-template]] -- current Vine sites, Flight reader data, home rows and novel routing (archived)
 - [[yaoime]] -- yaoi.me's settings cookie, browse parameters, chapter variants and the signed reader
 - [[toonz]] -- the toonz template: its content cookie, streamed pages, home rows per site and the challenged Toonz pages (template on main; consumers archived)
+- [[obsidian]] -- the obsidian template: Ken Scans' and Renascans' API, home rows, flight picks and renewed page links
 - [[swarm]] -- Swarm's API, local exclusions, encrypted page request, languages and uploads
 - [[onisaga]] -- OniSaga's JSON RPC API, home shelves, Zod limits, age cookie and signed reader manifests (archived)
 - [[rinkocomics]] -- Rinko Comics' paid-chapter permalinks, load-more AJAX, runner-safe fact reading and genre slugs (archived)

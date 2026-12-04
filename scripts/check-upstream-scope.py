@@ -41,7 +41,7 @@ def multi_source_for_branch(branch):
 
 def template_for_branch(branch):
     """feat/<name>-template submits a template with the sources that show it working (#824)."""
-    named = {"fix-iken": "iken", "fix-vine": "vinetheme", "fix-madara": "madara", "fix-ken": "iken"}
+    named = {"fix-iken": "iken", "fix-vine": "vinetheme", "fix-madara": "madara", "fix-ken": "obsidian"}
     if branch in named:
         return named[branch]
     match = TEMPLATE_BRANCH.fullmatch(branch)

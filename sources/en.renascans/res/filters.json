@@ -3,10 +3,44 @@
 		"type": "sort",
 		"canAscend": false,
 		"options": [
-			"Popular",
 			"Latest Update",
-			"A - Z",
+			"Top Rated",
+			"A to Z",
 			"Most Chapters"
+		]
+	},
+	{
+		"type": "select",
+		"id": "type",
+		"title": "Type",
+		"options": [
+			"All",
+			"Manga",
+			"Manhwa",
+			"Manhua",
+			"Novel"
+		],
+		"ids": [
+			"",
+			"manga",
+			"manhwa",
+			"manhua",
+			"novel"
+		]
+	},
+	{
+		"type": "select",
+		"id": "status",
+		"title": "Status",
+		"options": [
+			"All",
+			"Ongoing",
+			"Completed"
+		],
+		"ids": [
+			"",
+			"ongoing",
+			"completed"
 		]
 	},
 	{

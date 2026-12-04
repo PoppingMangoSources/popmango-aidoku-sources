@@ -85,18 +85,6 @@ class CardRuleTests(unittest.TestCase):
             checks.check_version_bump(self.source, 3, "origin/main")
         self.assertTrue(any("not bumped" in failure for failure in checks.failures))
 
-    def test_opt_in_v2_module_leaves_untouched_v1_consumer_version(self):
-        (self.source / "Cargo.toml").write_text('[dependencies]\niken = { path = "../../templates/iken" }\n')
-        (self.source / "src").mkdir(exist_ok=True)
-        (self.source / "src/lib.rs").write_text('use iken::{Iken, Impl, Params};\n')
-        with patch.object(checks, "git", side_effect=["", "templates/iken/src/lib.rs\ntemplates/iken/src/v2.rs\n"]):
-            checks.check_version_bump(self.source, 1, "upstream/main", lock_sync=True)
-        self.assertEqual(checks.failures, [])
-        (self.source / "src/lib.rs").write_text('use iken::{IkenV2, ImplV2, Params};\n')
-        with patch.object(checks, "git", side_effect=["", "templates/iken/src/lib.rs\ntemplates/iken/src/v2.rs\n", '{"info":{"version":1}}']):
-            checks.check_version_bump(self.source, 1, "upstream/main", lock_sync=True)
-        self.assertTrue(any("not bumped" in failure for failure in checks.failures))
-
     def test_fork_regressions_need_no_publication_bump(self):
         (self.source / "Cargo.toml").write_text('[dependencies]\niken = { path = "../../templates/iken" }\n')
         with patch.object(checks, "git", return_value="sources/en.example/src/test.rs\ntemplates/iken/src/source_test.rs\n") as git:
