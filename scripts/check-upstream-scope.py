@@ -77,6 +77,24 @@ def source_version(repo, ref, source):
         return None
 
 
+def unbumped_change(repo, base, head, consumer, paths):
+    # A lockfile sync keeps the version, and so does a consumer the template change doesn't fix:
+    # it only declares the app version the rebuilt template needs ("the aquamanga source version
+    # shouldn't be updated if the source is not fixed", #940).
+    lock, metadata = f"sources/{consumer}/Cargo.lock", f"sources/{consumer}/res/source.json"
+    if not set(paths) <= {lock, metadata}:
+        return False
+    if metadata not in paths:
+        return True
+
+    def info(ref):
+        data = json.loads(git(repo, "show", f"{ref}:{metadata}"))["info"]
+        data.pop("minAppVersion", None)
+        return data
+
+    return info(base) == info(head)
+
+
 def inspect(repo, base, head, source, branch=None):
     if not SOURCE_ID.fullmatch(source):
         raise ValueError("invalid source id")
@@ -163,7 +181,7 @@ def inspect(repo, base, head, source, branch=None):
                 errors.add(f"{consumer} is new with the template change, so it must use version 1, found {version}")
         elif version != previous + 1:
             paths = git(repo, "diff", "--name-only", base + "..." + head, "--", f"sources/{consumer}").decode().splitlines()
-            if version != previous or paths != [f"sources/{consumer}/Cargo.lock"]:
+            if version != previous or not unbumped_change(repo, base, head, consumer, paths):
                 errors.add(f"{consumer} changes with the template, so it must use version {previous + 1}, found {version}")
     metadata_path = prefix + "res/source.json"
     metadata = json.loads(git(repo, "show", head + ":" + metadata_path))["info"]

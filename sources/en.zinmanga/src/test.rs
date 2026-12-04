@@ -27,7 +27,9 @@ fn slashed_key_still_loads_chapters() {
 		.get_manga_update(slashed, false, true)
 		.unwrap()
 		.chapters;
-	assert!(!chapters.unwrap().is_empty());
+	let chapters = chapters.unwrap();
+	assert!(!chapters.is_empty());
+	assert!(chapters.iter().all(|c| !c.key.contains("//")));
 }
 
 #[aidoku_test]

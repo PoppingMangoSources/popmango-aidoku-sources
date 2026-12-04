@@ -2,8 +2,10 @@
 
 use super::{BASE_URL, BunManga};
 use aidoku::{
-	DeepLinkHandler, DeepLinkResult, DynamicFilters, FilterValue, Home, HomeComponentValue, Source,
+	DeepLinkHandler, DeepLinkResult, DynamicFilters, FilterValue, Home, HomeComponentValue, Manga,
+	Source,
 	alloc::{String, Vec, format, vec},
+	imports::defaults::{DefaultValue, defaults_set},
 };
 use aidoku_test::aidoku_test;
 use madara::Madara;
@@ -93,4 +95,26 @@ fn live_site_round_trip() {
 		})
 	);
 	assert!(!source.get_page_list(manga, chapter).unwrap().is_empty());
+}
+
+#[aidoku_test]
+fn plugin_locked_chapters_are_marked() {
+	let source = Madara::<BunManga>::new();
+	// The list marks nothing; the site's lock plugin names the locked chapters on request.
+	let manga = Manga {
+		key: "/manga/the-arch-enemys-breeding-guide/".into(),
+		..Default::default()
+	};
+	defaults_set("showLocked", DefaultValue::Bool(true));
+	let all = source.get_manga_update(manga.clone(), false, true).unwrap();
+	defaults_set("showLocked", DefaultValue::Bool(false));
+	let shown = source.get_manga_update(manga.clone(), false, true).unwrap();
+	let (all, shown) = (all.chapters.unwrap(), shown.chapters.unwrap());
+	assert!(!shown.is_empty());
+	assert!(shown.iter().all(|c| !c.locked));
+	assert_eq!(shown.len(), all.iter().filter(|c| !c.locked).count());
+	for chapter in all {
+		let opened = source.get_page_list(manga.clone(), chapter.clone()).is_ok();
+		assert_eq!(opened, !chapter.locked, "{}", chapter.key);
+	}
 }

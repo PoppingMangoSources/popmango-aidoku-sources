@@ -2,7 +2,7 @@
 title: Madara template
 type: subsystem
 created: 2026-11-28
-updated: 2026-12-01
+updated: 2026-12-04
 sources:
   - code: templates/madara/src/lib.rs
   - code: templates/madara/src/crypto.rs
@@ -63,6 +63,26 @@ deep links.
 > status. Bun Manga answers a locked chapter with a 403 password page (a sum to solve), reported
 > as locked rather than solved. Rows marked `premium`, `.required-login` or a paid `.coin` are
 > locked chapters behind `showLocked`.
+
+> ⚠️ Bun Manga's chapter list marks no lock: its MH Chapter Lock plugin script
+> (`script#mhcl-frontend-js-extra`) asks `admin-ajax.php` for `mhcl_frontend_status`, which names
+> the locked chapter ids, the ones this reader has unlocked, and each id's url or slug. The
+> template makes that one request only on pages that load the plugin and marks the matching
+> chapters locked (`helpers::plugin_locked_slugs`), so Bun Manga has Show Locked Chapters
+> (2026-12-04).
+
+> ⚠️ Match lock entries the way the plugin's own script does: last path segment, lowercased,
+> without query, fragment or trailing slash (`helpers::chapter_slug`), on both the `url_map`
+> value and the chapter key, and skip ids in `unlocked`. Comparing raw strings misses entries
+> the plugin stores as full urls.
+
+> ⚠️ Every template page request goes through `Impl::send_request`. Gourmet Scans redirects
+> every page to its Ko-fi for a few days at a time; its override fails with a message naming
+> that, where the pages would otherwise parse as empty (`sources/en.gourmetscans/src/lib.rs`).
+
+> ⚠️ Cocomic redirects any `author=` search to its home, so it has no Author filter. Its Artist
+> chip can hold several names ("Puddy, 퍼디"), split into one artist each because the site's
+> artist search takes one name (`sources/en.cocomic/src/lib.rs`).
 
 > ⚠️ Reader pages load `?style=list`, since a paged reader (Tritinia) shows one image otherwise.
 > Text chapters (`.chapter-type-text`) become a Markdown text page through the converter merged

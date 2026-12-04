@@ -2,9 +2,9 @@
 	"info": {
 		"id": "en.mangafree",
 		"name": "MangaFree",
-		"version": 13,
+		"version": 14,
 		"url": "https://mangafree.info",
-		"contentRating": 1,
+		"contentRating": 2,
 		"languages": [
 			"en"
 		],

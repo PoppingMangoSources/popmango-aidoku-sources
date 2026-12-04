@@ -265,7 +265,7 @@ LINK_SUBTITLE = re.compile(r"\bsubtitle\b(?!:\s*None)")
 SEARCH_BODY = re.compile(r"fn get_search_manga_list\b(.*?)(?=\n\tfn |\n\}\n)", re.S)
 PAGE_LIST_BODY = re.compile(r"fn get_page_list\b(.*?)(?=\n\tfn |\n\}\n)", re.S)
 UPDATE_BODY = re.compile(r"fn get_manga_update\b(.*?)(?=\n\tfn |\n\}\n)", re.S)
-LOCKED_BAIL = re.compile(r"if\s+chapter\.locked\s*\{\s*bail!")
+LOCKED_BAIL = re.compile(r"if\s+chapter\.locked\b[^{;]*\{\s*bail!")
 IMAGE_SCROLLER = re.compile(r"ImageScroller\s*\{[^}]*\bwidth:\s*None")
 
 
@@ -586,10 +586,28 @@ def readme_version(source_id: str) -> int | None:
     return int(next(iter(found))) if found else None
 
 
+def unbumped_upstream_change(source: Path, base: str, prefix: str) -> bool:
+    # A lockfile sync keeps its upstream version, and so does a consumer a template change doesn't
+    # fix: it only declares the app version the rebuilt template needs (#940).
+    changed = set(git("diff", "--name-only", base, "--", prefix).splitlines())
+    metadata = prefix + "/res/source.json"
+    if not changed or not changed <= {prefix + "/Cargo.lock", metadata}:
+        return False
+    if metadata not in changed:
+        return True
+
+    def info(text: str) -> dict:
+        data = json.loads(text).get("info", {})
+        data.pop("minAppVersion", None)
+        return data
+
+    return info(git("show", f"{base}:{metadata}")) == info((source / "res" / "source.json").read_text())
+
+
 def check_version_bump(source: Path, version: int, base: str, lock_sync: bool = False) -> None:
     path = source / "res" / "source.json"
     paths = [str(source.relative_to(ROOT))]
-    if lock_sync and git("diff", "--name-only", base, "--", paths[0]).splitlines() == [paths[0] + "/Cargo.lock"]:
+    if lock_sync and unbumped_upstream_change(source, base, paths[0]):
         return
     manifest = tomllib.loads((source / "Cargo.toml").read_text())
     for dependency in manifest.get("dependencies", {}).values():

@@ -154,6 +154,19 @@ fn review_srcset_takes_the_widest_image() {
 }
 
 #[aidoku_test]
+fn review_lock_plugin_slugs_match_chapter_keys() {
+	let key = helpers::chapter_slug("/manga/series/Chap-4/");
+	for url in [
+		"chap-4",
+		"https://example.com/manga/series/chap-4/",
+		"https://example.com/manga/series/CHAP-4/?style=list#top",
+	] {
+		assert_eq!(helpers::chapter_slug(url), key, "{url}");
+	}
+	assert_ne!(helpers::chapter_slug("chap-40"), key);
+}
+
+#[aidoku_test]
 fn review_lazy_covers_skip_relative_paths_and_placeholders() {
 	use helpers::ElementImageAttr;
 	let html = Html::parse_fragment_with_url(

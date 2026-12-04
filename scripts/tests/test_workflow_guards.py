@@ -312,6 +312,22 @@ class ScopeTests(unittest.TestCase):
         self.commit('synchronize consumer lockfile')
         self.assertEqual(self.inspect(), [])
 
+    def test_unfixed_consumer_raises_only_its_minimum_app_version(self):
+        self.template_consumer(2)
+        self.git('rm', 'sources/en.other/res/filters.json')
+        info = {'info': {'id': 'en.other', 'version': 2, 'minAppVersion': '0.8.3'}}
+        (self.repo / 'sources/en.other/res/source.json').write_text(json.dumps(info) + '\n')
+        self.commit('declare the template app version')
+        self.assertEqual(self.inspect(), [])
+
+    def test_unbumped_consumer_cannot_change_other_metadata(self):
+        self.template_consumer(2)
+        self.git('rm', 'sources/en.other/res/filters.json')
+        info = {'info': {'id': 'en.other', 'version': 2, 'name': 'Renamed'}}
+        (self.repo / 'sources/en.other/res/source.json').write_text(json.dumps(info) + '\n')
+        self.commit('rename without a bump')
+        self.assertTrue(any('en.other' in e and 'version 3' in e for e in self.inspect()))
+
     def test_source_push_checks_all_changed_template_consumers(self):
         hook = (SCRIPTS.parent / '.githooks/pre-push').read_text()
         branch = hook.split('    if [ -n "$source" ]; then', 1)[1].split('    else', 1)[0]

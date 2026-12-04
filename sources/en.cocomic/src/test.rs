@@ -8,8 +8,8 @@ use super::{
 	},
 };
 use aidoku::{
-	DeepLinkHandler, DynamicFilters, Home, HomeComponentValue, ListingProvider, Manga, PageContent,
-	Source,
+	DeepLinkHandler, DynamicFilters, FilterValue, Home, HomeComponentValue, ListingProvider, Manga,
+	PageContent, Source,
 	alloc::{String, Vec, format, vec},
 	imports::{
 		defaults::{DefaultValue, defaults_set},
@@ -208,4 +208,28 @@ fn home_listings_search_details_and_pages() {
 		.handle_deep_link(format!("{BASE_URL}/manga/genius-martial-arts-trainer/"))
 		.unwrap();
 	assert!(deep.is_some());
+}
+
+#[aidoku_test]
+fn artist_search_finds_each_credited_artist() {
+	let source = Madara::<Cocomic>::new();
+	// Its Artist chip reads "Puddy, 퍼디"; the site's artist search takes one name.
+	let manga = Manga {
+		key: "/manga/how-to-protect-the-young-master-of-the-monster-mansion-astralis/".into(),
+		..Default::default()
+	};
+	let details = source.get_manga_update(manga, true, false).unwrap();
+	let artists = details.artists.unwrap();
+	assert_eq!(artists, ["Puddy", "퍼디"]);
+	let found = source
+		.get_search_manga_list(
+			None,
+			1,
+			vec![FilterValue::Text {
+				id: "artist".into(),
+				value: artists[0].clone(),
+			}],
+		)
+		.unwrap();
+	assert!(found.entries.iter().any(|m| m.key == details.key));
 }

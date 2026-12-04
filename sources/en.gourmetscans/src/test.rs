@@ -65,6 +65,29 @@ fn review_home_preserves_independent_sections_and_errors() {
 }
 
 #[aidoku_test]
+fn fundraiser_redirect_says_so() {
+	let source = Madara::<GourmetScans>::new();
+	// While the site redirects to its Ko-fi, every request names that instead of parsing nothing.
+	let results = [
+		source.get_home().map(|_| ()),
+		source.get_search_manga_list(None, 1, vec![]).map(|_| ()),
+		source.get_dynamic_filters().map(|_| ()),
+	];
+	let redirected = results
+		.iter()
+		.filter(|result| {
+			result
+				.as_ref()
+				.is_err_and(|e| format!("{e:?}").contains("Ko-fi"))
+		})
+		.count();
+	assert!(redirected == 0 || redirected == results.len());
+	if redirected == 0 {
+		assert!(results.iter().all(Result::is_ok));
+	}
+}
+
+#[aidoku_test]
 fn live_site_round_trip() {
 	let source = Madara::<GourmetScans>::new();
 

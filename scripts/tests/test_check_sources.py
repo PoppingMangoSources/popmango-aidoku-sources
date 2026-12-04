@@ -60,6 +60,18 @@ class CardRuleTests(unittest.TestCase):
             checks.check_version_bump(self.source, 2, "upstream/main", lock_sync=True)
         self.assertEqual(checks.failures, [])
 
+    def test_unfixed_consumer_keeps_upstream_version(self):
+        upstream = '{"info": {"id": "en.example", "version": 2, "minAppVersion": "0.7.1"}}\n'
+        def git(*args):
+            return "sources/en.example/res/source.json\n" if args[0] == "diff" else upstream
+        (self.source / "Cargo.toml").write_text('[package]\nname = "example"\n')
+        for local, fails in [('"minAppVersion": "0.8.3"', False), ('"name": "Renamed"', True)]:
+            checks.failures.clear()
+            (self.source / "res/source.json").write_text('{"info": {"id": "en.example", "version": 2, ' + local + '}}\n')
+            with patch.object(checks, "git", side_effect=git):
+                checks.check_version_bump(self.source, 2, "upstream/main", lock_sync=True)
+            self.assertEqual(bool(checks.failures), fails, local)
+
     def test_published_snapshot_needs_no_second_bump(self):
         (self.source / "Cargo.toml").write_text('[dependencies]\niken = { path = "../../templates/iken" }\n')
         with patch.object(checks, "git", return_value="") as git:
@@ -151,6 +163,9 @@ class CardRuleTests(unittest.TestCase):
 
     def test_locked_bail_in_reader_fails(self):
         text = '\tfn get_page_list(&self, chapter: Chapter) -> Result<Vec<Page>> {\n\t\tif chapter.locked {\n\t\t\tbail!("locked");\n\t\t}\n\t}\n}\n'
+        self.assertTrue(any('locked chapter' in failure for failure in self.cards(text)))
+        # Cocomic hid the same bail behind a second condition.
+        text = '\tfn get_page_list(&self, chapter: Chapter) -> Result<Vec<Page>> {\n\t\tif chapter.locked || chapter.key.ends_with(LOCK_SUFFIX) {\n\t\t\tbail!("locked");\n\t\t}\n\t}\n}\n'
         self.assertTrue(any('locked chapter' in failure for failure in self.cards(text)))
 
     def test_locked_page_notice_in_reader_passes(self):
