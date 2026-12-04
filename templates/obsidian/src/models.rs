@@ -1,7 +1,4 @@
-use crate::{
-	helpers::{chapter_title, content_rating, names, status, tags, viewer},
-	markdown,
-};
+use crate::helpers::{chapter_title, content_rating, description, names, status, tags, viewer};
 use aidoku::{
 	Chapter, Manga, MangaWithChapter,
 	alloc::{String, Vec, string::ToString},
@@ -101,7 +98,6 @@ impl From<Series> for Manga {
 }
 
 impl Series {
-	// The newest chapter the reader can open.
 	pub fn into_latest(mut self, show_locked: bool) -> Option<MangaWithChapter> {
 		let chapter = core::mem::take(&mut self.recent_chapters)
 			.into_iter()
@@ -146,11 +142,7 @@ impl SeriesDetails {
 			cover: self.cover.clone(),
 			authors: self.author.as_deref().and_then(names),
 			artists: self.artist.as_deref().and_then(names),
-			description: self
-				.description
-				.as_deref()
-				.and_then(|html| markdown::parse(html).ok())
-				.filter(|text| !text.is_empty()),
+			description: self.description.as_deref().and_then(description),
 			url: Some(format!("{base_url}/manga/{}", self.slug)),
 			status: status(self.status.as_deref()),
 			content_rating: content_rating(&tags),

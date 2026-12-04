@@ -131,7 +131,6 @@ pub trait Impl {
 		})
 	}
 
-	// The home page's Latest Releases.
 	fn get_manga_list(
 		&self,
 		params: &Params,

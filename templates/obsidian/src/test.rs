@@ -19,7 +19,6 @@ use aidoku_test::aidoku_test;
 const KEN_URL: &str = "https://kencomics.com";
 const RENA_URL: &str = "https://renascans.net";
 
-// The rows the two sites' sources configure.
 const KEN_ROWS: &[(&str, Row)] = &[
 	(
 		"",
@@ -91,7 +90,6 @@ const RENA_ROWS: &[(&str, Row)] = &[
 	),
 ];
 
-// The newest series as the browse API lists them, with mixed casing and locked chapters.
 const LATEST: &str = r#"[
 	{"id":111,"title":"I Have Max Level Luck","slug":"i-have-max-level-luck-hfsq2syf","cover":"https://images.weserv.nl/?url=storage.renascans.net/uploads/covers/1791856676362786514_41343e0f3f9833c7.webp&we&il","status":"completed","type":"manhwa","rate":5,"chapter_count":127,"recent_chapters":[{"id":4176,"chapter_number":127,"is_locked":true,"created_at":"2026-10-13T02:01:10.80121Z"},{"id":4154,"chapter_number":105,"is_locked":false,"created_at":"2026-10-13T02:00:15.62998Z"}],"genres":["Adventure","Drama","action"],"featured_in_slider":true},
 	{"id":110,"title":"Yard for Two","slug":"yard-for-two-tsij4vrw","cover":null,"status":"Ongoing","type":"Manhwa","recent_chapters":[{"id":4217,"chapter_number":63,"is_locked":true,"created_at":"2026-10-14T02:00:00Z"}],"genres":["Smut"]},
@@ -194,7 +192,6 @@ fn review_ken_home_rows_in_site_order() {
 		]
 	);
 
-	// The featured slides show what the slide carries, and nothing fetched per card.
 	let featured = big(&home[0]);
 	assert_eq!(featured.len(), 2);
 	assert_eq!(featured[0].key, "wheat-butter-and-revenge");
@@ -216,7 +213,6 @@ fn review_ken_home_rows_in_site_order() {
 		Some(strings(&["Drama", "Josei", "Manga", "Romance"]))
 	);
 
-	// Card titles leave out the hidden rank text and the cover's caption.
 	let top = links(&home[3]);
 	assert_eq!(top.len(), 2);
 	assert_eq!(top[0].title, "Wheat, Butter, And Revenge");
@@ -233,7 +229,6 @@ fn review_ken_home_rows_in_site_order() {
 	assert_eq!(links(&home[4])[0].title, "Joseon's Yakshas");
 	assert_eq!(links(&home[6])[0].title, "Swept Up By the Wind Spirit");
 
-	// Picks name their genres by reference, so a featured series lends its own.
 	let picks = big(&home[5]);
 	assert_eq!(
 		picks
@@ -316,10 +311,8 @@ fn review_renascans_home_rows_in_site_order() {
 #[aidoku_test]
 fn review_latest_releases_name_a_real_chapter() {
 	let home = layout(&params(RENA_URL, RENA_ROWS), None, latest(), false);
-	// Without the page only the API's row is left.
 	assert_eq!(shape(&home), [(Some("Latest Releases"), "latest")]);
 	let entries = chapters(&home[0]);
-	// A locked newest chapter is passed over, and a series with nothing to read is left out.
 	assert_eq!(entries.len(), 1);
 	assert_eq!(entries[0].manga.key, "i-have-max-level-luck-hfsq2syf");
 	assert_eq!(entries[0].manga.tags, None);
@@ -386,7 +379,6 @@ fn review_browse_query_follows_the_filters() {
 		query.to_string(),
 		"limit=24&offset=48&q=solo%20leveling&type=manhwa&genres=Martial%20Arts%2CRomance&exclude_genres=Smut&min_chapters=10&created_after=2026-01-01&sort=chapters"
 	);
-	// A tag tapped on a series page browses that genre.
 	assert_eq!(
 		browse_query(
 			None,
@@ -428,7 +420,7 @@ fn review_details_and_chapters() {
 	assert_eq!(manga.status, MangaStatus::Ongoing);
 	assert_eq!(
 		manga.description.as_deref(),
-		Some("First **line**.\n\nSecond line.")
+		Some("First line.\n\nSecond line.")
 	);
 
 	let chapters: Vec<_> = details
@@ -494,7 +486,6 @@ fn review_deep_links_and_image_requests() {
 		assert_eq!(source.handle_deep_link(url).unwrap(), None);
 	}
 
-	// A link that has not expired is requested as it is.
 	let url: String =
 		"https://storage.kencomics.com/uploads/chapters/p.webp?exp=4102444800&sig=ok".into();
 	let mut context = PageContext::new();

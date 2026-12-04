@@ -89,7 +89,6 @@ fn live_site_round_trip() {
 	);
 }
 
-// The site's own home page, top to bottom.
 const EXPECTED_ROWS: [(&str, &str); 7] = [
 	("", "big scroller"),
 	("Popular Today", "scroller"),

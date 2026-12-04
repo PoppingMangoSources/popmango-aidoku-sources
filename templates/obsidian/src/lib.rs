@@ -11,7 +11,6 @@ use core::cell::RefCell;
 mod helpers;
 mod home;
 mod imp;
-mod markdown;
 mod models;
 mod rsc;
 mod settings;
@@ -24,7 +23,7 @@ const PAGE_SIZE: usize = 24;
 // In the sort filter's order.
 const SORTS: [&str; 4] = ["newest", "rating", "title", "chapters"];
 
-// Selectors read inside each slide; an empty one reads nothing.
+// An empty selector reads nothing.
 #[derive(Clone, Copy)]
 pub struct Slides {
 	pub item: &'static str,
@@ -56,7 +55,6 @@ pub struct Params {
 pub struct Obsidian<T: Impl> {
 	inner: T,
 	params: Params,
-	// The last chapter whose page links were renewed, with its fresh links.
 	renewed: RefCell<Option<(String, Vec<String>)>>,
 }
 

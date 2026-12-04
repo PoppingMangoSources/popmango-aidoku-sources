@@ -2,7 +2,10 @@ use crate::Params;
 use aidoku::{
 	ContentRating, MangaStatus, Result, Viewer,
 	alloc::{String, Vec},
-	imports::net::{Request, Response},
+	imports::{
+		html::Html,
+		net::{Request, Response},
+	},
 	prelude::*,
 };
 use serde::de::DeserializeOwned;
@@ -37,7 +40,6 @@ pub fn manga_slug(key: &str) -> Option<String> {
 	(!slug.is_empty() && !slug.contains('/')).then(|| slug.into())
 }
 
-// A series link pasted into search, which the app hands over as the query.
 pub fn pasted_slug(base_url: &str, query: &str) -> Option<String> {
 	let path = url_path(query.trim().strip_prefix(base_url)?).trim_matches('/');
 	path.strip_prefix("manga/")
@@ -45,7 +47,6 @@ pub fn pasted_slug(base_url: &str, query: &str) -> Option<String> {
 		.and_then(manga_slug)
 }
 
-// A chapter path's number, as in /manga/<slug>/chapter-12.5
 pub fn chapter_path_number(segment: &str) -> Option<f32> {
 	segment.strip_prefix("chapter-")?.parse().ok()
 }
@@ -78,7 +79,6 @@ fn tag_name(name: &str) -> String {
 	title
 }
 
-// The type and genres, sorted without repeating a name that differs only in case.
 pub fn tags<S: AsRef<str>>(series_type: Option<&str>, genres: &[S]) -> Vec<String> {
 	let mut tags: Vec<String> = series_type
 		.into_iter()
@@ -90,6 +90,22 @@ pub fn tags<S: AsRef<str>>(series_type: Option<&str>, genres: &[S]) -> Vec<Strin
 	tags.sort_unstable_by_key(|tag| tag.to_lowercase());
 	tags.dedup_by(|a, b| a.eq_ignore_ascii_case(b));
 	tags
+}
+
+pub fn description(html: &str) -> Option<String> {
+	let document = Html::parse_fragment(html).ok()?;
+	let paragraphs: Vec<String> = document
+		.select("p")
+		.into_iter()
+		.flatten()
+		.filter_map(|paragraph| paragraph.text())
+		.collect();
+	let text = if paragraphs.is_empty() {
+		document.select_first("body")?.text()?
+	} else {
+		paragraphs.join("\n\n")
+	};
+	(!text.is_empty()).then_some(text)
 }
 
 pub fn content_rating(tags: &[String]) -> ContentRating {
@@ -123,7 +139,6 @@ pub fn names(text: &str) -> Option<Vec<String>> {
 	(!names.is_empty()).then_some(names)
 }
 
-// A title that only repeats the chapter number is left out.
 pub fn chapter_title(raw: &str, number: f32) -> Option<String> {
 	let title = raw.trim().trim_start_matches('🔒').trim();
 	let rest = ["chapter ", "ch. ", "ch "]
