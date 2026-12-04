@@ -34,8 +34,10 @@ fn live_site_round_trip() {
 	assert_eq!(
 		layout,
 		[
+			("NEW MANGA UPDATES", "scroller"),
 			("HOT MANGA UPDATES", "scroller"),
-			("LATEST MANGA UPDATES", "chapters")
+			("LATEST MANGA UPDATES", "chapters"),
+			("Most Viewed Today", "scroller")
 		]
 	);
 
