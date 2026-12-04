@@ -75,11 +75,13 @@ catalogue carries mature series and the site offers no adult toggle.
 > ⚠️ An unset `released_at` comes as `0001-01-01T00:00:00Z`, not null, so a chapter falls back
 > to `created_at` when the release date is not after 1970 (`templates/obsidian/src/models.rs:168`).
 
-> ⚠️ In the app, `/api/v1` answered HTTP 403 on Renascans while its home page loaded
-> (2026-12-04): Latest Releases came up empty and details showed "HTTP 403". API calls now send
-> the headers a browser's `fetch()` does (`Accept: */*`, `Sec-Fetch-Dest/Mode/Site`), as the
-> keiyoushi client for these sites does and merged `en.templescan` does for its pages
-> (`templates/obsidian/src/helpers.rs:23`). Not yet confirmed on a device.
+> ⚠️ Renascans v6 returned HTTP 403 in the app despite its fetch headers. Controlled
+> browser calls on 2026-12-04 returned 403 with a root referrer and 200 with a full series
+> referrer, including with cookies omitted. API requests now use `/series` as their referrer,
+> matching the reference client's browse context. The portable Obsidian contract rejects
+> the root referrer across browse, home, genres, details and key-only reading. Image requests
+> also use `/series`: uncached browser checks returned 403 with the root referrer and 200
+> with `/series` or the chapter path, with cookies omitted. On-device behavior still needs confirmation.
 
 > ⚠️ Renascans' style classes carry a build hash, so its rows match on the end of the class
 > name (`[class$=_t]`, `a[class*=_slide]`). Its covers sit inside `<noscript>`; a parser that
@@ -102,7 +104,8 @@ Compared with keiyoushi's client for the same engine: it also offers an availabi
 price) filter, which this fork's rules leave out, and a `popular` sort where the site's own
 browse page sends `rating`, which the template follows.
 
-Unverified: every live request; the review tests run on captured pages and a device check is
-still needed. [[obsidian-kkantan-rows]] holds the verdict for each kkantan row. The upstream
+Browser evidence confirms the public listing, details and free chapter APIs. Native live
+runner requests from this server remain blocked by Cloudflare, and device verification is
+still pending. [[obsidian-kkantan-rows]] holds the verdict for each kkantan row. The upstream
 submission is the `fix-ken` branch, which `scripts/check-upstream-scope.py` maps to this
 template.

@@ -9,7 +9,25 @@ class Responses(http.server.BaseHTTPRequestHandler):
         kind = path.rsplit("/", 1)[-1]
         status = 200
         body = ""
-        if path.startswith("/madara"):
+        if path.startswith("/obsidian-image/"):
+            if self.headers.get("Referer") != f"http://{self.headers['Host']}/series":
+                status = 403
+            body = "Page"
+        elif path.startswith("/api/v1/"):
+            if self.headers.get("Referer") != f"http://{self.headers['Host']}/series":
+                status = 403
+                body = "Root referrer rejected"
+            elif path == "/api/v1/manga":
+                body = json.dumps([{"title": "Title", "slug": "title", "recent_chapters": [{"id": 1, "chapter_number": 1}]}])
+            elif path == "/api/v1/manga/title":
+                body = json.dumps({"title": "Title", "slug": "title", "chapters": [{"id": 1, "chapter_number": 1}]})
+            elif path == "/api/v1/genres":
+                body = json.dumps([{"title": "Action"}])
+            elif path == "/api/v1/chapters/1":
+                body = json.dumps({"content": [f"http://{self.headers['Host']}/obsidian-image/1", f"http://{self.headers['Host']}/obsidian-image/2"]})
+            else:
+                status = 404
+        elif path.startswith("/madara"):
             query = parse_qs(urlsplit(self.path).query)
             if kind == "search":
                 if query.get("genre[]") != ["action-id"] or "genre" in query or query.get("page") != ["2"]:

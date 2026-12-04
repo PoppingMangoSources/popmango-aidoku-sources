@@ -19,11 +19,11 @@ pub fn check_response(response: Response, url: &str) -> Result<Response> {
 	Ok(response)
 }
 
-// The API refuses calls without the headers the site's own fetch() sends.
+// Some API routes reject the site root as a referrer, including with fetch headers.
 pub fn request(params: &Params, url: &str) -> Result<Request> {
 	Ok(Request::get(url)?
 		.header("Accept", "*/*")
-		.header("Referer", &format!("{}/", params.base_url))
+		.header("Referer", &format!("{}/series", params.base_url))
 		.header("Sec-Fetch-Dest", "empty")
 		.header("Sec-Fetch-Mode", "cors")
 		.header("Sec-Fetch-Site", "same-origin")

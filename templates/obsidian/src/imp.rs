@@ -247,7 +247,7 @@ pub trait Impl {
 				}
 			};
 		}
-		Ok(Request::get(url)?.header("Referer", &format!("{}/", params.base_url)))
+		Ok(Request::get(url)?.header("Referer", &format!("{}/series", params.base_url)))
 	}
 
 	fn handle_deep_link(&self, params: &Params, url: String) -> Result<Option<DeepLinkResult>> {
