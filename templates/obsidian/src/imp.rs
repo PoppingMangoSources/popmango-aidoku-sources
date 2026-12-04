@@ -1,8 +1,8 @@
 use crate::{
 	PAGE_SIZE, Params, SORTS,
 	helpers::{
-		chapter_path_number, check_response, get_json, is_expired, manga_slug, pasted_slug,
-		request, url_path,
+		chapter_path_number, check_response, get_json, image_url, is_expired, manga_slug,
+		pasted_slug, request, url_path,
 	},
 	home,
 	models::{Genre, Pages, Series, SeriesDetails},
@@ -29,10 +29,11 @@ fn details(params: &Params, slug: &str) -> Result<Option<SeriesDetails>> {
 
 fn chapter_urls(params: &Params, id: &str) -> Result<Vec<String>> {
 	let pages: Pages = get_json(params, &format!("/api/v1/chapters/{id}"))?;
-	if pages.content.iter().any(String::is_empty) {
-		bail!("Chapter has a missing page");
-	}
-	Ok(pages.content)
+	pages
+		.content
+		.into_iter()
+		.map(|path| image_url(params.base_url, &path))
+		.collect()
 }
 
 pub fn browse_query(
@@ -219,9 +220,10 @@ pub trait Impl {
 		&self,
 		params: &Params,
 		renewed: &RefCell<Option<(String, Vec<String>)>>,
-		mut url: String,
+		url: String,
 		context: Option<PageContext>,
 	) -> Result<Request> {
+		let mut url = image_url(params.base_url, &url)?;
 		let now = current_date();
 		if let Some(chapter) = context.as_ref().and_then(|context| context.get("chapter"))
 			&& is_expired(&url, now)

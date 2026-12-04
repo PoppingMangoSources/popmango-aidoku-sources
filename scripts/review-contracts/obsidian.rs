@@ -3,7 +3,9 @@
 #[cfg(test)]
 mod contracts {
 	use aidoku::{
-		Chapter, DynamicFilters, Home, ImageRequestProvider, Manga, PageContent, Source, alloc::vec,
+		Chapter, DynamicFilters, Home, ImageRequestProvider, Manga, PageContent, PageContext,
+		Source,
+		alloc::{format, vec},
 	};
 	use aidoku_test::aidoku_test;
 	use obsidian::{Impl, Obsidian, Params, Row};
@@ -65,7 +67,7 @@ mod contracts {
 				)
 				.unwrap()
 				.len(),
-			2
+			3
 		);
 	}
 
@@ -81,19 +83,53 @@ mod contracts {
 				},
 			)
 			.unwrap();
-		for page in pages {
+		for (index, page) in pages.into_iter().enumerate() {
 			let PageContent::Url(url, context) = page.content else {
 				panic!("expected image URL")
 			};
-			assert_eq!(
-				source
-					.get_image_request(url, context)
-					.unwrap()
-					.send()
-					.unwrap()
-					.status_code(),
-				200
+			let expected = aidoku::alloc::format!(
+				"{}/uploads/obsidian-image/{}?exp=9999999999&sig=one%2Btwo",
+				env!("AIDOKU_REVIEW_BASE_URL"),
+				index + 1
 			);
+			assert_eq!(url, expected);
+			let request = source.get_image_request(url, context).unwrap();
+			assert_eq!(request.url(), Some(&expected));
+			let response = request.send().unwrap();
+			assert_eq!(response.status_code(), 200);
+			assert_eq!(
+				response.get_header("Content-Type").as_deref(),
+				Some("image/png")
+			);
+			assert!(
+				response
+					.get_data()
+					.unwrap()
+					.starts_with(b"\x89PNG\r\n\x1a\n")
+			);
+		}
+	}
+
+	#[aidoku_test]
+	fn review_contract_cached_relative_images_renew() {
+		let source = Obsidian::<Site>::new();
+		let mut context = PageContext::new();
+		context.insert("chapter".into(), "1".into());
+		for number in [1, 2] {
+			let request = source
+				.get_image_request(
+					format!("obsidian-image/{number}?exp=1&sig=expired"),
+					Some(context.clone()),
+				)
+				.unwrap();
+			assert_eq!(
+				request.url().unwrap(),
+				&format!(
+					"{}/uploads/obsidian-image/{number}?exp=9999999999&sig=one%2Btwo",
+					env!("AIDOKU_REVIEW_BASE_URL")
+				)
+			);
+			assert_eq!(request.send().unwrap().status_code(), 200);
 		}
 	}
 }

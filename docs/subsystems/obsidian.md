@@ -37,8 +37,9 @@ catalogue carries mature series and the site offers no adult toggle.
 - **Details:** `/api/v1/manga/{slug}` returns the series and every chapter in one response, so
   there is no partial result. Keys are slugs; Ken Scans keeps `breakingChangeVersion` 2 from
   the move off numeric Iken ids.
-- **Pages:** `/api/v1/chapters/{id}` returns absolute signed links; a blank link fails the
-  chapter rather than leaving a hole (`templates/obsidian/src/imp.rs:30`).
+- **Pages:** `/api/v1/chapters/{id}` returns signed `content/...` paths. Resolve them under
+  the site's `/uploads/` directory and keep the query string intact. Root-relative and
+  absolute links also work; a blank link fails the chapter rather than leaving a hole (`templates/obsidian/src/imp.rs:30`).
 - **Home:** one page request and one API request, sent together (`templates/obsidian/src/home.rs:263`).
   Each `Row` is named after the markup that draws it, and the template owns its selectors, so a
   consumer lists rows and headings only, as upstream Toonz consumers do
@@ -61,7 +62,8 @@ catalogue carries mature series and the site offers no adult toggle.
 > ⚠️ Page links carry a 30-minute `exp=` signature. Pages keep the chapter id in their
 > `PageContext`, and `get_image_request` refetches the chapter once when a link has expired,
 > caching the fresh links for the remaining pages (`templates/obsidian/src/imp.rs:219`).
-> Without that, a chapter left open past the expiry fails mid-read.
+> Without that, a chapter left open past the expiry fails mid-read. Normalize both the
+> initial and renewed URLs before matching them, including relative URLs cached by v7.
 
 > ⚠️ `browse_query` pushes `q` only inside `if query.is_some()`: `QueryParameters::push` with
 > `None` writes a bare `q`, which the API reads as a search for nothing. The home's latest

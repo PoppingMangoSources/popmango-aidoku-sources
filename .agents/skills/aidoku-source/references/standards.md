@@ -675,6 +675,7 @@ is in `docs/operations/obsidian-kkantan-rows.md`.
 | A big scroller's slides showed no status although the site's slide shows it | `BigScroller` has no status slot: put the slide's status badge first in its tags, from the markup already loaded. | R |
 | Comments such as "The home page's Latest Releases." and "A chapter path's number, as in /manga/<slug>/chapter-12.5" over code that says the same (owner's correction, after a review that had already cut comments) | Read each comment as the reviewer would: delete it unless the code cannot say why (a site quirk, an order that matters, a runner difference). Test comments follow the same rule. | R |
 | Page links signed with `exp=` that expire after 30 minutes | Put the chapter id in each page's `PageContext`; in `get_image_request`, renew an expired link from one chapter request cached for that chapter, never one request per page. | — |
+| Renascans v7 loaded 11 page entries but the reader spun because `content/...` API paths were passed through as image URLs | Compare raw API page strings with rendered `img.src`. Resolve relative paths under the site's `/uploads/` directory, preserve signed queries exactly, and apply the same conversion before page renewal and to cached page-list inputs. The browser confirmed the mapping on all 11 entries; the portable regression downloads image bytes from relative, root-relative and absolute fixtures. | R |
 
 ## Product rules
 

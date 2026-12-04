@@ -2,7 +2,7 @@
 
 use crate::{
 	Impl, Obsidian, Params, Row,
-	helpers::{chapter_title, content_rating, is_expired, manga_slug, status, tags},
+	helpers::{chapter_title, content_rating, image_url, is_expired, manga_slug, status, tags},
 	home::layout,
 	imp::browse_query,
 	models::{Series, SeriesDetails},
@@ -416,6 +416,18 @@ fn review_helpers() {
 	assert!(is_expired("https://x/p.webp?exp=100&sig=a#9", 90));
 	assert!(!is_expired("https://x/p.webp?exp=4102444800&sig=a#9", 90));
 	assert!(!is_expired("https://x/p.webp", 90));
+}
+
+#[aidoku_test]
+fn review_image_urls_preserve_signatures() {
+	let path = "content/title/56/page.webp?exp=9999999999&sig=one%2Btwo";
+	let expected = format!("{RENA_URL}/uploads/{path}");
+	for url in [path.into(), format!("/uploads/{path}"), expected.clone()] {
+		assert_eq!(image_url(RENA_URL, &url).unwrap(), expected);
+	}
+	for url in ["", " ", "\n"] {
+		assert!(image_url(RENA_URL, url).is_err());
+	}
 }
 
 #[aidoku_test]

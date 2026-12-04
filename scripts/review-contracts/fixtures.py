@@ -1,3 +1,4 @@
+import base64
 import http.server
 import json
 from urllib.parse import parse_qs, urlsplit
@@ -9,10 +10,12 @@ class Responses(http.server.BaseHTTPRequestHandler):
         kind = path.rsplit("/", 1)[-1]
         status = 200
         body = ""
-        if path.startswith("/obsidian-image/"):
+        content_type = "text/html; charset=utf-8"
+        if path.startswith("/uploads/obsidian-image/"):
             if self.headers.get("Referer") != f"http://{self.headers['Host']}/series":
                 status = 403
-            body = "Page"
+            content_type = "image/png"
+            body = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=")
         elif path.startswith("/api/v1/"):
             if self.headers.get("Referer") != f"http://{self.headers['Host']}/series":
                 status = 403
@@ -24,7 +27,7 @@ class Responses(http.server.BaseHTTPRequestHandler):
             elif path == "/api/v1/genres":
                 body = json.dumps([{"title": "Action"}])
             elif path == "/api/v1/chapters/1":
-                body = json.dumps({"content": [f"http://{self.headers['Host']}/obsidian-image/1", f"http://{self.headers['Host']}/obsidian-image/2"]})
+                body = json.dumps({"content": ["obsidian-image/1?exp=9999999999&sig=one%2Btwo", "/uploads/obsidian-image/2?exp=9999999999&sig=one%2Btwo", f"http://{self.headers['Host']}/uploads/obsidian-image/3?exp=9999999999&sig=one%2Btwo"]})
             else:
                 status = 404
         elif path.startswith("/madara"):
@@ -143,9 +146,9 @@ class Responses(http.server.BaseHTTPRequestHandler):
             elif path.startswith("/mangathemesia/"):
                 body = f'<div id="readerarea">{text}</div><script>ts_reader.run({{"is_novel":true,"images":[]}})</script>'
         self.send_response(status)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Type", content_type)
         self.end_headers()
-        self.wfile.write(body.encode())
+        self.wfile.write(body if isinstance(body, bytes) else body.encode())
 
     def log_message(self, *_args):
         pass

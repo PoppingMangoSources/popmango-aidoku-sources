@@ -35,6 +35,22 @@ pub fn get_json<T: DeserializeOwned>(params: &Params, path: &str) -> Result<T> {
 	check_response(request(params, &url)?.send()?, &url)?.get_json_owned()
 }
 
+pub fn image_url(base_url: &str, path: &str) -> Result<String> {
+	let path = path.trim();
+	if path.is_empty() {
+		bail!("Chapter has a missing page");
+	}
+	Ok(
+		if path.starts_with("https://") || path.starts_with("http://") {
+			path.into()
+		} else if path.starts_with('/') {
+			format!("{base_url}{path}")
+		} else {
+			format!("{base_url}/uploads/{path}")
+		},
+	)
+}
+
 pub fn manga_slug(key: &str) -> Option<String> {
 	let path = url_path(key).trim_matches('/');
 	let slug = path
