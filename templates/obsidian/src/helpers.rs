@@ -96,7 +96,6 @@ pub fn tags<S: AsRef<str>>(series_type: Option<&str>, genres: &[S]) -> Vec<Strin
 	tags
 }
 
-// The wrapper works in the test runner too, where a fragment has no body to select.
 fn html_text(html: &str) -> Option<String> {
 	Html::parse(format!("<div id=text>{html}</div>"))
 		.ok()?
@@ -105,7 +104,6 @@ fn html_text(html: &str) -> Option<String> {
 		.filter(|text| !text.is_empty())
 }
 
-// Details render Markdown, where a line break needs two trailing spaces.
 pub fn description(html: &str) -> Option<String> {
 	let mut text = html.replace(['\r', '\n'], " ");
 	for (tag, value) in [

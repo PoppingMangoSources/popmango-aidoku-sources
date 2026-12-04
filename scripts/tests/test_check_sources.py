@@ -175,6 +175,20 @@ class CardRuleTests(unittest.TestCase):
         checks.check_rust(self.source, False)
         self.assertEqual(checks.failures, [])
 
+    def test_empty_template_value_notes(self):
+        (self.source / 'src').mkdir()
+        for manifest, body, noted in [
+            ('[dependencies]\ntheme = { path = "../../templates/theme" }\n', 'home_rows: &[("", Row::Slides)],\n', True),
+            ('[dependencies]\ntheme = { path = "../../templates/theme" }\n', 'title: "",\n', True),
+            ('[dependencies]\ntheme = { path = "../../templates/theme" }\n', 'home_rows: &[Row::Slides, Row::Latest("Latest")],\n', False),
+            ('[dependencies]\naidoku = "0.3"\n', 'let title = text.unwrap_or("");\nformat!("{}", "");\n', False),
+        ]:
+            checks.notes.clear()
+            (self.source / 'Cargo.toml').write_text(manifest)
+            (self.source / 'src/lib.rs').write_text(body)
+            checks.check_rust(self.source, False)
+            self.assertEqual(any('empty string' in n for n in checks.notes), noted, body)
+
     def test_redundant_tag_style_fails(self):
         path = self.source / 'res/filters.json'
         path.write_text('[\n\t{"type": "multi-select", "id": "genre", "isGenre": true, "usesTagStyle": true, "options": []}\n]\n')

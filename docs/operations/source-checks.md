@@ -258,6 +258,12 @@ without a width, and an Option that is unwrapped and wrapped again
 > Merged sources hit each one (6, 4, 2, 14 and 6 on 2026-12-04), so they stay notes. The
 > empty-query failure now matches `query.map(str::trim)`, which its old pattern skipped.
 
+> ⚠️ A template consumer's `lib.rs` that hands the template `""` gets a note
+> (`scripts/check-sources.py:327`): the obsidian consumers once used it for "no heading" and "no
+> selector", which the owner corrected to a template-owned `Row` enum. Nine merged consumers
+> pass an empty string on 2026-12-04, so it stays a note; it reads only a `Cargo.toml` that
+> paths into `templates/`.
+
 ## Version bump
 
 > ⚠️ The bump rule runs only with `--base` (`scripts/check-sources.py:337`), comparing

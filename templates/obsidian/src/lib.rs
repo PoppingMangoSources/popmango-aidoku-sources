@@ -20,10 +20,8 @@ mod test;
 pub use imp::Impl;
 
 const PAGE_SIZE: usize = 24;
-// In the sort filter's order.
 const SORTS: [&str; 4] = ["newest", "rating", "title", "chapters"];
 
-// The home page's rows, each named after the markup that draws it; the slides have no heading.
 #[derive(Clone, Copy)]
 pub enum Row {
 	Carousel,

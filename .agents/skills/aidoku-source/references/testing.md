@@ -68,7 +68,12 @@ Running them:
 - `ElementHelpers::text_with_newlines()` re-parses the element as a fragment and reads its
   `body`, which the runner's fragment lacks, so it returns `None` there for every input (verified
   on the madara template, whose descriptions use it). The app's fragment has a `body`, so check
-  those descriptions in the app rather than asserting them.
+  those descriptions in the app rather than asserting them. To parse an HTML string in a way
+  both can test, wrap it in `<div id=text>` and select that, as the obsidian template's
+  `html_text` does.
+- A generated or regenerated test file is unformatted until `cargo fmt` runs in the crate that
+  owns it. Format that crate last, after any script that rewrites it: the pre-push hook refused
+  an obsidian push whose template `test.rs` had been regenerated from a consumer's directory.
 - Sites behind Cloudflare can refuse the sandbox outright (403 "Attention Required" for curl
   and headless Chromium alike, `en.novelarchive`). Their live tests then fail on the network, not
   the code; read the site through Firecrawl and say the live suite could not run. Firecrawl strips

@@ -323,6 +323,8 @@ OPTION_PUSH = re.compile(r'\.(?:push|push_encoded|set)\(\s*"([^"]+)",\s*([a-z_]\
 INHERENT_INTO_MANGA = re.compile(r"\bfn into_manga\(self\)\s*->\s*Manga\b")
 HAND_TIMESTAMP = re.compile(r"\bNaiveDateTime::parse_from_str\(")
 BLANK_PAGE_URLS = re.compile(r"\.filter\(\|(\w*url\w*)\|\s*!\1\.is_empty\(\)\)")
+# An empty string handed to a template as "none", as the obsidian consumers' home rows were.
+EMPTY_TEMPLATE_VALUE = re.compile(r'(?:\(|:\s*)""(?:\.into\(\))?\s*[,)]')
 # A pasted link may be trimmed before matching the base url, as multi.mangaball does.
 TRIMMED_QUERY = re.compile(r"\bquery(?:\.as_deref\(\))?\s*\.(?:map\(str::trim\)|trim\(\))(?!\.strip_prefix)")
 # `text()` returns normalized, trimmed text (es.eternalmangas review)
@@ -557,6 +559,12 @@ def check_rust(source: Path, single_language: bool) -> None:
         if path.name == "test.rs":
             continue
         body = path.read_text()
+        manifest = source / "Cargo.toml"
+        if path.name == "lib.rs" and manifest.exists() and "templates/" in manifest.read_text():
+            # Owner's correction on the obsidian consumers: "" stood for "no heading" and "no selector".
+            for match in EMPTY_TEMPLATE_VALUE.finditer(body):
+                at = body.count("\n", 0, match.start()) + 1
+                note(path, f"line {at} passes an empty string to the template; say \"none\" with an Option or a variant without the value")
         if path.name == "lib.rs" and has_home and re.search(r"\bimpl\s+Dynamic(?:Filters|Settings)\s+for\b", body):
             note(path, "implements DynamicFilters or DynamicSettings in lib.rs alongside home.rs; put dynamic filter and setting builders in filters.rs")
         if path.name == "home.rs":

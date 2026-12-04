@@ -2,9 +2,9 @@
 	"info": {
 		"id": "en.renascans",
 		"name": "Renascans",
-		"version": 5,
+		"version": 6,
 		"url": "https://renascans.net",
-		"contentRating": 0,
+		"contentRating": 1,
 		"languages": [
 			"en"
 		],

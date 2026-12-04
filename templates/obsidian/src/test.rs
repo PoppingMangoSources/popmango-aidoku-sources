@@ -234,7 +234,6 @@ fn review_renascans_home_rows_in_site_order() {
 			.unwrap()
 			.starts_with("His wife has gone missing.")
 	);
-	// The site cuts these at 400 characters, mid-word.
 	assert!(
 		featured[2]
 			.description

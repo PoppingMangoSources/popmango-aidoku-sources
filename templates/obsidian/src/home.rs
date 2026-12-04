@@ -74,7 +74,6 @@ fn cover(element: &Element) -> Option<String> {
 		})
 }
 
-// Without a title selector, the title is the cover's alt text.
 fn card(element: &Element, title: Option<&str>) -> Option<Manga> {
 	let href = match element.attr("href") {
 		Some(href) => href,
@@ -125,7 +124,6 @@ fn slide(element: &Element, slides: &Slides) -> Option<Manga> {
 		.collect();
 	let mut tags = tags(series_type.as_deref(), &genres);
 	manga.content_rating = content_rating(&tags);
-	// A big scroller has no status of its own to show.
 	if let Some(badge) = status_badge {
 		tags.insert(0, tag_name(&badge));
 	}

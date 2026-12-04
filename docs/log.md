@@ -355,3 +355,7 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
   markup, sends browser fetch headers to the API (Renascans answered 403), splits credits on
   `,` and `/`, keeps `<br>` breaks, ignores year-one release dates and shows a slide's status
   in its tags. [[obsidian-kkantan-rows]] marks rows 116 and 117 fixed.
+
+- 2026-12-04: Rated Renascans 1 in [[obsidian]]; the skill now asks recon to count credit
+  separators, description tags, date sentinels and request headers from captures, and
+  `check-sources.py` notes an empty string handed to a template as "none" ([[source-checks]]).

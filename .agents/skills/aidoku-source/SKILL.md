@@ -48,6 +48,11 @@ against the live site first.
 5. **Write down before coding:** the URL for home sections, search, details, chapter list
    and pages; every filter the site offers and the parameter it sends; the pagination
    signal; what a cleared selection sends.
+6. **Count, don't assume, from captures of several series:** every separator in credit
+   fields (obsidian credits use `,` and `/`), every tag in descriptions (`<p>` and `<br>`),
+   sentinel values such as a year-one date for "unset", and where the site truncates text.
+   Compare the request headers with the reference client's: a 403 on the API that the
+   browser doesn't get usually means a missing `Accept`, `Referer` or `Sec-Fetch-*` header.
 
 Port everything the site offers: every filter, every sort, every home row it shows.
 
@@ -103,6 +108,10 @@ that shipped:
 - [ ] `status`, `content_rating`, `viewer` set on details when the site has them
 - [ ] Synopsis parsing covers short and expanded layouts plus missing/empty text. Credit lists
       split verified separators, trim/omit blanks and deduplicate within each role in site order.
+      HTML descriptions keep paragraphs and `<br>` breaks the way merged sources render them.
+- [ ] A template consumer names its rows and headings only; the template owns every selector
+      and markup variant. No `""` stands for "none": use an `Option` or a variant without the
+      value (`check-sources.py` notes it)
 - [ ] Author/artist selectors cannot match comments or descriptions; author search needs useful
       author data, not only an empty result for an impossible name. A site with mislabeled types
       may opt into an optional viewer override while other consumers retain their mapping.

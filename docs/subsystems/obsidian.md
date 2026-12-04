@@ -26,6 +26,8 @@ each consumer is a `Params` block with its base URL and its home rows in site or
 `templates/iken/src/v2.rs` until 2026-12-04; [[iken-template]] covers the original API only.
 Endpoints and home markup come from pages captured in the owner's browser on 2026-12-03,
 because both sites answer this server with Cloudflare 403.
+Renascans is rated 1 (`sources/en.renascans/res/source.json:7`) on the owner's call, as its
+catalogue carries mature series and the site offers no adult toggle.
 
 - **Browse:** `/api/v1/manga` with `limit`, `offset`, `sort` (`newest`, `rating`, `title`,
   `chapters`), `q`, `type`, `status`, comma-joined `genres`/`exclude_genres`,
