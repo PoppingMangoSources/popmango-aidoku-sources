@@ -1,12 +1,12 @@
 #![no_std]
 use aidoku::{Source, prelude::*};
-use keyoapp::{Impl, Keyoapp, Params};
+use keyoapp::{ImplV2, KeyoappV2, Params};
 
-const BASE_URL: &str = "https://genztoons.org";
+const BASE_URL: &str = "https://genztoons.net";
 
 struct GenzToon;
 
-impl Impl for GenzToon {
+impl ImplV2 for GenzToon {
 	fn new() -> Self {
 		Self
 	}
@@ -14,10 +14,9 @@ impl Impl for GenzToon {
 	fn params(&self) -> Params {
 		Params {
 			base_url: BASE_URL.into(),
-			// The site's Pinned Series lists the same series as Latest Updates
-			hidden_rows: &["Pinned Series"],
+			hidden_rows: &["Discounted Series"],
 		}
 	}
 }
 
-register_source!(Keyoapp<GenzToon>, Home, DeepLinkHandler);
+register_source!(KeyoappV2<GenzToon>, Home, DeepLinkHandler);

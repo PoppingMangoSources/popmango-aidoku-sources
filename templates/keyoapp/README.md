@@ -8,6 +8,11 @@
 register_source!(KeyoappV2<Site>, Home, DeepLinkHandler);
 ```
 
+## Locked Chapters
+
+`KeyoappV2` hides coin chapters unless the `showLocked` setting is on. To offer it, add a
+`res/settings.json` switch with key `showLocked`, default `false`.
+
 ## Updating Filters
 
 Use the site's type, genre and status values in the consumer's `res/filters.json`.

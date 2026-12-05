@@ -1,12 +1,12 @@
 #![no_std]
 use aidoku::{Source, prelude::*};
-use keyoapp::{Impl, Keyoapp, Params};
+use keyoapp::{ImplV2, KeyoappV2, Params};
 
-const BASE_URL: &str = "https://timelesstoons.org";
+const BASE_URL: &str = "https://timelesstoons.net";
 
 struct TimelessToons;
 
-impl Impl for TimelessToons {
+impl ImplV2 for TimelessToons {
 	fn new() -> Self {
 		Self
 	}
@@ -14,9 +14,9 @@ impl Impl for TimelessToons {
 	fn params(&self) -> Params {
 		Params {
 			base_url: BASE_URL.into(),
-			..Default::default()
+			hidden_rows: &["Discounted Series"],
 		}
 	}
 }
 
-register_source!(Keyoapp<TimelessToons>, Home, DeepLinkHandler);
+register_source!(KeyoappV2<TimelessToons>, Home, DeepLinkHandler);

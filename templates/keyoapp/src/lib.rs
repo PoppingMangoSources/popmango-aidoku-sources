@@ -9,6 +9,7 @@ mod helpers;
 pub mod home;
 mod imp;
 mod models;
+mod settings;
 mod v2;
 
 pub use imp::Impl;

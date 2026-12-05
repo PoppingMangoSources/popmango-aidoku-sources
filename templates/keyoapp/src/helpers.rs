@@ -81,7 +81,7 @@ pub fn labelled(html: &Document, label: &str) -> Option<String> {
 
 pub fn names(text: &str) -> Option<Vec<String>> {
 	let mut names: Vec<String> = Vec::new();
-	for name in text.split([',', '&']).map(str::trim) {
+	for name in text.split([',', '&', '/']).map(str::trim) {
 		if !name.is_empty() && !names.iter().any(|existing| existing == name) {
 			names.push(name.into());
 		}
@@ -99,7 +99,7 @@ pub fn series_key(path: &str) -> Option<String> {
 }
 
 pub fn status(text: &str) -> MangaStatus {
-	match text.to_lowercase().as_str() {
+	match text.to_lowercase().trim_end_matches(" series") {
 		"ongoing" => MangaStatus::Ongoing,
 		"completed" => MangaStatus::Completed,
 		"dropped" => MangaStatus::Cancelled,
@@ -320,6 +320,21 @@ pub fn labelled_block(html: &Document, label: &str) -> Option<String> {
 			.map(|value| value.trim().to_string())
 			.filter(|value| !value.is_empty())
 	})
+}
+
+// A third series layout lists each name beside its role
+pub fn credits(html: &Document, role: &str) -> Option<Vec<String>> {
+	let people: Vec<String> = html
+		.select(".l3-person")?
+		.filter(|person| {
+			person
+				.select_first(".l3-role")
+				.and_then(|label| label.text())
+				.is_some_and(|label| label == role)
+		})
+		.filter_map(|person| person.select_first(".truncate")?.text())
+		.collect();
+	names(&people.join(","))
 }
 
 pub fn manga_from_card(card: &Element, base_url: &str) -> Option<Manga> {
