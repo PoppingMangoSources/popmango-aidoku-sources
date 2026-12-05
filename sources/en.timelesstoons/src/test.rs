@@ -2,8 +2,8 @@
 
 use super::*;
 use aidoku::{
-	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, Home, Manga, MangaPageResult,
-	MangaStatus, PageContent, Viewer,
+	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, Home, HomeComponentValue, Manga,
+	MangaPageResult, MangaStatus, PageContent, Viewer,
 	alloc::{String, Vec, format, vec},
 	imports::defaults::{DefaultValue, defaults_set},
 };
@@ -18,6 +18,16 @@ const STATUS: &str = "completed";
 const CREDITED: &str = "/that-s-not-love";
 const LOCKED: &str = CREDITED;
 const COMIC: &str = CREDITED;
+// The home sections the owner asked for, in order, with their layout
+const HOME: &[(&str, &str)] = &[
+	("Featured Series", "big"),
+	("Trending Now", "row"),
+	("Recently Updated", "latest"),
+	("Editor's Choice", "row"),
+	("Newly Added Series", "big"),
+];
+// Featured cards name the type before the genres
+const TYPES: &[&str] = &["Manga", "Manhwa", "Manhua", "Mangatoon", "Novel"];
 
 fn source() -> KeyoappV2<TimelessToons> {
 	KeyoappV2::new()
@@ -242,21 +252,117 @@ fn novel_chapters_load() {
 	}));
 }
 
+fn shape(value: &HomeComponentValue) -> &'static str {
+	match value {
+		HomeComponentValue::BigScroller { .. } => "big",
+		HomeComponentValue::Scroller { .. } => "row",
+		HomeComponentValue::MangaChapterList { .. } => "latest",
+		_ => "other",
+	}
+}
+
+fn recent_locks() -> Vec<bool> {
+	source()
+		.get_home()
+		.unwrap()
+		.components
+		.into_iter()
+		.find_map(|component| match component.value {
+			HomeComponentValue::MangaChapterList { entries, .. } => Some(
+				entries
+					.into_iter()
+					.map(|entry| entry.chapter.locked)
+					.collect(),
+			),
+			_ => None,
+		})
+		.unwrap()
+}
+
 #[aidoku_test]
-fn home_follows_the_site_without_discounts() {
+fn review_home_layout() {
+	let sections: Vec<(&str, &str)> = TimelessToons::new()
+		.params()
+		.home_rows
+		.iter()
+		.map(|(title, _, layout)| {
+			let layout = match layout {
+				Layout::Row => "row",
+				Layout::Big => "big",
+				Layout::Ranked(_) => "ranked",
+				Layout::Chapters => "latest",
+			};
+			(*title, layout)
+		})
+		.collect();
+	assert_eq!(sections, HOME);
+}
+
+#[aidoku_test]
+fn home_follows_the_order_asked_for() {
+	defaults_set("showLocked", DefaultValue::Bool(false));
 	let home = source().get_home().unwrap();
-	let titles: Vec<&str> = home
+	let sections: Vec<(&str, &str)> = home
 		.components
 		.iter()
-		.filter_map(|component| component.title.as_deref())
+		.map(|component| (component.title.as_deref().unwrap(), shape(&component.value)))
 		.collect();
-	assert!(titles.contains(&"Featured Series"), "{titles:?}");
-	assert!(titles.contains(&"Recently Updated"), "{titles:?}");
-	assert!(!titles.contains(&"Discounted Series"), "{titles:?}");
-	let mut unique = titles.clone();
-	unique.sort_unstable();
-	unique.dedup();
-	assert_eq!(unique.len(), titles.len(), "rows repeat");
+	assert_eq!(sections, HOME);
+	for component in home.components {
+		let title = component.title.unwrap();
+		match component.value {
+			HomeComponentValue::BigScroller { entries, .. } => {
+				assert!(entries.len() > 1, "{title}");
+				for manga in &entries {
+					assert!(
+						manga.cover.is_some() && manga.description.is_some(),
+						"{title}"
+					);
+					// Some cards list no genres at all
+					let tags = manga.tags.as_deref().unwrap_or_default();
+					assert!(
+						tags.iter()
+							.all(|tag| tag.chars().next().is_some_and(|c| !c.is_lowercase())),
+						"{tags:?}"
+					);
+				}
+				assert!(
+					entries.iter().filter(|manga| manga.tags.is_some()).count() * 2 > entries.len(),
+					"{title}"
+				);
+				if title == "Featured Series" {
+					assert!(entries.iter().all(|manga| {
+						manga
+							.tags
+							.as_ref()
+							.is_some_and(|tags| TYPES.contains(&tags[0].as_str()))
+					}));
+				} else {
+					assert!(entries.iter().any(|manga| manga.authors.is_some()));
+				}
+			}
+			HomeComponentValue::Scroller { entries, .. } => assert!(!entries.is_empty(), "{title}"),
+			HomeComponentValue::MangaChapterList { entries, .. } => {
+				assert!(!entries.is_empty(), "{title}");
+				// The runner cannot parse the ISO `datetime`, so dates are checked in the app
+				assert!(entries.iter().all(|entry| {
+					entry.chapter.url.is_none() && entry.chapter.key.starts_with(&entry.manga.key)
+				}));
+			}
+			_ => panic!("{title}"),
+		}
+	}
+}
+
+#[aidoku_test]
+fn home_recent_chapters_follow_the_setting() {
+	defaults_set("showLocked", DefaultValue::Bool(true));
+	let all = recent_locks();
+	defaults_set("showLocked", DefaultValue::Bool(false));
+	let free = recent_locks();
+	// Most recent rows are coin chapters on this site
+	assert!(all.iter().any(|locked| *locked), "{all:?}");
+	assert!(free.iter().all(|locked| !locked), "{free:?}");
 }
 
 #[aidoku_test]

@@ -1,10 +1,10 @@
 use crate::{
 	Params,
 	helpers::{
-		chapter_date, chapter_parts, content_rating, credits, fetch, fetch_json, labelled_block,
-		manga_from_card, manga_from_page, names, novel_text, status, viewer,
+		chapter_date, chapter_parts, content_rating, credits, fetch, fetch_all, fetch_json,
+		labelled_block, manga_from_card, manga_from_page, names, novel_text, status, tags, viewer,
 	},
-	home::parse_home_v2,
+	home::{Feed, parse_home_v2, parse_home_v2_rows},
 	models::{ChaptersResponse, SearchResponse},
 	settings,
 };
@@ -16,7 +16,10 @@ use aidoku::{
 		string::{PlainText, StripPrefixOrSelf},
 		uri::QueryParameters,
 	},
-	imports::{html::Html, std::send_partial_result},
+	imports::{
+		html::{Document, Html},
+		std::send_partial_result,
+	},
 	prelude::*,
 };
 
@@ -146,15 +149,14 @@ pub trait ImplV2 {
 				.or_else(|| states.into_iter().next());
 			manga.viewer = kind.map(|kind| viewer(&kind)).unwrap_or_default();
 			manga.status = state.map(|state| status(&state)).unwrap_or_default();
-			let tags: Vec<String> = html
-				.select(".l2-tagline a")
-				.filter(|links| !links.is_empty())
-				.or_else(|| html.select("a[href*='tag%5B%5D']"))
-				.into_iter()
-				.flatten()
-				.filter_map(|link| link.text())
-				.map(|tag| tag.trim().into())
-				.collect();
+			let tags = tags(
+				html.select(".l2-tagline a")
+					.filter(|links| !links.is_empty())
+					.or_else(|| html.select("a[href*='tag%5B%5D']"))
+					.into_iter()
+					.flatten()
+					.filter_map(|link| link.text()),
+			);
 			manga.content_rating = content_rating(tags.iter().map(String::as_str));
 			manga.tags = (!tags.is_empty()).then_some(tags);
 			manga.url = Some(url);
@@ -237,6 +239,21 @@ pub trait ImplV2 {
 
 	fn get_home(&self, params: &Params) -> Result<HomeLayout> {
 		let html = fetch(&params.base_url)?.get_html()?;
+		if !params.home_rows.is_empty() {
+			let urls: Vec<String> = params
+				.home_rows
+				.iter()
+				.filter_map(|(_, feed, _)| match feed {
+					Feed::Page(path) => Some(format!("{}{path}", params.base_url)),
+					_ => None,
+				})
+				.collect();
+			let pages: Vec<Option<Document>> = fetch_all(&urls)?
+				.into_iter()
+				.map(|response| response?.get_html().ok())
+				.collect();
+			return Ok(parse_home_v2_rows(params, &html, &pages));
+		}
 		let mut home = parse_home_v2(params, &html);
 		if let Some(component) = home
 			.components

@@ -2,9 +2,9 @@
 	"info": {
 		"id": "en.kitsunedawn",
 		"name": "Kitsune Dawn",
-		"version": 2,
+		"version": 3,
 		"url": "https://kitsunedawn.com",
-		"contentRating": 1,
+		"contentRating": 2,
 		"languages": [
 			"en"
 		],

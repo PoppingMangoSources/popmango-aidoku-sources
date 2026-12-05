@@ -2,9 +2,9 @@ use crate::{
 	Params,
 	helpers::{
 		chapter_date, chapter_parts, content_rating, fetch, livewire_path, manga_from_cover_link,
-		names, status, viewer,
+		names, status, tags, viewer,
 	},
-	home::{Feed, Section, parse_home_livewire},
+	home::{Feed, Layout, Section, parse_home_livewire},
 	models::{LivewireResponse, ReaderPage},
 	settings,
 };
@@ -125,13 +125,12 @@ pub trait ImplLivewire {
 			manga.viewer = fact(&facts, "Format")
 				.map(|format| viewer(&format))
 				.unwrap_or_default();
-			let tags: Vec<String> = html
-				.select("a[href*='/genres/']")
-				.into_iter()
-				.flatten()
-				.filter_map(|link| link.text())
-				.filter(|tag| !tag.is_empty())
-				.collect();
+			let tags = tags(
+				html.select("a[href*='/genres/']")
+					.into_iter()
+					.flatten()
+					.filter_map(|link| link.text()),
+			);
 			manga.content_rating = content_rating(tags.iter().map(String::as_str));
 			manga.tags = (!tags.is_empty()).then_some(tags);
 			manga.url = Some(url);
@@ -215,10 +214,18 @@ pub trait ImplLivewire {
 		});
 		let html = response.get_html()?;
 		let show_adult = settings::show_adult();
-		let sections: Vec<&Section> = params
+		let show_locked = settings::show_locked();
+		let sections: Vec<Section> = params
 			.home_rows
 			.iter()
 			.filter(|(_, feed, _)| show_adult || !matches!(feed, Feed::Tab("adult")))
+			.map(|&(title, feed, layout)| match (feed, layout) {
+				// The home's list is mostly coin chapters; the free tab fills the row
+				(Feed::Heading, Layout::Chapters) if !show_locked => {
+					(title, Feed::Tab("free"), layout)
+				}
+				_ => (title, feed, layout),
+			})
 			.collect();
 		let snapshot = html
 			.select_first("main#main-content > div")

@@ -25,11 +25,11 @@ const COMIC: &str = "/series/3c5afb0a-0f72-4c33-a5fc-2113fdf48d9e";
 const HOME: &[(&str, &str)] = &[
 	("Featured", "row"),
 	("Popular", "row"),
-	("Latest chapters", "latest"),
+	("Latest Chapters", "latest"),
 	("The Best", "ranked 5"),
 ];
 // The sections the live home shows with its settings off
-const LIVE_HOME: &[&str] = &["Featured", "Popular", "Latest chapters", "The Best"];
+const LIVE_HOME: &[&str] = &["Featured", "Popular", "Latest Chapters", "The Best"];
 
 fn source() -> KeyoappLivewire<RitharScans> {
 	KeyoappLivewire::new()
@@ -294,6 +294,7 @@ fn review_home_layout() {
 		.map(|(title, _, layout)| {
 			let layout = match layout {
 				Layout::Row => "row".into(),
+				Layout::Big => "big".into(),
 				Layout::Ranked(size) => format!("ranked {size}"),
 				Layout::Chapters => "latest".into(),
 			};
@@ -340,8 +341,9 @@ fn home_follows_the_site() {
 				assert_eq!(keys.len(), count, "a row repeats a series");
 			}
 			HomeComponentValue::MangaChapterList { entries, .. } => {
-				assert_eq!(component.title.as_deref(), Some("Latest chapters"));
-				assert!(!entries.is_empty());
+				assert_eq!(component.title.as_deref(), Some("Latest Chapters"));
+				// The free tab fills the row while coin chapters are hidden
+				assert!(entries.len() >= 3, "{} entries", entries.len());
 				// Coin chapters stay hidden with the setting off
 				assert!(entries.iter().all(|entry| {
 					entry.manga.key.starts_with("/series/")
@@ -377,9 +379,12 @@ fn home_latest_chapters_follow_the_setting() {
 	let all = latest();
 	defaults_set("showLocked", DefaultValue::Bool(false));
 	let free = latest();
-	// Each poster shows its newest chapter, coin or not
+	// Each poster shows its newest chapter, coin or not; the free tab has its own list
 	assert_eq!(all.len(), 12);
-	assert!(free.len() <= all.len() && free.iter().all(|locked| !locked));
+	assert!(
+		free.len() >= 3 && free.iter().all(|locked| !locked),
+		"{free:?}"
+	);
 }
 
 #[aidoku_test]

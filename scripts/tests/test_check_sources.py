@@ -195,6 +195,14 @@ class CardRuleTests(unittest.TestCase):
         checks.check_filters_json(path)
         self.assertTrue(any('usesTagStyle' in failure for failure in checks.failures))
 
+    def test_lowercase_genre_names_noted(self):
+        path = self.source / 'res/filters.json'
+        for options, noted in [(["action", "slice of life"], True), (["Action", "Slice of Life", "istreatment"], False)]:
+            checks.notes.clear()
+            path.write_text(json.dumps([{"type": "multi-select", "id": "genre", "isGenre": True, "canExclude": False, "options": options, "ids": options}], indent='\t') + '\n')
+            checks.check_filters_json(path)
+            self.assertEqual(any('lowercase' in note for note in checks.notes), noted, options)
+
     def test_explicitly_disabled_exclusion_passes(self):
         checks.notes.clear()
         path = self.source / 'res/filters.json'

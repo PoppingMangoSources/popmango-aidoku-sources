@@ -369,10 +369,29 @@ submission was inspected without modification: scope and upstream CI checks pass
 > named `fix/<template>` is a template branch to the scope check and pre-push hook; before
 > that, `fix/keyoapp` fell through to a `merge-base` with `origin/main`, found none and the
 > hook exited without a message. Art Lapsa: Featured,
-> Popular (ranked, 3), Trending free, New, Latest chapters, One-shot, Complete, Adult, The
-> Best (ranked, 5). Kitsune Dawn: the same without Trending free and Adult. Rithar: Featured,
-> Popular, Latest chapters, The Best (ranked, 5). A `review_home_layout` fork test pins each
-> list.
+> Popular (ranked, 3), Trending Free, New, Latest Chapters, One-Shot, Complete, Adult, The
+> Best (ranked, 5). Kitsune Dawn: the same without Trending Free and Adult. Rithar: Featured,
+> Popular, Latest Chapters, The Best (ranked, 5). A `review_home_layout` fork test pins each
+> list. Headings match case-insensitively, so a row's title can differ in case from the site's.
+
+> ⚠️ The Livewire home's Latest chapters list is the twelve newest updates, mostly coin
+> chapters (1 of 12 with a free chapter on Art Lapsa on 2026-12-05). With `showLocked` off,
+> `livewire.rs` swaps a `(Heading, Chapters)` row for `Tab("free")` (12 of 12). Rithar has only
+> three free series, so its row never fills further.
+
+> ⚠️ A V2 consumer with `home_rows` gets `parse_home_v2_rows` instead of page order: `Heading`
+> takes the first `section` with that `h2` (Editor's Choice repeats), `Under` reads a heading
+> shown under another title (Genz's "Recently Updated" as "Recently Updated Comics"), and
+> `Page` fetches a path through the checked `fetch_all` (Most Reviewed's monthly fragment,
+> `/recently-updated?type=novel`). `Big` cards take the description from the card's `p`, tags
+> from `span.rounded-full` or Timeless's `.slider6-meta` ("Manga · Drama · Romance", type
+> first), and the Newly Added "Author:" cell. Some Genz featured cards carry no genres at all.
+> `check-sources.py` refuses any `Request::` in `v2.rs`, so requests go through helpers.
+
+> ⚠️ V2 recently updated rows are `a.ru-row`; coin rows add `ru-row--paid` and
+> `data-ch-locked="1"` and no longer carry a coin image (Asmotoon, Lunatoons, Siren, Genz and
+> Timeless on 2026-12-05). The exact date is `time[datetime]` (ISO with `+00:00`); the test
+> runner drops the quoted `'T'` and returns `None`, so tests do not assert those dates.
 
 > ⚠️ The featured carousel's classes differ by site: Rithar's is `section.home-slider` with
 > `a.home-slider__link`, Art Lapsa's and Kitsune's `section.home-spotlight` with

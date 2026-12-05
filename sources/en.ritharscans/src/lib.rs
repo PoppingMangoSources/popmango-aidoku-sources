@@ -20,7 +20,7 @@ impl ImplLivewire for RitharScans {
 			home_rows: &[
 				("Featured", Feed::Featured, Layout::Row),
 				("Popular", Feed::Heading, Layout::Row),
-				("Latest chapters", Feed::Heading, Layout::Chapters),
+				("Latest Chapters", Feed::Heading, Layout::Chapters),
 				("The Best", Feed::Heading, Layout::Ranked(5)),
 			],
 			..Default::default()

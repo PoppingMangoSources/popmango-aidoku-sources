@@ -25,10 +25,10 @@ const COMIC: &str = "/series/30e35c69-4789-4974-8896-1c16940d0d1e";
 const HOME: &[(&str, &str)] = &[
 	("Featured", "row"),
 	("Popular", "ranked 3"),
-	("Trending free", "row"),
+	("Trending Free", "row"),
 	("New", "row"),
-	("Latest chapters", "latest"),
-	("One-shot", "row"),
+	("Latest Chapters", "latest"),
+	("One-Shot", "row"),
 	("Complete", "row"),
 	("Adult", "row"),
 	("The Best", "ranked 5"),
@@ -37,10 +37,10 @@ const HOME: &[(&str, &str)] = &[
 const LIVE_HOME: &[&str] = &[
 	"Featured",
 	"Popular",
-	"Trending free",
+	"Trending Free",
 	"New",
-	"Latest chapters",
-	"One-shot",
+	"Latest Chapters",
+	"One-Shot",
 	"Complete",
 	"The Best",
 ];
@@ -308,6 +308,7 @@ fn review_home_layout() {
 		.map(|(title, _, layout)| {
 			let layout = match layout {
 				Layout::Row => "row".into(),
+				Layout::Big => "big".into(),
 				Layout::Ranked(size) => format!("ranked {size}"),
 				Layout::Chapters => "latest".into(),
 			};
@@ -354,8 +355,9 @@ fn home_follows_the_site() {
 				assert_eq!(keys.len(), count, "a row repeats a series");
 			}
 			HomeComponentValue::MangaChapterList { entries, .. } => {
-				assert_eq!(component.title.as_deref(), Some("Latest chapters"));
-				assert!(!entries.is_empty());
+				assert_eq!(component.title.as_deref(), Some("Latest Chapters"));
+				// The free tab fills the row while coin chapters are hidden
+				assert!(entries.len() >= 6, "{} entries", entries.len());
 				// Coin chapters stay hidden with the setting off
 				assert!(entries.iter().all(|entry| {
 					entry.manga.key.starts_with("/series/")
@@ -391,9 +393,12 @@ fn home_latest_chapters_follow_the_setting() {
 	let all = latest();
 	defaults_set("showLocked", DefaultValue::Bool(false));
 	let free = latest();
-	// Each poster shows its newest chapter, coin or not
+	// Each poster shows its newest chapter, coin or not; the free tab has its own twelve
 	assert_eq!(all.len(), 12);
-	assert!(free.len() <= all.len() && free.iter().all(|locked| !locked));
+	assert!(
+		free.len() >= 6 && free.iter().all(|locked| !locked),
+		"{free:?}"
+	);
 }
 
 #[aidoku_test]

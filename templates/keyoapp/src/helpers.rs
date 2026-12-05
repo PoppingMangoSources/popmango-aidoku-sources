@@ -21,6 +21,26 @@ pub fn fetch(url: &str) -> Result<Response> {
 	Ok(response)
 }
 
+// A page that fails is logged and left out, so only its row drops
+pub fn fetch_all(urls: &[String]) -> Result<Vec<Option<Response>>> {
+	let mut requests = Vec::new();
+	for url in urls {
+		requests.push(Request::get(url)?);
+	}
+	Ok(Request::send_all(requests)
+		.into_iter()
+		.zip(urls)
+		.map(|(response, url)| {
+			let response = response.ok()?;
+			if !(200..300).contains(&response.status_code()) {
+				log_response(&response, url);
+				return None;
+			}
+			Some(response)
+		})
+		.collect())
+}
+
 pub fn fetch_json<T: DeserializeOwned>(url: &str) -> Result<T> {
 	let mut response = fetch(url)?;
 	let result = response.get_json();
@@ -87,6 +107,37 @@ pub fn names(text: &str) -> Option<Vec<String>> {
 		}
 	}
 	(!names.is_empty()).then_some(names)
+}
+
+// Some tags arrive lowercase and are capitalised only with CSS; site order is kept
+pub fn tags(names: impl Iterator<Item = String>) -> Vec<String> {
+	let mut tags: Vec<String> = Vec::new();
+	for name in names {
+		let name = name.trim();
+		if name.is_empty()
+			|| tags
+				.iter()
+				.any(|tag| tag.to_lowercase() == name.to_lowercase())
+		{
+			continue;
+		}
+		if name.chars().any(char::is_uppercase) {
+			tags.push(name.into());
+			continue;
+		}
+		let mut tag = String::with_capacity(name.len());
+		let mut start = true;
+		for c in name.chars() {
+			if start {
+				tag.extend(c.to_uppercase());
+			} else {
+				tag.push(c);
+			}
+			start = matches!(c, ' ' | '/' | '(');
+		}
+		tags.push(tag);
+	}
+	tags
 }
 
 pub fn series_key(path: &str) -> Option<String> {

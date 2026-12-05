@@ -2,8 +2,8 @@
 
 use super::*;
 use aidoku::{
-	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, Home, Manga, MangaPageResult,
-	MangaStatus, PageContent, Viewer,
+	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, Home, HomeComponentValue, Manga,
+	MangaPageResult, MangaStatus, PageContent, Viewer,
 	alloc::{String, Vec, format, vec},
 	imports::defaults::{DefaultValue, defaults_set},
 };
@@ -20,6 +20,17 @@ const CREDITED: &str = "/damn-reincarnation-2";
 const LOCKED: &str = "/the-crazy-villain-regains-his-sanity-novel";
 // A comic to read and link to
 const COMIC: &str = "/pay-to-win-martial-god";
+// The home sections the owner asked for, in order, with their layout
+const HOME: &[(&str, &str)] = &[
+	("Featured Series", "big"),
+	("Trending Now", "row"),
+	("Most Reviewed Series", "row"),
+	("Recently Updated Comics", "latest"),
+	("Editor's Choice", "row"),
+	("Newly Added Series", "big"),
+	("Novels", "row"),
+	("Recently Updated Novels", "latest"),
+];
 
 fn source() -> KeyoappV2<GenzToon> {
 	KeyoappV2::new()
@@ -248,21 +259,103 @@ fn novel_chapters_load() {
 	}));
 }
 
+fn shape(value: &HomeComponentValue) -> &'static str {
+	match value {
+		HomeComponentValue::BigScroller { .. } => "big",
+		HomeComponentValue::Scroller { .. } => "row",
+		HomeComponentValue::MangaChapterList { .. } => "latest",
+		_ => "other",
+	}
+}
+
 #[aidoku_test]
-fn home_follows_the_site_without_discounts() {
+fn review_home_layout() {
+	let sections: Vec<(&str, &str)> = GenzToon::new()
+		.params()
+		.home_rows
+		.iter()
+		.map(|(title, _, layout)| {
+			let layout = match layout {
+				Layout::Row => "row",
+				Layout::Big => "big",
+				Layout::Ranked(_) => "ranked",
+				Layout::Chapters => "latest",
+			};
+			(*title, layout)
+		})
+		.collect();
+	assert_eq!(sections, HOME);
+}
+
+#[aidoku_test]
+fn home_follows_the_order_asked_for() {
+	defaults_set("showLocked", DefaultValue::Bool(false));
 	let home = source().get_home().unwrap();
-	let titles: Vec<&str> = home
+	let sections: Vec<(&str, &str)> = home
 		.components
 		.iter()
-		.filter_map(|component| component.title.as_deref())
+		.map(|component| (component.title.as_deref().unwrap(), shape(&component.value)))
 		.collect();
-	assert!(titles.contains(&"Featured Series"), "{titles:?}");
-	assert!(titles.contains(&"Recently Updated"), "{titles:?}");
-	assert!(!titles.contains(&"Discounted Series"), "{titles:?}");
-	let mut unique = titles.clone();
-	unique.sort_unstable();
-	unique.dedup();
-	assert_eq!(unique.len(), titles.len(), "rows repeat");
+	assert_eq!(sections, HOME);
+	for component in home.components {
+		let title = component.title.unwrap();
+		match component.value {
+			HomeComponentValue::BigScroller { entries, .. } => {
+				assert!(entries.len() > 1, "{title}");
+				for manga in &entries {
+					assert!(
+						manga.cover.is_some() && manga.description.is_some(),
+						"{title}"
+					);
+					// Some cards list no genres at all
+					let tags = manga.tags.as_deref().unwrap_or_default();
+					assert!(
+						tags.iter()
+							.all(|tag| tag.chars().next().is_some_and(|c| !c.is_lowercase())),
+						"{tags:?}"
+					);
+				}
+				assert!(
+					entries.iter().filter(|manga| manga.tags.is_some()).count() * 2 > entries.len(),
+					"{title}"
+				);
+				if title == "Newly Added Series" {
+					assert!(entries.iter().any(|manga| manga.authors.is_some()));
+				}
+			}
+			HomeComponentValue::Scroller { entries, .. } => {
+				assert!(!entries.is_empty(), "{title}");
+				if title == "Novels" {
+					assert!(entries.iter().all(|link| link.title.contains("Novel")));
+				}
+			}
+			HomeComponentValue::MangaChapterList { entries, .. } => {
+				assert!(entries.len() >= 6, "{title}");
+				// The runner cannot parse the ISO `datetime`, so dates are checked in the app
+				for entry in &entries {
+					let chapter = &entry.chapter;
+					assert!(
+						!chapter.locked
+							&& chapter.url.is_none()
+							&& chapter.key.starts_with(&entry.manga.key),
+						"{title}: {} {:?}",
+						entry.manga.key,
+						chapter.key
+					);
+				}
+				let novels = entries
+					.iter()
+					.filter(|entry| entry.manga.key.ends_with("-novel"))
+					.count();
+				if title == "Recently Updated Novels" {
+					assert_eq!(novels, entries.len());
+				} else {
+					assert_eq!(novels, 0);
+				}
+			}
+			_ => panic!("{title}"),
+		}
+	}
 }
 
 #[aidoku_test]

@@ -20,10 +20,10 @@ impl ImplLivewire for ArtLapsa {
 			home_rows: &[
 				("Featured", Feed::Featured, Layout::Row),
 				("Popular", Feed::Heading, Layout::Ranked(3)),
-				("Trending free", Feed::Heading, Layout::Row),
+				("Trending Free", Feed::Heading, Layout::Row),
 				("New", Feed::Tab("new"), Layout::Row),
-				("Latest chapters", Feed::Heading, Layout::Chapters),
-				("One-shot", Feed::Tab("one_shot"), Layout::Row),
+				("Latest Chapters", Feed::Heading, Layout::Chapters),
+				("One-Shot", Feed::Tab("one_shot"), Layout::Row),
 				("Complete", Feed::Tab("complete"), Layout::Row),
 				("Adult", Feed::Tab("adult"), Layout::Row),
 				("The Best", Feed::Heading, Layout::Ranked(5)),

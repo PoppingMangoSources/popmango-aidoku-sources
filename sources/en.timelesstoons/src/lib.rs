@@ -1,6 +1,6 @@
 #![no_std]
 use aidoku::{Source, prelude::*};
-use keyoapp::{ImplV2, KeyoappV2, Params};
+use keyoapp::{Feed, ImplV2, KeyoappV2, Layout, Params};
 
 #[cfg(test)]
 mod test;
@@ -17,7 +17,13 @@ impl ImplV2 for TimelessToons {
 	fn params(&self) -> Params {
 		Params {
 			base_url: BASE_URL.into(),
-			hidden_rows: &["Discounted Series"],
+			home_rows: &[
+				("Featured Series", Feed::Heading, Layout::Big),
+				("Trending Now", Feed::Heading, Layout::Row),
+				("Recently Updated", Feed::Heading, Layout::Chapters),
+				("Editor's Choice", Feed::Heading, Layout::Row),
+				("Newly Added Series", Feed::Heading, Layout::Big),
+			],
 			..Default::default()
 		}
 	}
