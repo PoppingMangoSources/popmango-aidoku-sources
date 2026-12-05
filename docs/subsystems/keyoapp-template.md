@@ -367,8 +367,14 @@ submission was inspected without modification: scope and upstream CI checks pass
 > `Feed`, `Layout`), in the order the owner asked for (2026-12-05). Art Lapsa: Featured,
 > Popular (ranked, 3), Trending free, New, Latest chapters, One-shot, Complete, Adult, The
 > Best (ranked, 5). Kitsune Dawn: the same without Trending free and Adult. Rithar: Featured,
-> Popular, Latest chapters, The Best (ranked, 5). Rithar has no spotlight, so its Featured row
-> never shows. A `review_home_layout` fork test pins each list.
+> Popular, Latest chapters, The Best (ranked, 5). A `review_home_layout` fork test pins each
+> list.
+
+> ⚠️ The featured carousel's classes differ by site: Rithar's is `section.home-slider` with
+> `a.home-slider__link`, Art Lapsa's and Kitsune's `section.home-spotlight` with
+> `a.home-spotlight__link`. All three mark the section `data-home-section="slider"`, which the
+> template selects on. Selecting `a.home-spotlight__link` left Rithar's Featured row empty
+> while its live test still passed, because that test listed Featured as missing.
 
 > ⚠️ The Best repeats for mobile and holds Today/Weekly/Monthly panels; the template reads
 > `[x-show*=weekly]`, nine series on each site against 11 to 21 across all periods. The live
