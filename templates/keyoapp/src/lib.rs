@@ -25,7 +25,7 @@ pub use v2::ImplV2;
 pub struct Params {
 	pub base_url: Cow<'static, str>,
 	pub hidden_rows: &'static [&'static str],
-	// The Livewire home, in order
+	// The V2 or Livewire home, in order
 	pub home_rows: &'static [Section],
 }
 

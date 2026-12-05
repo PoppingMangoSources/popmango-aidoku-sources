@@ -19,6 +19,8 @@ To offer it, add a `res/settings.json` switch with key `showLocked`, default `fa
 ## Updating Filters
 
 Use the site's type, genre and status values in the consumer's `res/filters.json`.
+`scripts/update_genres.py` rewrites the genre list of a `KeyoappV2` or `KeyoappLivewire`
+consumer (see `scripts/README.md`).
 
 For `Keyoapp`, run this in the console on `/series/`:
 
@@ -67,24 +69,30 @@ Keep Livewire sorts in the `SORTS` order from `src/livewire.rs`. Make `genre` a 
 
 ## Home
 
-Set `Params::hidden_rows` to omit home rows by heading.
+Set `Params::hidden_rows` to omit `Keyoapp` home rows by heading.
 
-A `KeyoappLivewire` consumer lists its sections in `Params::home_rows`, in order:
+`KeyoappV2` and `KeyoappLivewire` consumers list their rows in `Params::home_rows`, in order.
+A V2 consumer without rows has an empty home.
 
 ```rust
 home_rows: &[
 	("Featured", Feed::Featured, Layout::Row),
-	("Popular", Feed::Heading, Layout::Ranked(3)),
+	("Trending Now", Feed::Heading, Layout::Big),
+	("Recently Updated Comics", Feed::Under("Recently Updated"), Layout::Chapters),
+	("Most Reviewed", Feed::Page("/?_most_reviewed=1&range=monthly"), Layout::Row),
 	("New", Feed::Tab("new"), Layout::Row),
-	("Latest chapters", Feed::Heading, Layout::Chapters),
 	("The Best", Feed::Heading, Layout::Ranked(5)),
 ],
 ```
 
-- `Feed::Featured` is the spotlight carousel; a site without one shows no row.
-- `Feed::Heading` reads the row under the home heading with that title. For The Best, the
-  weekly ranking is read.
-- `Feed::Tab` names a Latest chapters tab by its `switchType` value (`new`, `one_shot`,
+- `Layout::Row` is a scroller, `Big` a big scroller with description, tags and authors,
+  `Ranked(n)` a ranked list of `n` per page and `Chapters` a latest chapters list.
+- `Feed::Heading` reads the row under the home heading with that title, in any case. On
+  Livewire, The Best reads the weekly ranking.
+- `Feed::Under` reads the row under another heading, for a row shown under a new title.
+- `Feed::Page` (V2) reads the cards of another page by its path; the pages go out together.
+- `Feed::Featured` (Livewire) is the spotlight carousel; a site without one shows no row.
+- `Feed::Tab` (Livewire) names a Latest chapters tab by its `switchType` value (`new`, `one_shot`,
   `free`, `complete`, `adult`). Each tab is one Livewire request on the home page's session;
   the tabs go out together. `Tab("adult")` loads only with the `showAdult` setting on: add a
   `res/settings.json` switch with key `showAdult`, default `false`.
