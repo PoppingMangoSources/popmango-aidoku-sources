@@ -4,13 +4,13 @@ use crate::{
 		chapter_date, chapter_parts, content_rating, credits, fetch, fetch_all, fetch_json,
 		labelled_block, manga_from_card, manga_from_page, names, novel_text, status, tags, viewer,
 	},
-	home::{Feed, parse_home_v2, parse_home_v2_rows},
+	home::{Feed, parse_home_v2_rows},
 	models::{ChaptersResponse, SearchResponse},
 	settings,
 };
 use aidoku::{
-	Chapter, DeepLinkResult, FilterValue, HomeComponentValue, HomeLayout, Link, Manga,
-	MangaPageResult, MangaStatus, Page, PageContent, Result,
+	Chapter, DeepLinkResult, FilterValue, HomeLayout, Manga, MangaPageResult, MangaStatus, Page,
+	PageContent, Result,
 	alloc::{String, Vec, string::ToString, vec},
 	helpers::{
 		string::{PlainText, StripPrefixOrSelf},
@@ -239,54 +239,19 @@ pub trait ImplV2 {
 
 	fn get_home(&self, params: &Params) -> Result<HomeLayout> {
 		let html = fetch(&params.base_url)?.get_html()?;
-		if !params.home_rows.is_empty() {
-			let urls: Vec<String> = params
-				.home_rows
-				.iter()
-				.filter_map(|(_, feed, _)| match feed {
-					Feed::Page(path) => Some(format!("{}{path}", params.base_url)),
-					_ => None,
-				})
-				.collect();
-			let pages: Vec<Option<Document>> = fetch_all(&urls)?
-				.into_iter()
-				.map(|response| response?.get_html().ok())
-				.collect();
-			return Ok(parse_home_v2_rows(params, &html, &pages));
-		}
-		let mut home = parse_home_v2(params, &html);
-		if let Some(component) = home
-			.components
-			.iter_mut()
-			.find(|component| component.title.as_deref() == Some("Most Reviewed Series"))
-		{
-			// Today can be empty even when the month has results.
-			if let Ok(fragment) = fetch(&format!(
-				"{}/?_most_reviewed=1&range=monthly",
-				params.base_url
-			))
-			.and_then(|response| Ok(response.get_html()?))
-			{
-				let entries: Vec<Link> = fragment
-					.select("a[data-slide-card]")
-					.into_iter()
-					.flatten()
-					.filter_map(|card| manga_from_card(&card, &params.base_url))
-					.map(Link::from)
-					.collect();
-				if !entries.is_empty() {
-					component.value = HomeComponentValue::Scroller {
-						entries,
-						listing: None,
-					};
-				}
-			}
-		}
-		home.components.retain(|component| match &component.value {
-			HomeComponentValue::Scroller { entries, .. } => !entries.is_empty(),
-			_ => true,
-		});
-		Ok(home)
+		let urls: Vec<String> = params
+			.home_rows
+			.iter()
+			.filter_map(|(_, feed, _)| match feed {
+				Feed::Page(path) => Some(format!("{}{path}", params.base_url)),
+				_ => None,
+			})
+			.collect();
+		let pages: Vec<Option<Document>> = fetch_all(&urls)?
+			.into_iter()
+			.map(|response| response?.get_html().ok())
+			.collect();
+		Ok(parse_home_v2_rows(params, &html, &pages))
 	}
 
 	// Series and chapter pages share one path shape, so the page says which it is

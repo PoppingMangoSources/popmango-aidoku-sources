@@ -109,6 +109,9 @@ pub fn names(text: &str) -> Option<Vec<String>> {
 	(!names.is_empty()).then_some(names)
 }
 
+// Reader shorthand ("ml" is male lead) that the sites' genre lists show in capitals
+const ACRONYMS: [&str; 5] = ["fl", "jk", "mc", "ml", "sf"];
+
 // Some tags arrive lowercase and are capitalised only with CSS; site order is kept
 pub fn tags(names: impl Iterator<Item = String>) -> Vec<String> {
 	let mut tags: Vec<String> = Vec::new();
@@ -126,14 +129,19 @@ pub fn tags(names: impl Iterator<Item = String>) -> Vec<String> {
 			continue;
 		}
 		let mut tag = String::with_capacity(name.len());
-		let mut start = true;
-		for c in name.chars() {
-			if start {
-				tag.extend(c.to_uppercase());
+		for word in name.split_inclusive([' ', '/', '(']) {
+			let core = word
+				.split(|c: char| !c.is_alphanumeric())
+				.next()
+				.unwrap_or_default();
+			if ACRONYMS.contains(&core) {
+				tag.push_str(&core.to_uppercase());
+				tag.push_str(&word[core.len()..]);
 			} else {
-				tag.push(c);
+				let mut chars = word.chars();
+				tag.extend(chars.next().into_iter().flat_map(char::to_uppercase));
+				tag.push_str(chars.as_str());
 			}
-			start = matches!(c, ' ' | '/' | '(');
 		}
 		tags.push(tag);
 	}

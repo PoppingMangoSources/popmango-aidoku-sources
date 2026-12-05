@@ -13,6 +13,7 @@ sources:
   - code: scripts/tests/test_template_tests.py
   - code: scripts/test-http.py
   - code: scripts/review-contracts.py
+  - code: templates/keyoapp/scripts/update_genres.py
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/81e42e5312cda0aed39d174c3dcf3b2797f858c0/templates/keyoapp/src/v2.rs
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/81e42e5312cda0aed39d174c3dcf3b2797f858c0/templates/keyoapp/src/models.rs
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/81e42e5312cda0aed39d174c3dcf3b2797f858c0/sources/en.asmotoon/src/test.rs
@@ -271,8 +272,8 @@ full DOM definition, so a visible-option count alone does not prove missing filt
 
 Normal request counts remain: V1 search/home/pages/details plus chapters each use one
 request, direct series deep links use none and chapter deep links use one. V2 search,
-pages, details, chapter lists and deep links each use one; home uses one plus the monthly review
-request when that row exists. Details plus chapters use
+pages, details, chapter lists and deep links each use one; home uses one plus one per `Page`
+row (sent together). Details plus chapters use
 two with a partial details result. A valid pasted V2 series uses one, while an unrecognized
 pasted page can fall through to search for a second. Neither generation fetches each card's
 details to build rows.
@@ -296,7 +297,7 @@ details to build rows.
 > returns `HTTP <status>` and logs the request URL, content type and a Unicode-safe preview
 > capped at 240 characters. Malformed JSON and missing V1 catalogue markup also log the
 > response without replacing the original parser error (`templates/keyoapp/src/helpers.rs:15`,
-> `templates/keyoapp/src/imp.rs:31`). The optional monthly home row keeps its existing fallback.
+> `templates/keyoapp/src/imp.rs:31`). A `Page` home row whose page answers non-2xx is dropped, not the home.
 
 `scripts/test-http.py:30` runs the ignored HTTP regression against a loopback fixture.
 It checks 403/404/429/503 before decoding, successful 2xx responses, malformed JSON,
@@ -379,7 +380,8 @@ submission was inspected without modification: scope and upstream CI checks pass
 > `livewire.rs` swaps a `(Heading, Chapters)` row for `Tab("free")` (12 of 12). Rithar has only
 > three free series, so its row never fills further.
 
-> ⚠️ A V2 consumer with `home_rows` gets `parse_home_v2_rows` instead of page order: `Heading`
+> ⚠️ A V2 home is only the consumer's `home_rows`, read by `parse_home_v2_rows`; the page-order
+> walk is gone, so a V2 consumer without rows has an empty home. `Heading`
 > takes the first `section` with that `h2` (Editor's Choice repeats), `Under` reads a heading
 > shown under another title (Genz's "Recently Updated" as "Recently Updated Comics"), and
 > `Page` fetches a path through the checked `fetch_all` (Most Reviewed's monthly fragment,
@@ -387,6 +389,11 @@ submission was inspected without modification: scope and upstream CI checks pass
 > from `span.rounded-full` or Timeless's `.slider6-meta` ("Manga · Drama · Romance", type
 > first), and the Newly Added "Author:" cell. Some Genz featured cards carry no genres at all.
 > `check-sources.py` refuses any `Request::` in `v2.rs`, so requests go through helpers.
+
+> ⚠️ Genre lists come from `templates/keyoapp/scripts/update_genres.py` (V2: the `/?browse=1`
+> tag links; Livewire: the search form's genre select). It title-cases lowercase names the same
+> way as `helpers::tags`, including the `ACRONYMS` list ("caring ml" is "Caring ML"); change both
+> together, or filter names and detail tags drift apart.
 
 > ⚠️ V2 recently updated rows are `a.ru-row`; coin rows add `ru-row--paid` and
 > `data-ch-locked="1"` and no longer carry a coin image (Asmotoon, Lunatoons, Siren, Genz and

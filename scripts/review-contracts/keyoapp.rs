@@ -8,7 +8,7 @@ mod contracts {
 		imports::html::Html,
 	};
 	use aidoku_test::aidoku_test;
-	use keyoapp::{Impl, ImplV2, Params, home};
+	use keyoapp::{Feed, Impl, ImplV2, Layout, Params, home};
 
 	struct V1;
 	impl Impl for V1 {
@@ -94,6 +94,10 @@ mod contracts {
 	#[aidoku_test]
 	fn review_contract_newly_added_cannot_borrow_another_row() {
 		let card = r#"<a class="group" href="/new" title="New"><img data-src="https://example.com/cover.jpg"></a>"#;
+		let rows = Params {
+			home_rows: &[("Newly Added Series", Feed::Heading, Layout::Row)],
+			..params("")
+		};
 		for markup in [
 			format!(
 				r#"<section id="home-newly-added"><h2>Newly Added Series</h2>{card}</section>"#
@@ -102,7 +106,7 @@ mod contracts {
 				r#"<section id="home-newly-added"><h2>Newly Added Series</h2></section><div id="series-grid">{card}</div>"#
 			),
 		] {
-			let layout = home::parse_home_v2(&params(""), &Html::parse(markup).unwrap());
+			let layout = home::parse_home_v2_rows(&rows, &Html::parse(markup).unwrap(), &[]);
 			assert_eq!(layout.components.len(), 1);
 			let HomeComponentValue::Scroller { entries, .. } = &layout.components[0].value else {
 				panic!("Expected compact cards")
@@ -114,7 +118,7 @@ mod contracts {
 			r#"<section id="home-newly-added"><h2>Newly Added Series</h2></section><section><h2>Other</h2></section><div id="series-grid">{card}</div>"#
 		);
 		assert!(
-			home::parse_home_v2(&params(""), &Html::parse(markup).unwrap())
+			home::parse_home_v2_rows(&rows, &Html::parse(markup).unwrap(), &[])
 				.components
 				.is_empty()
 		);
@@ -135,7 +139,19 @@ mod contracts {
 
 	#[aidoku_test]
 	fn review_contract_home_periods_are_independent() {
-		let layout = V2.get_home(&params("/keyoapp-home")).unwrap();
+		let layout = V2
+			.get_home(&Params {
+				home_rows: &[
+					("Trending Now", Feed::Heading, Layout::Row),
+					(
+						"Most Reviewed Series",
+						Feed::Page("/?_most_reviewed=1&range=monthly"),
+						Layout::Row,
+					),
+				],
+				..params("/keyoapp-home")
+			})
+			.unwrap();
 		for (title, expected) in [
 			("Trending Now", "Today"),
 			("Most Reviewed Series", "Monthly"),

@@ -220,12 +220,17 @@ fn review_unavailable_chapters_are_skipped() {
 
 #[aidoku_test]
 fn review_newly_added_stays_with_its_cover_grid() {
+	let params = Params {
+		base_url: "https://example.com".into(),
+		home_rows: &[("Newly Added Series", Feed::Heading, Layout::Row)],
+		..Default::default()
+	};
 	for html in [
 		r#"<section id="home-newly-added"><h2>Newly Added Series</h2><a class="group" href="/new" title="New"><img data-src="https://example.com/new.webp"></a></section>"#,
 		r#"<section id="home-newly-added"><h2>Newly Added Series</h2></section><div id="series-grid"><a class="group" href="/new" title="New"><img data-src="https://example.com/new.webp"></a></div>"#,
 	] {
 		let html = Html::parse(html).unwrap();
-		let home = home::parse_home_v2(&Site.params(), &html);
+		let home = home::parse_home_v2_rows(&params, &html, &[]);
 		assert_eq!(home.components.len(), 1);
 		assert_eq!(
 			home.components[0].title.as_deref(),
@@ -240,7 +245,7 @@ fn review_newly_added_stays_with_its_cover_grid() {
 	}
 	let html = Html::parse(r#"<section id="home-newly-added"><h2>Newly Added Series</h2></section><section><h2>Other Section</h2></section><div id="series-grid"><a class="group" href="/unrelated" title="Unrelated"></a></div>"#).unwrap();
 	assert!(
-		home::parse_home_v2(&Site.params(), &html)
+		home::parse_home_v2_rows(&params, &html, &[])
 			.components
 			.is_empty()
 	);
@@ -254,10 +259,22 @@ fn review_lowercase_tags_are_title_cased_once() {
 		"ACTION",
 		"slice of life/drama",
 		" ",
+		"caring ml",
+		"high school girls (jk)",
+		"fantasy/sf",
+		"mcdonald",
 	];
 	assert_eq!(
 		helpers::tags(names.into_iter().map(String::from)),
-		["Action", "Martial Arts", "Slice Of Life/Drama"]
+		[
+			"Action",
+			"Martial Arts",
+			"Slice Of Life/Drama",
+			"Caring ML",
+			"High School Girls (JK)",
+			"Fantasy/SF",
+			"Mcdonald",
+		]
 	);
 }
 
