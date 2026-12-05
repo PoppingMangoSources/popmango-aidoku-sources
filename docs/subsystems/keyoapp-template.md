@@ -363,8 +363,12 @@ submission was inspected without modification: scope and upstream CI checks pass
 > string (`"`, `\\\/`) decoded as a JSON string, and then parsed again as a page list,
 > which is why the template depends on `serde_json`. A locked chapter has no page list.
 
-> ⚠️ Each Livewire consumer lists its home sections in `ImplLivewire::home` as (title,
-> `Feed`, `Layout`), in the order the owner asked for (2026-12-05). Art Lapsa: Featured,
+> ⚠️ Each Livewire consumer lists its home sections in `Params::home_rows` as (title,
+> `Feed`, `Layout`), the way merged toonz takes `home_rows` and mangataro `sections`, in the
+> order the owner asked for (2026-12-05). Home chapter rows carry no `url`, per #934. A branch
+> named `fix/<template>` is a template branch to the scope check and pre-push hook; before
+> that, `fix/keyoapp` fell through to a `merge-base` with `origin/main`, found none and the
+> hook exited without a message. Art Lapsa: Featured,
 > Popular (ranked, 3), Trending free, New, Latest chapters, One-shot, Complete, Adult, The
 > Best (ranked, 5). Kitsune Dawn: the same without Trending free and Adult. Rithar: Featured,
 > Popular, Latest chapters, The Best (ranked, 5). A `review_home_layout` fork test pins each
