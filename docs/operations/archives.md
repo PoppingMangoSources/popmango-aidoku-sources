@@ -54,14 +54,14 @@ and push gates reject incomplete preservation. Archive branches do not publish p
 | `en.ravenscans` | merged (#882) | `5882af8` | `merged-sources`; maintenance from upstream | catalogue rating and standard template wiring; MangaThemesia docs |
 | `en.asmotoon` | merged (#888) | `81e42e5` | `merged-sources`; maintenance from upstream | `docs/subsystems/keyoapp-template.md` |
 | `en.erisscans` | merged (#888) | `81e42e5` | `merged-sources`; maintenance from upstream | `docs/subsystems/keyoapp-template.md` |
-| `en.genztoons` | merged (#888) | `81e42e5` | `merged-sources`; maintenance from upstream | `docs/subsystems/keyoapp-template.md` |
+| `en.genztoons` | merged (#888); V2 move on `fix/keyoapp` | `81e42e5` | on `main` with the template while `fix/keyoapp` is tested | `docs/subsystems/keyoapp-template.md` |
 | `en.grimscans` | merged (#888) | `81e42e5` | `merged-sources`; maintenance from upstream | `docs/subsystems/keyoapp-template.md` |
 | `en.kaizenscan` | merged (#888) | `81e42e5` | `merged-sources`; maintenance from upstream | `docs/subsystems/keyoapp-template.md` |
 | `en.kewnscans` | merged (#888) | `81e42e5` | `merged-sources`; maintenance from upstream | `docs/subsystems/keyoapp-template.md` |
 | `en.lunatoons` | merged (#888) | `81e42e5` | `merged-sources`; maintenance from upstream | `docs/subsystems/keyoapp-template.md` |
 | `en.mistscans` | merged (#888) | `81e42e5` | `merged-sources`; maintenance from upstream | `docs/subsystems/keyoapp-template.md` |
 | `en.sirenscans` | merged (#888) | `81e42e5` | `merged-sources`; maintenance from upstream | `docs/subsystems/keyoapp-template.md` |
-| `en.timelesstoons` | merged (#888) | `81e42e5` | `merged-sources`; maintenance from upstream | `docs/subsystems/keyoapp-template.md` |
+| `en.timelesstoons` | merged (#888); V2 move on `fix/keyoapp` | `81e42e5` | on `main` with the template while `fix/keyoapp` is tested | `docs/subsystems/keyoapp-template.md` |
 | `en.hivescans` | merged (#900) | `56d5306` | `merged-sources`; maintenance from upstream | `docs/subsystems/iken-template.md` |
 | `en.nyxscans` | merged (#900) | `56d5306` | `merged-sources`; maintenance from upstream | `docs/subsystems/iken-template.md` |
 | `en.vortexscans` | merged (#900) | `56d5306` | `merged-sources`; maintenance from upstream | `docs/subsystems/iken-template.md` |
