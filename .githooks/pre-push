@@ -42,7 +42,10 @@ while read -r local_ref local_sha remote_ref remote_sha; do
             # A template or multi-source update branch is built on upstream, so its crates are the ones it changes there.
             base=$(git merge-base HEAD refs/remotes/upstream/main)
         elif [[ "$base" =~ ^0+$ ]] || ! git cat-file -e "$base" 2>/dev/null; then
-            base=$(git merge-base HEAD origin/main)
+            base=$(git merge-base HEAD origin/main) || {
+                echo "$branch shares no history with origin/main; name an upstream branch feat/<id>, fix/<id>, fix/<template> or feat/<template>-template." >&2
+                exit 1
+            }
         fi
         python3 "$tooling/scripts/check-archives.py" --repo "$root" --base "$base"
         crates=$(python3 "$tooling/scripts/changed-crates.py" --base "$base")

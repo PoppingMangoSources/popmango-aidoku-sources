@@ -19,7 +19,8 @@ SOURCE_BRANCHES = {
     "fix-flame-titles": "en.flamecomics",
     "fix-siren-domain": "en.sirenscans",
 }
-TEMPLATE_BRANCH = re.compile(r"feat/([a-z0-9_]+)-template\Z")
+# A source id has a dot, so fix/<name> without one is a template fix
+TEMPLATE_BRANCH = re.compile(r"(?:feat/([a-z0-9_]+)-template|fix/([a-z0-9_]+))\Z")
 # A review-fix commit the owner asked for, appended after the submission's own commits.
 REVIEW_FIX = re.compile(r"fix\([a-z0-9_.-]+\): address review feedback")
 REMOVAL_BRANCHES = {"remove-dead-sources"}
@@ -47,7 +48,7 @@ def template_for_branch(branch):
     if branch in named:
         return named[branch]
     match = TEMPLATE_BRANCH.fullmatch(branch)
-    return match.group(1) if match else None
+    return (match.group(1) or match.group(2)) if match else None
 
 
 def template_source(repo, base, head, template):

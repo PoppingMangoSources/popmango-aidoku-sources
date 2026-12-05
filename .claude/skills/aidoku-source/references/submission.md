@@ -190,7 +190,8 @@ upstream, is reviewed and is updated after a merge.
 - Submission branches are `feat/<id>` or `fix/<id>`; the existing
   `fix/kagane-chapter-fetch` maps to `multi.kagane`. A new template goes up as
   `feat/<template>-template` with the sources that show it working, as upstream's own template
-  PRs do (branches `madara`, `mangathemesia`); the scope check validates it through one of its
+  PRs do (branches `madara`, `mangathemesia`), and a fix to an upstream template with its
+  consumers as `fix/<template>`; the scope check validates it through one of its
   consumers and the pre-push hook verifies every crate it changes. Use `chore/<topic>` for tooling and
   preserved snapshots. Do not put custom fork checks or docs onto an upstream source branch.
 - `upstream-scope.yaml` runs from `main` on main pushes, on demand, and every half hour.

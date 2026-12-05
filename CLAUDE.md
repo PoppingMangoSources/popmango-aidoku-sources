@@ -69,7 +69,7 @@ rest of this file still applies, so read each section before the work it covers.
 - Cards everywhere but `BigScroller` carry key, title and cover, optionally status and rating,
   and never a subtitle (sections 3 and 6).
 - Work on `main`; create another branch only when the owner explicitly asks. Requested branches
-  are `feat/<id>`, `fix/<id>`, `feat/<template>-template`, `chore/<topic>` or `docs/<topic>`,
+  are `feat/<id>`, `fix/<id>`, `feat/<template>-template`, `fix/<template>`, `chore/<topic>` or `docs/<topic>`,
   never `claude/`. Pushes to a PR branch use `--force-with-lease=<ref>:<sha>`. Fold updates
   into the requested commit structure by default; a new-source PR stays one commit unless
   the owner explicitly requests separate commits. Force-pushing alone does not squash history.
