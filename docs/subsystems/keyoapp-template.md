@@ -2,7 +2,7 @@
 title: Keyoapp template
 type: subsystem
 created: 2026-11-08
-updated: 2026-11-11
+updated: 2026-12-05
 sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/81e42e5312cda0aed39d174c3dcf3b2797f858c0/templates/keyoapp/src/lib.rs
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/81e42e5312cda0aed39d174c3dcf3b2797f858c0/templates/keyoapp/src/imp.rs
@@ -37,7 +37,7 @@ sources:
   - ext: https://github.com/Aidoku-Community/sources/pull/865
   - ext: https://github.com/Aidoku-Community/sources/pull/824
   - ext: https://github.com/Aidoku-Community/sources/pull/666
-verified_at: 9aec65af
+verified_at: 5cd51cfa
 ---
 
 Keyoapp and all ten consumers merged in [888](https://github.com/Aidoku-Community/sources/pull/888)
@@ -312,6 +312,28 @@ live responses; the filter case and full 13-test suite passed on retry. The exis
 submission was inspected without modification: scope and upstream CI checks passed.
 
 > ⚠️ Mist now uses `https://mistscans.org` and V2. The old `.com` returned 522 while `.org` exposed the V2 catalogue and reader. Its series and chapter keys now use the V2 flat paths rather than V1 `/series/.../` and `/chapter/...` paths. Keep the source id `en.mistscans`.
+
+> ⚠️ Genz Toon and Timeless Toons moved to `.net` and the V2 layout. Branch `fix/keyoapp`
+> (2026-12-05, from upstream `36bc758`) moves both to `KeyoappV2` at version 2 with
+> `breakingChangeVersion` 2, since V1 keys `/series/<slug>/` became `/<slug>`. Their filters
+> come from the browse form through the template README's V2 snippet (Genz 103 genres,
+> Timeless 209; every id is the lowercased label). Both keep `contentRating` 0, the owner's
+> call, though their genres include Ecchi and Mature (Timeless also Smut), which rate those
+> series per tag.
+
+> ⚠️ Timeless uses a third series layout: `h1.l3-title`, credits as `.l3-person` (name in
+> `.truncate`, role in `.l3-role`) and two unlabelled `.l3-fact`s, "Ongoing series" and
+> "Manhwa". The fact that `status()` recognises (after dropping " series") is the status, and
+> the other is the type. Genz joins credits with a slash ("Park Jungyeol/ wooden horse"), so
+> `names()` splits on `/` as well as commas and ampersands.
+
+> ⚠️ One `_chapters_html` response holds every chapter (130 rows on a Genz novel), and the
+> slug alone is enough. Rows carry `data-ch-date` in epoch seconds, read before the relative
+> text, and `data-ch-locked`. `showLocked` (off by default, the fork's policy) keeps locked rows
+> marked `locked`; consumers without a `settings.json` keep hiding them. Discounted Series is a
+> coin-sale row, hidden through `hidden_rows`. Locked rows move between series: on
+> 2026-12-05 Genz's Pay to Win Martial God had none and its Crazy Villain novel had two, so the
+> live tests name a series that has them.
 
 > ⚠️ The 2026-11-11 main CI failures are HTTP evidence before parsing: Grim's catalogue/home
 > returned 522; Kaizen, Luna and Mist returned Cloudflare 403 challenge HTML. Fresh direct
