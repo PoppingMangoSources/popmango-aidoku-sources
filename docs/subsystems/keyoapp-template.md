@@ -335,6 +335,40 @@ submission was inspected without modification: scope and upstream CI checks pass
 > 2026-12-05 Genz's Pay to Win Martial God had none and its Crazy Villain novel had two, so the
 > live tests name a series that has them.
 
+> ⚠️ A third engine, Laravel Livewire, runs Art Lapsa, Kitsune Dawn and Ritharscans. The
+> branch's second commit (`feat(keyoapp): add the livewire generation`) adds
+> `KeyoappLivewire` in `templates/keyoapp/src/livewire.rs` and the three sources at version 1
+> (Art Lapsa and Kitsune rated 1, Rithar 0, as keiyoushi rates them). It follows
+> keiyoushi's KeyoappLivewire from commit `0239d3e`, rechecked against the live sites.
+
+> ⚠️ Livewire search is a plain GET of `/search` with `title`, `page`, `sort`, `status`,
+> `type`, `main_genres` and `genre`. `genre` takes one numeric id (`genre=1&genre=4` acts as
+> 4, `genre[]` matches nothing), so it is an `isGenre` select, and tags are tappable through
+> its options without `supportsTagSearch`. The next page exists only while `a[rel=next]` is
+> a link. Keys are `/series/<uuid>` and `/read/<uuid>`: lists link absolutely, chapter pages
+> relatively.
+
+> ⚠️ Avoid `wire:key` selectors: the colon needs escaping, and escaping may not match in
+> both the app and the test runner. Cards are read from series links that hold an image (each
+> card links its cover and its title). Facts are `dt`/`dd` pairs walked as children, since
+> the runner cannot walk siblings; the terms may be plural ("Authors"). Format gives the
+> viewer, because the Type link's text is the origin language.
+
+> ⚠️ Livewire chapters are all on the series page (one request, no partial result). Coin rows
+> carry `img[alt=Coin]` in the list and `img[alt=VIP]` on the home's latest posters. Dates are
+> "2w ago", "3mos ago", "1yr ago" or "New", so `chapter_date` gained weeks, months (30 days)
+> and years; "New" stays undated. Removing those units fails the Rithar locked-chapter test.
+
+> ⚠️ Livewire pages are `JSON.parse('...')` inside the `immersiveReader` x-data: a JavaScript
+> string (`"`, `\\\/`) decoded as a JSON string, and then parsed again as a page list,
+> which is why the template depends on `serde_json`. A locked chapter has no page list.
+
+> ⚠️ The Livewire home is an optional untitled spotlight (Art Lapsa and Kitsune), then each
+> `h2` row. The Best repeats for mobile and holds Today/Weekly/Monthly panels, and only the
+> first `[x-show]` panel is read. Announcements and Continue with have no series and fall
+> out of the three-parent climb. The fork's live tests (13 per site, passing 2026-12-05)
+> stay in the session scratchpad until they are saved to `merged-sources`.
+
 > ⚠️ The 2026-11-11 main CI failures are HTTP evidence before parsing: Grim's catalogue/home
 > returned 522; Kaizen, Luna and Mist returned Cloudflare 403 challenge HTML. Fresh direct
 > requests reproduced these responses. Firecrawl also received Grim's origin-timeout page,
