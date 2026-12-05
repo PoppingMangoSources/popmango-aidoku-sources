@@ -8,7 +8,7 @@ use crate::{
 };
 use aidoku::{
 	Chapter, HomeComponent, HomeComponentValue, HomeLayout, Link, Manga, MangaWithChapter,
-	alloc::{String, Vec},
+	alloc::{String, Vec, string::ToString},
 	helpers::string::StripPrefixOrSelf,
 	imports::{
 		html::{Document, Element},
@@ -161,6 +161,69 @@ pub fn parse_home(params: &Params, html: &Document) -> HomeLayout {
 		});
 	}
 
+	HomeLayout { components }
+}
+
+pub fn parse_home_v2(params: &Params, html: &Document) -> HomeLayout {
+	let show_locked = settings::show_locked();
+	let mut components: Vec<HomeComponent> = Vec::new();
+	for section in html.select("section").into_iter().flatten() {
+		let Some(title) = section
+			.select_first("h2")
+			.and_then(|heading| heading.text())
+			.map(|title| title.trim().to_string())
+		else {
+			continue;
+		};
+		// Editor's Choice repeats for the mobile layout
+		if components
+			.iter()
+			.any(|component| component.title.as_ref() == Some(&title))
+			|| params.hidden_rows.contains(&title.as_str())
+		{
+			continue;
+		}
+		let Some(section) = section_cards(html, section) else {
+			continue;
+		};
+		let value = if section.select_first("article").is_some() {
+			let entries: Vec<MangaWithChapter> = section
+				.select("article")
+				.into_iter()
+				.flatten()
+				.filter_map(|card| recent_chapter(&card, &params.base_url, show_locked))
+				.collect();
+			if entries.is_empty() {
+				continue;
+			}
+			HomeComponentValue::MangaChapterList {
+				page_size: Some(5),
+				entries,
+				listing: None,
+			}
+		} else {
+			let entries: Vec<Link> = section
+				.select("a[data-slide-card], a[data-ec-card], a.group[href]")
+				.into_iter()
+				.flatten()
+				.filter(|card| card.attr("data-ec-clone").is_none())
+				.filter_map(|card| manga_from_card(&card, &params.base_url))
+				.map(Link::from)
+				.collect();
+			if entries.is_empty() && title != "Most Reviewed Series" {
+				continue;
+			}
+			HomeComponentValue::Scroller {
+				entries,
+				listing: None,
+			}
+		};
+		components.push(HomeComponent {
+			title: Some(title),
+			subtitle: None,
+			value,
+		});
+	}
 	HomeLayout { components }
 }
 

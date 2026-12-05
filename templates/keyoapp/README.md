@@ -69,10 +69,10 @@ Keep Livewire sorts in the `SORTS` order from `src/livewire.rs`. Make `genre` a 
 
 ## Home
 
-Set `Params::hidden_rows` to omit `Keyoapp` home rows by heading.
+Set `Params::hidden_rows` to omit home rows by heading.
 
-`KeyoappV2` and `KeyoappLivewire` consumers list their rows in `Params::home_rows`, in order.
-A V2 consumer without rows has an empty home.
+`KeyoappV2` and `KeyoappLivewire` consumers can list their rows in `Params::home_rows`, in
+order. A V2 consumer without rows shows the home's rows in page order, minus `hidden_rows`.
 
 ```rust
 home_rows: &[

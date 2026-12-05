@@ -273,7 +273,7 @@ full DOM definition, so a visible-option count alone does not prove missing filt
 Normal request counts remain: V1 search/home/pages/details plus chapters each use one
 request, direct series deep links use none and chapter deep links use one. V2 search,
 pages, details, chapter lists and deep links each use one; home uses one plus one per `Page`
-row (sent together). Details plus chapters use
+row (sent together), or plus the monthly review request without rows. Details plus chapters use
 two with a partial details result. A valid pasted V2 series uses one, while an unrecognized
 pasted page can fall through to search for a second. Neither generation fetches each card's
 details to build rows.
@@ -297,7 +297,8 @@ details to build rows.
 > returns `HTTP <status>` and logs the request URL, content type and a Unicode-safe preview
 > capped at 240 characters. Malformed JSON and missing V1 catalogue markup also log the
 > response without replacing the original parser error (`templates/keyoapp/src/helpers.rs:15`,
-> `templates/keyoapp/src/imp.rs:31`). A `Page` home row whose page answers non-2xx is dropped, not the home.
+> `templates/keyoapp/src/imp.rs:31`). A `Page` home row whose page answers non-2xx is dropped, not the home; without rows, the
+> monthly Most Reviewed fetch keeps its existing fallback.
 
 `scripts/test-http.py:30` runs the ignored HTTP regression against a loopback fixture.
 It checks 403/404/429/503 before decoding, successful 2xx responses, malformed JSON,
@@ -380,8 +381,10 @@ submission was inspected without modification: scope and upstream CI checks pass
 > `livewire.rs` swaps a `(Heading, Chapters)` row for `Tab("free")` (12 of 12). Rithar has only
 > three free series, so its row never fills further.
 
-> ⚠️ A V2 home is only the consumer's `home_rows`, read by `parse_home_v2_rows`; the page-order
-> walk is gone, so a V2 consumer without rows has an empty home. `Heading`
+> ⚠️ A V2 consumer with `home_rows` gets `parse_home_v2_rows`; one without keeps the page-order
+> `parse_home_v2` and its monthly Most Reviewed patch. Keep that path even when no fork source
+> uses it: Asmotoon, Kaizen, Luna, Mist and Siren use it upstream, and live only on upstream and
+> `merged-sources`. It was removed once as dead code after a check of the fork alone. `Heading`
 > takes the first `section` with that `h2` (Editor's Choice repeats), `Under` reads a heading
 > shown under another title (Genz's "Recently Updated" as "Recently Updated Comics"), and
 > `Page` fetches a path through the checked `fetch_all` (Most Reviewed's monthly fragment,
