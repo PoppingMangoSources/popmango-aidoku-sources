@@ -68,7 +68,17 @@ scripts/pr-branch.sh <id> --fix "fix(<id>): address review feedback" "<one or tw
 ```
 
 Draft a one- or two-sentence reply per comment for the person to post; do not post on the
-PR yourself.
+PR yourself. Use the owner's format: one paragraph per point, blank lines between, each starting
+with the bolded source or topic and a colon, then plain lowercase prose saying what changed and
+why, with no greeting, headings or sign-off. Name what was left alone and why, too:
+
+```markdown
+**gourmet scans**: added this. when the site redirects to ko-fi, the source now errors with "Gourmet Scans is redirecting to its Ko-fi page for now; check the website" instead of showing nothing
+
+**aquamanga**: version's back to what upstream has.
+
+**ksgroupscans**: yeah the site does the same thing so i left it
+```
 
 Every comment, and every correction the person makes, also becomes a rule: a row in
 [standards.md](../aidoku-source/references/standards.md), decided from the implementing code, plus a `check-sources.py` rule with a test when it can

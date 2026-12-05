@@ -310,7 +310,12 @@ Sources are single-threaded. Use `RefCell` on the source struct rather than
   an unset value is `.multiple` (`Source.swift`), so `"multi"` decodes to nothing. The
   aidoku-rs book's "defaulting to single" is wrong.
 - `parse_date` formats with the **device's locale** unless given one, so English month or
-  day names fail on a phone set to another language; pass `"en_US_POSIX"`.
+  day names fail on a phone set to another language; pass `"en_US_POSIX"`. It passes no locale
+  at all (AidokuRunner `Std.swift:113`), so the device's calendar applies too, and a fixed
+  numeric format such as `yyyy-MM-dd'T'HH:mm:ssXXX` can read another year on a Buddhist or
+  Japanese calendar. Fixed formats go through `parse_date_with_options(date, format,
+  "en_US_POSIX", "UTC")`, as merged `templates/toonz/src/models.rs:68` and `multi.onisaga` do;
+  `check-sources.py` notes ISO formats parsed without it (a note, since older merges do it).
 - `QueryParameters::push(name, None)` writes the bare name (`&sort&status`): `None` means a
   key-only parameter (`helpers/uri.rs`), which an API can read as an empty value. Push only when
   there is a value (caught by a `review_` test on `en.novelarchive`).

@@ -89,3 +89,10 @@ offline `review_` contracts separate from live suites, preserves logs and report
 Cloudflare challenges/origin timeouts while retaining nonzero exits. Compare direct requests
 with fresh page evidence before changing a parser or declaring a site globally offline.
 Do not claim a live test passed when network access or WebView support prevented execution.
+
+Before blaming the source for a live failure, check the site's own output for the same thing.
+A browse round trip that finds a series on both page 1 and page 2 failed on Zin Manga and
+ZazaManga because the sites' own `/page/1` and `/page/2` list the same series (2026-12-04);
+a site that redirects every page elsewhere (Gourmet's Ko-fi) fails every live step. Report the
+evidence (the site's two pages, the redirect target) with the failure; never loosen the
+assertion or drop the test to make it pass.

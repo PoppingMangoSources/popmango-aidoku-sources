@@ -127,9 +127,21 @@ that shipped:
       every other multi-select (kkantan asked twice, though false is the default), including
       a template consumer's filters the template doesn't exclude; test supported exclusions
       against the site
-- [ ] Every site filter present; dynamic genres → `supportsTagSearch` plus a
-      `FilterValue::Select { id: "genre" }` arm; use `supportsAuthorSearch` only without
-      an explicit author text filter (likewise for artists)
+- [ ] Every site filter present. Genres the site lists in its own form go in `filters.json`
+      as a static list captured by a script (Madara's `update_genres.py`), not `DynamicFilters`
+      (kkantan on #940); clean the capture against the page (COCOMIC files chapter labels as
+      genres). Keep `DynamicFilters` only when the list can't be captured, and then add
+      `supportsTagSearch` plus a `FilterValue::Select { id: "genre" }` arm; use
+      `supportsAuthorSearch` only without an explicit author text filter (likewise for artists)
+- [ ] A home row that links a `Listing` registers `ListingProvider`, or "see all" answers
+      unimplemented (#940; `check-sources.py` fails Madara consumers that miss it)
+- [ ] A paged chapter API is walked to its reported last page at its largest page size, with a
+      loop that stops on an empty page (merged `tr.okutoon`); one page cut Zin's long series
+      short (#940). When `/page/N` 404s but the site loads more by request, use that request
+- [ ] A site that answers with another host's page (a Ko-fi or parking redirect) fails with a
+      message naming it, via `Response::get_url`, instead of parsing nothing (#940)
+- [ ] Signed page links that expire: keep the chapter id in `PageContext` and refetch once in
+      `get_image_request` when a link has expired (`templates/obsidian`), so a long read survives
 - [ ] No `language` on chapters of a single-language source
 - [ ] Toggles and other secondary filters set `"hideFromHeader": true`
 - [ ] The sort filter comes first, untitled unless the site labels it
@@ -166,7 +178,12 @@ that shipped:
 - [ ] No host or scheme allowlists in `handle_deep_link` (the app dispatches matching `source.json`
       URLs only), and verify any `www.` subdomain works before adding it to `urls` (#917, #918)
 - [ ] `.json_owned()` rather than `.string()` plus `serde_json::from_str`; `parse_date`
-      rather than a hand-written parser; no `JsContext` where a Rust crate does the job
+      rather than a hand-written parser or chrono (kkantan on #948); no `JsContext` where a Rust
+      crate does the job
+- [ ] Fixed date formats (ISO timestamps included) use `parse_date_with_options(.., "en_US_POSIX",
+      "UTC")`, as merged `templates/toonz` and `multi.onisaga` do: `parse_date` passes no locale,
+      so the device's calendar applies. Varying fraction digits get a fraction pattern, then one
+      without; a sentinel such as `0001-01-01` falls back to another date
 - [ ] An Option goes straight to a callee that takes one (`if query.is_some() { qs.push("q", query.as_deref()) }`); no `if let Some(q) = q { push(.., Some(&q)) }`
 - [ ] No empty-query test, no neither-flag guard, no `!included.is_empty()` in a
       multi-select arm, no trait registered just to return `Unimplemented`
