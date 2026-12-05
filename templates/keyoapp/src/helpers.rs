@@ -214,10 +214,16 @@ pub fn chapter_date(text: &str) -> Option<i64> {
 pub fn content_rating<'a>(tags: impl Iterator<Item = &'a str>) -> ContentRating {
 	let mut rating = ContentRating::Safe;
 	for tag in tags {
-		match tag.to_ascii_lowercase().as_str() {
-			"adult" | "smut" | "hentai" => return ContentRating::NSFW,
-			"ecchi" | "mature" => rating = ContentRating::Suggestive,
-			_ => {}
+		let tag = tag.to_ascii_lowercase();
+		// Sites also tag "Mature (18+)" and "Smut Anthology"
+		if matches!(tag.as_str(), "adult" | "hentai")
+			|| tag.starts_with("smut")
+			|| tag.contains("18+")
+		{
+			return ContentRating::NSFW;
+		}
+		if matches!(tag.as_str(), "ecchi" | "mature") {
+			rating = ContentRating::Suggestive;
 		}
 	}
 	rating

@@ -2,8 +2,8 @@
 
 use super::*;
 use aidoku::{
-	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, Home, HomeComponentValue, Manga,
-	MangaPageResult, MangaStatus, PageContent, Viewer,
+	Chapter, ContentRating, DeepLinkHandler, DeepLinkResult, FilterValue, Home, HomeComponentValue,
+	Manga, MangaPageResult, MangaStatus, PageContent, Viewer,
 	alloc::{String, Vec, format, vec},
 	imports::{
 		defaults::{DefaultValue, defaults_set},
@@ -456,4 +456,16 @@ fn an_unknown_series_fails() {
 			)
 			.is_err()
 	);
+}
+
+#[aidoku_test]
+fn mature_18_titles_are_nsfw() {
+	let manga = search(Some("Bite Marks of a Scumbag"), Vec::new())
+		.entries
+		.into_iter()
+		.find(|manga| manga.title == "Bite Marks of a Scumbag")
+		.unwrap();
+	let manga = details(manga);
+	assert!(manga.tags.unwrap().iter().any(|tag| tag == "Mature (18+)"));
+	assert_eq!(manga.content_rating, ContentRating::NSFW);
 }

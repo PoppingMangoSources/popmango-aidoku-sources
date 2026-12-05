@@ -133,6 +133,9 @@ fn review_content_rating_keeps_the_highest_tag_rating() {
 		(["MATURE", "Action"], ContentRating::Suggestive),
 		(["Ecchi", "Hentai"], ContentRating::NSFW),
 		(["aDuLt", "Mature"], ContentRating::NSFW),
+		(["Political Marriage", "Mature (18+)"], ContentRating::NSFW),
+		(["Smut Anthology", "Romance"], ContentRating::NSFW),
+		(["Adult Romance", "Drama"], ContentRating::Safe),
 	] {
 		assert_eq!(helpers::content_rating(tags.into_iter()), expected);
 	}
