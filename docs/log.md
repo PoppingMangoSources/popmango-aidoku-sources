@@ -359,3 +359,7 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 - 2026-12-04: Rated Renascans 1 in [[obsidian]]; the skill now asks recon to count credit
   separators, description tags, date sentinels and request headers from captures, and
   `check-sources.py` notes an empty string handed to a template as "none" ([[source-checks]]).
+
+- 2026-12-05: [[keyoapp-template]] records the Livewire generation, each site's requested home
+  sections, the tab POST protocol and the 419 trap that makes the template forward the session
+  cookie itself.

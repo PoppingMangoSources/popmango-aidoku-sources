@@ -363,11 +363,36 @@ submission was inspected without modification: scope and upstream CI checks pass
 > string (`"`, `\\\/`) decoded as a JSON string, and then parsed again as a page list,
 > which is why the template depends on `serde_json`. A locked chapter has no page list.
 
-> ⚠️ The Livewire home is an optional untitled spotlight (Art Lapsa and Kitsune), then each
-> `h2` row. The Best repeats for mobile and holds Today/Weekly/Monthly panels, and only the
-> first `[x-show]` panel is read. Announcements and Continue with have no series and fall
-> out of the three-parent climb. The fork's live tests (13 per site, passing 2026-12-05)
-> stay in the session scratchpad until they are saved to `merged-sources`.
+> ⚠️ Each Livewire consumer lists its home sections in `ImplLivewire::home` as (title,
+> `Feed`, `Layout`), in the order the owner asked for (2026-12-05). Art Lapsa: Featured,
+> Popular (ranked, 3), Trending free, New, Latest chapters, One-shot, Complete, Adult, The
+> Best (ranked, 5). Kitsune Dawn: the same without Trending free and Adult. Rithar: Featured,
+> Popular, Latest chapters, The Best (ranked, 5). Rithar has no spotlight, so its Featured row
+> never shows. A `review_home_layout` fork test pins each list.
+
+> ⚠️ The Best repeats for mobile and holds Today/Weekly/Monthly panels; the template reads
+> `[x-show*=weekly]`, nine series on each site against 11 to 21 across all periods. The live
+> test fails above ten entries, which catches a fallback to every period. Announcements and
+> Continue with have no series and fall out of the three-parent climb.
+
+> ⚠️ New, One-shot, Complete, Free and Adult are tabs of the Latest chapters block, loaded
+> by a Livewire call: a JSON POST to the `data-update-uri` of `script[data-update-uri]` with
+> its `data-csrf` as `_token`, the `wire:snapshot` of `main#main-content > div`, and a
+> `switchType` call naming the tab, with `X-Livewire: 1`. The answer's
+> `components[0].effects.html` is the whole home component (about 400KB) holding that tab's
+> posters. The tab POSTs go out together through `send_all`, so Art Lapsa's home costs one GET
+> and up to four POSTs. `Tab("adult")` is sent only with the `showAdult` setting on.
+
+> ⚠️ Without the home page's session cookie the POST answers HTTP 419. The app shares one
+> cookie store, but the test runner keeps none, so the template copies the GET's `Set-Cookie`
+> pairs into a `Cookie` header itself, as merged `zh.bilinovel` and `multi.ehentai` do. Both
+> hosts join repeated `Set-Cookie` headers with ", ", which also splits expiry dates; pieces
+> whose first part has no `name=` are dropped. Removing the header turns every tab row empty
+> in the live tests. A failed tab drops only its row; the heading rows still load.
+
+> ⚠️ The fork's live tests (15 for Art Lapsa, 14 for the others, passing 2026-12-05) stay in
+> the session scratchpad until they are saved to `merged-sources`. The app has not been
+> checked: the tab rows rest on the runner and the shared cookie store.
 
 > ⚠️ The 2026-11-11 main CI failures are HTTP evidence before parsing: Grim's catalogue/home
 > returned 522; Kaizen, Luna and Mist returned Cloudflare 403 challenge HTML. Fresh direct
