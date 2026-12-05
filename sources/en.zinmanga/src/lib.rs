@@ -26,6 +26,8 @@ impl Impl for ZinManga {
 		Params {
 			search_manga_selector: "div.c-tabs-item__content, .page-item-detail".into(),
 			details_description_selector: "div.summary__content h3:contains(Main Plot) + p".into(),
+			// The `/manga` archive repeats series across pages; the search pages cleanly.
+			browse_path: "".into(),
 			..child_theme::params(BASE_URL)
 		}
 	}

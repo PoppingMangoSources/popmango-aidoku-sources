@@ -111,16 +111,18 @@ deep links.
 > unconfirmed (2026-11-29). The two sites' shared Params live in `child_theme.rs`, after
 > MangaThemesia's module of the same name.
 
-> ⚠️ Zin Manga and ZazaManga: a query-less search pages badly (ZazaManga repeats page 1, Zin
-> overlaps it), so browsing uses their `/manga` archive (`browse_path`, `?page=N`). ZazaManga's
+> ⚠️ Zin Manga and ZazaManga: their `/manga` archive repeats series across pages (Zin's latest
+> order shifts by one series a page, 11 of 12 shared; 2026-12-05), so both sources set
+> `browse_path` back to `""` and browse through the search. ZazaManga's query-less search by
+> relevance repeats 16 of 36 series too, so its source sends `orderby=latest` when no other sort is
+> chosen; Zin's relevance order pages cleanly. Every explicit sort pages cleanly on both. ZazaManga's
 > home is restyled and built in the source. Zin Manga loads chapters from
 > `/api/comics/<slug>/chapters`, sending the details as a partial result first.
 
 > ⚠️ Zin's chapter API caps `per_page` at 100 and reports `last_page`, so the source walks every
 > page until `last_page` or an empty page (`sources/en.zinmanga/src/lib.rs`), as merged Okutoon
 > does. One page cut series past chapter 100 short (#940); `long_series_loads_every_chapter_page`
-> pins a 125-chapter series. Both sites still repeat a few series across their own browse pages
-> 1 and 2 (seen 2026-12-04), which fails the live round trip's no-overlap check.
+> pins a 125-chapter series.
 
 > ⚠️ The home's latest column links a `latest` listing, so a consumer that registers `Home`
 > must register `ListingProvider` too, or the "see all" link answers unimplemented (#940).

@@ -1,7 +1,10 @@
 #![no_std]
 use aidoku::{
-	HomeComponent, HomeComponentValue, HomeLayout, Link, Listing, MangaWithChapter, Result, Source,
-	alloc::Vec, imports::net::Request, prelude::*,
+	FilterValue, HomeComponent, HomeComponentValue, HomeLayout, Link, Listing, MangaPageResult,
+	MangaWithChapter, Result, Source,
+	alloc::{String, Vec},
+	imports::net::Request,
+	prelude::*,
 };
 use madara::{Impl, Madara, Params, child_theme, helpers, home};
 
@@ -26,8 +29,45 @@ impl Impl for ZazaManga {
 			details_description_selector: "div.summary__content h2:contains(Highlights) ~ p".into(),
 			details_tag_selector: "div.post-content div.tags a".into(),
 			chapter_selector: "div.wp-manga-chapter".into(),
+			// The `/manga` archive repeats series across pages; the search pages cleanly.
+			browse_path: "".into(),
 			..child_theme::params(BASE_URL)
 		}
+	}
+
+	// A query-less search by relevance repeats series across pages, so it sorts by latest instead.
+	fn get_search_manga_list(
+		&self,
+		params: &Params,
+		query: Option<String>,
+		page: i32,
+		mut filters: Vec<FilterValue>,
+	) -> Result<MangaPageResult> {
+		if query.as_deref().is_none_or(str::is_empty)
+			&& !filters
+				.iter()
+				.any(|filter| matches!(filter, FilterValue::Sort { index, .. } if *index != 0))
+		{
+			filters.retain(|filter| !matches!(filter, FilterValue::Sort { .. }));
+			filters.push(FilterValue::Sort {
+				id: params.order_parameter.clone().into(),
+				index: 1,
+				ascending: false,
+			});
+		}
+		let request = helpers::get_search_request(params, query, page, filters)?;
+		let html = helpers::checked(self.send_request(params, request)?)?.get_html()?;
+		Ok(MangaPageResult {
+			entries: html
+				.select(&params.search_manga_selector)
+				.map(|cards| {
+					cards
+						.filter_map(|card| self.parse_manga_element(params, card))
+						.collect()
+				})
+				.unwrap_or_default(),
+			has_next_page: helpers::has_next_page(params, &html, page),
+		})
 	}
 
 	// A restyled home: the slider, chart and latest cards keep their titles in `p.widget-title`.
