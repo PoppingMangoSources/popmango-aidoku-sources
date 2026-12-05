@@ -265,7 +265,6 @@ fn inline_markdown(element: &Element, output: &mut String) {
 }
 
 pub fn chapter_from_link(link: &Element, base_url: &str) -> Option<Chapter> {
-	// Coin chapters require login; upcoming chapters cannot be read yet.
 	if link.select_first("img[alt=Coin]").is_some()
 		|| link.select("span").is_some_and(|mut spans| {
 			spans.any(|span| {

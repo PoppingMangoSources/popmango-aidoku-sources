@@ -17,7 +17,6 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 
 pub enum Feed {
 	Featured,
-	// The row under the heading with the section's title
 	Heading,
 	// A Latest chapters tab by its `switchType` name
 	Tab(&'static str),
