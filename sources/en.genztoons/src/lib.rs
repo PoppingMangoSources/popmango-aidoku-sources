@@ -15,6 +15,7 @@ impl ImplV2 for GenzToon {
 		Params {
 			base_url: BASE_URL.into(),
 			hidden_rows: &["Discounted Series"],
+			..Default::default()
 		}
 	}
 }

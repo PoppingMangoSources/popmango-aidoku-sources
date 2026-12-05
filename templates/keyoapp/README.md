@@ -3,6 +3,9 @@
 - `Keyoapp<T: Impl>`: catalogue at `/series/`.
 - `KeyoappV2<T: ImplV2>`: catalogue at `?browse=1`. Set `"supportsTagSearch": true` in
   the consumer's `source.json`.
+- `KeyoappLivewire<T: ImplLivewire>`: catalogue at `/search`, series at `/series/<uuid>`.
+  Its genre select uses the site's numeric ids, so tags are tappable without
+  `supportsTagSearch`.
 
 ```rust
 register_source!(KeyoappV2<Site>, Home, DeepLinkHandler);
@@ -10,8 +13,8 @@ register_source!(KeyoappV2<Site>, Home, DeepLinkHandler);
 
 ## Locked Chapters
 
-`KeyoappV2` hides coin chapters unless the `showLocked` setting is on. To offer it, add a
-`res/settings.json` switch with key `showLocked`, default `false`.
+`KeyoappV2` and `KeyoappLivewire` hide coin chapters unless the `showLocked` setting is on.
+To offer it, add a `res/settings.json` switch with key `showLocked`, default `false`.
 
 ## Updating Filters
 
@@ -47,6 +50,41 @@ For `KeyoappV2`, run this on `?browse=1`:
 
 Keep V2 sorts in the `SORTS` order from `src/v2.rs`. Use the site's `tag[]` values as genre IDs.
 
+For `KeyoappLivewire`, run this on `/search`:
+
+```js
+(() => {
+	for (const model of ["sort", "status", "type", "main_genres", "genre"]) {
+		const options = [...document.querySelectorAll(`select[wire\\:model\\.live="${model}"] option`)];
+		console.log(model, "options:", JSON.stringify(options.map(o => o.textContent.trim())));
+		console.log(model, "ids:", JSON.stringify(options.map(o => o.value)));
+	}
+})();
+```
+
+Keep Livewire sorts in the `SORTS` order from `src/livewire.rs`. Make `genre` a select with
+`isGenre`: the site takes one genre at a time.
+
 ## Home
 
 Set `Params::hidden_rows` to omit home rows by heading.
+
+A `KeyoappLivewire` consumer lists its sections in `Params::home_rows`, in order:
+
+```rust
+home_rows: &[
+	("Featured", Feed::Featured, Layout::Row),
+	("Popular", Feed::Heading, Layout::Ranked(3)),
+	("New", Feed::Tab("new"), Layout::Row),
+	("Latest chapters", Feed::Heading, Layout::Chapters),
+	("The Best", Feed::Heading, Layout::Ranked(5)),
+],
+```
+
+- `Feed::Featured` is the spotlight carousel; a site without one shows no row.
+- `Feed::Heading` reads the row under the home heading with that title. For The Best, the
+  weekly ranking is read.
+- `Feed::Tab` names a Latest chapters tab by its `switchType` value (`new`, `one_shot`,
+  `free`, `complete`, `adult`). Each tab is one Livewire request on the home page's session;
+  the tabs go out together. `Tab("adult")` loads only with the `showAdult` setting on: add a
+  `res/settings.json` switch with key `showAdult`, default `false`.

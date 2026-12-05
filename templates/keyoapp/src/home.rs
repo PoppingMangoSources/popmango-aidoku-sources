@@ -1,6 +1,10 @@
 use crate::{
 	Params,
-	helpers::{chapter_date, chapter_from_link, chapter_parts, manga_from_card, manga_from_link},
+	helpers::{
+		chapter_date, chapter_from_link, chapter_parts, livewire_path, manga_from_card,
+		manga_from_cover_link, manga_from_link,
+	},
+	settings,
 };
 use aidoku::{
 	Chapter, HomeComponent, HomeComponentValue, HomeLayout, Link, Manga, MangaWithChapter,
@@ -10,6 +14,21 @@ use aidoku::{
 	prelude::*,
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
+
+pub enum Feed {
+	Featured,
+	Heading,
+	// A Latest chapters tab by its `switchType` name
+	Tab(&'static str),
+}
+
+pub enum Layout {
+	Row,
+	Ranked(i32),
+	Chapters,
+}
+
+pub type Section = (&'static str, Feed, Layout);
 
 pub fn parse_home(params: &Params, html: &Document) -> HomeLayout {
 	let mut components = Vec::new();
@@ -64,7 +83,10 @@ pub fn parse_home(params: &Params, html: &Document) -> HomeLayout {
 		{
 			continue;
 		}
-		let Some(section) = section(&heading) else {
+		let Some(section) = section(
+			&heading,
+			".latest-poster, .editor-pick-button, button[title]",
+		) else {
 			continue;
 		};
 		let value = if section.select_first(".editor-pick-button").is_some() {
@@ -201,8 +223,126 @@ pub fn parse_home_v2(params: &Params, html: &Document) -> HomeLayout {
 	HomeLayout { components }
 }
 
+// One tab page per Tab section, in order
+pub fn parse_home_livewire(
+	params: &Params,
+	html: &Document,
+	sections: &[&Section],
+	tabs: Vec<Option<Document>>,
+) -> HomeLayout {
+	let show_locked = settings::show_locked();
+	let mut tabs = tabs.into_iter();
+	let components = sections
+		.iter()
+		.filter_map(|(title, feed, layout)| {
+			let cards = match feed {
+				// The carousel's classes differ by site
+				Feed::Featured => {
+					html.select("section[data-home-section=slider] a[href*='/series/']")
+				}
+				Feed::Heading => {
+					let heading = html
+						.select("h2")?
+						.find(|heading| heading.text().as_deref() == Some(*title))?;
+					let section = section(&heading, "a[href*='/series/']")?;
+					if matches!(layout, Layout::Chapters) {
+						section.select(".latest-poster")
+					} else {
+						// Today, weekly and monthly rankings
+						section
+							.select_first("[x-show*=weekly]")
+							.unwrap_or(section)
+							.select("a[href*='/series/']")
+					}
+				}
+				Feed::Tab(_) => {
+					let page = tabs.next().flatten()?;
+					if matches!(layout, Layout::Chapters) {
+						page.select(".latest-poster")
+					} else {
+						page.select(".latest-poster a[href*='/series/']")
+					}
+				}
+			}?;
+			Some(HomeComponent {
+				title: Some(String::from(*title)),
+				subtitle: None,
+				value: livewire_value(layout, cards, &params.base_url, show_locked)?,
+			})
+		})
+		.collect();
+	HomeLayout { components }
+}
+
+fn livewire_value(
+	layout: &Layout,
+	cards: impl Iterator<Item = Element>,
+	base_url: &str,
+	show_locked: bool,
+) -> Option<HomeComponentValue> {
+	if matches!(layout, Layout::Chapters) {
+		let entries: Vec<MangaWithChapter> = cards
+			.filter_map(|poster| latest_chapter(&poster, base_url, show_locked))
+			.collect();
+		return (!entries.is_empty()).then_some(HomeComponentValue::MangaChapterList {
+			page_size: Some(5),
+			entries,
+			listing: None,
+		});
+	}
+	let entries = cover_links(cards, base_url);
+	if entries.is_empty() {
+		return None;
+	}
+	Some(match layout {
+		Layout::Ranked(page_size) => HomeComponentValue::MangaList {
+			ranking: true,
+			page_size: Some(*page_size),
+			entries,
+			listing: None,
+		},
+		_ => HomeComponentValue::Scroller {
+			entries,
+			listing: None,
+		},
+	})
+}
+
+fn cover_links(links: impl Iterator<Item = Element>, base_url: &str) -> Vec<Link> {
+	let mut entries: Vec<Manga> = Vec::new();
+	for manga in links.filter_map(|link| manga_from_cover_link(&link, base_url)) {
+		if !entries.iter().any(|entry| entry.key == manga.key) {
+			entries.push(manga);
+		}
+	}
+	entries.into_iter().map(Link::from).collect()
+}
+
+fn latest_chapter(poster: &Element, base_url: &str, show_locked: bool) -> Option<MangaWithChapter> {
+	let manga = manga_from_cover_link(&poster.select_first("a[href*='/series/']")?, base_url)?;
+	let (link, locked) = poster.select("a[href*='/read/']")?.find_map(|link| {
+		let locked = link.select_first("img[alt=VIP], img[alt=Coin]").is_some();
+		(show_locked || !locked).then_some((link, locked))
+	})?;
+	let (chapter_number, title) = chapter_parts(&link.attr("title")?);
+	Some(MangaWithChapter {
+		manga,
+		chapter: Chapter {
+			key: livewire_path(&link.attr("href")?, base_url),
+			title,
+			chapter_number,
+			date_uploaded: link
+				.select_first("span.text-xs")
+				.and_then(|date| date.text())
+				.and_then(|date| chapter_date(&date)),
+			locked,
+			..Default::default()
+		},
+	})
+}
+
 // Stop before another row so empty sections cannot absorb the whole page.
-fn section(heading: &Element) -> Option<Element> {
+fn section(heading: &Element, cards: &str) -> Option<Element> {
 	let title = heading.text();
 	let mut node = heading.parent();
 	for _ in 0..3 {
@@ -213,10 +353,7 @@ fn section(heading: &Element) -> Option<Element> {
 		{
 			return None;
 		}
-		if element
-			.select_first(".latest-poster, .editor-pick-button, button[title]")
-			.is_some()
-		{
+		if element.select_first(cards).is_some() {
 			return Some(element);
 		}
 		node = element.parent();
