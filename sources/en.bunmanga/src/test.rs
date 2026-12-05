@@ -109,6 +109,27 @@ fn live_site_round_trip() {
 }
 
 #[aidoku_test]
+fn paging_stops_at_the_last_page() {
+	let source = Madara::<BunManga>::new();
+	// The site keeps its ajax navigation on the last page and answers 404 after it
+	let mut page = 1;
+	loop {
+		let result = source.get_search_manga_list(None, page, vec![]).unwrap();
+		assert!(!result.entries.is_empty(), "page {page}");
+		if !result.has_next_page {
+			break;
+		}
+		page += 1;
+		assert!(page < 100);
+	}
+	assert!(
+		source
+			.get_search_manga_list(None, page + 1, vec![])
+			.is_err()
+	);
+}
+
+#[aidoku_test]
 fn plugin_locked_chapters_are_marked() {
 	let source = Madara::<BunManga>::new();
 	// The list marks nothing; the site's lock plugin names the locked chapters on request.

@@ -154,6 +154,26 @@ fn review_srcset_takes_the_widest_image() {
 }
 
 #[aidoku_test]
+fn review_result_count_ends_paging_despite_ajax_navigation() {
+	let params = Site.params();
+	let page = |count: &str| {
+		Html::parse(alloc::format!(
+			r#"<div class="c-blog__heading"><h1 class="h4"><i></i> {count} for ""</h1></div>
+			<nav class="navigation-ajax"></nav>
+			<script>var madara = {{"query_vars":{{"posts_per_page":12,"nopaging":false}}}};</script>"#
+		))
+		.unwrap()
+	};
+	assert!(helpers::has_next_page(&params, &page("246 results"), 20));
+	assert!(!helpers::has_next_page(&params, &page("246 results"), 21));
+	assert!(!helpers::has_next_page(&params, &page("24 results"), 2));
+	assert!(helpers::has_next_page(&params, &page("1,246 results"), 21));
+	assert!(!helpers::has_next_page(&params, &page("0 results"), 1));
+	// Without a count the navigation still decides
+	assert!(helpers::has_next_page(&params, &page("Latest updates"), 21));
+}
+
+#[aidoku_test]
 fn review_lock_plugin_slugs_match_chapter_keys() {
 	let key = helpers::chapter_slug("/manga/series/Chap-4/");
 	for url in [
