@@ -11,7 +11,7 @@ use aidoku::{
 	ContentRating, DeepLinkHandler, DeepLinkResult, FilterValue, HomeComponent, HomeComponentValue,
 	ImageRequestProvider, Link, LinkValue, Manga, MangaStatus, MangaWithChapter, PageContext,
 	Source, Viewer,
-	alloc::{String, Vec, format, string::ToString, vec},
+	alloc::{String, Vec, format, string::ToString},
 	imports::html::Html,
 };
 use aidoku_test::aidoku_test;
@@ -292,13 +292,13 @@ fn review_latest_releases_name_a_real_chapter() {
 #[aidoku_test]
 fn review_browse_query_follows_the_filters() {
 	assert_eq!(
-		browse_query(None, 0, Vec::new()).to_string(),
+		browse_query(None, 0, &[]).to_string(),
 		"limit=24&offset=0&sort=newest"
 	);
 	let query = browse_query(
 		Some("solo leveling"),
 		48,
-		vec![
+		&[
 			FilterValue::Sort {
 				id: String::new(),
 				index: 3,
@@ -336,7 +336,7 @@ fn review_browse_query_follows_the_filters() {
 		browse_query(
 			None,
 			0,
-			vec![FilterValue::Select {
+			&[FilterValue::Select {
 				id: "genre".into(),
 				value: "Josei".into(),
 			}],
