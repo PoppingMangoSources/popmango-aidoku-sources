@@ -683,6 +683,12 @@ is in `docs/operations/obsidian-kkantan-rows.md`.
 | Page links signed with `exp=` that expire after 30 minutes | Put the chapter id in each page's `PageContext`; in `get_image_request`, renew an expired link from one chapter request cached for that chapter, never one request per page. | — |
 | Renascans v7 loaded 11 page entries but the reader spun because `content/...` API paths were passed through as image URLs | Compare raw API page strings with rendered `img.src`. Resolve relative paths under the site's `/uploads/` directory, preserve signed queries exactly, and apply the same conversion before page renewal and to cached page-list inputs. The browser confirmed the mapping on all 11 entries; the portable regression downloads image bytes from relative, root-relative and absolute fixtures. | R |
 
+### From #940, #948 and #950 (December 5)
+
+| What was flagged | The rule | |
+|---|---|---|
+| `title.text()` then `.trim()` ("the `text` result is already trimmed. this is done in a few other places where it can also be removed", #950) | `Element::text` normalizes and trims (aidoku-rs `imports/html.rs`), so compare or store it as it comes. Attributes and `own_text` are not documented as trimmed and keep theirs. | R |
+
 ## Product rules
 
 Commercial price, sale, discount and purchasing controls are omitted from source forms,
