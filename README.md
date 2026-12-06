@@ -38,7 +38,7 @@ These are Aidoku sources for sites that aren't in [Aidoku Community sources](htt
 
 ## Route select
 
-<sub><b>30 routes</b> in this repository. Add the whole repository with the button up top, or tap <b>Choose route</b> to install one source on its own.</sub>
+<sub><b>31 routes</b> in this repository. Add the whole repository with the button up top, or tap <b>Choose route</b> to install one source on its own.</sub>
 
 ### Manga, manhwa & manhua
 
@@ -96,7 +96,10 @@ These are Aidoku sources for sites that aren't in [Aidoku Community sources](htt
 <td align="center" width="50%"><img src="sources/en.tritiniascans/res/icon.png" width="64"/><br/><b>Tritinia Scans</b><br/><sub><a href="https://tritinia.org">tritinia.org</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.tritiniascans-v15.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.tritiniascans-v15.aix">.aix (v15)</a></sub></td>
 </tr>
 <tr>
+<td align="center" width="50%"><img src="sources/en.writerscans/res/icon.png" width="64"/><br/><b>Writers' Scans</b><br/><sub><a href="https://writerscans.com">writerscans.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.writerscans-v1.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.writerscans-v1.aix">.aix (v1)</a></sub></td>
 <td align="center" width="50%"><img src="sources/en.zazamanga/res/icon.png" width="64"/><br/><b>ZazaManga</b><br/><sub><a href="https://www.zazamanga.com">zazamanga.com</a></sub><br/><img src="media/heat-2.svg" alt="18+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.zazamanga-v16.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.zazamanga-v16.aix">.aix (v16)</a></sub></td>
+</tr>
+<tr>
 <td align="center" width="50%"><img src="sources/en.zinmanga/res/icon.png" width="64"/><br/><b>Zin Manga</b><br/><sub><a href="https://www.zinmanga.net">zinmanga.net</a></sub><br/><img src="media/heat-2.svg" alt="18+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.zinmanga-v17.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.zinmanga-v17.aix">.aix (v17)</a></sub></td>
 </tr>
 </table>
