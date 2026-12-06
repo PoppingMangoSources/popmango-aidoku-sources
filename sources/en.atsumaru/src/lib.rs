@@ -10,7 +10,6 @@ use aidoku::{
 	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, Listing, ListingProvider, Manga,
 	MangaPageResult, Page, PageContent, Result, Source,
 	alloc::{String, Vec, vec},
-	helpers::string::PlainText,
 	imports::{
 		net::{Request, TimeUnit, set_rate_limit},
 		std::{current_date, send_partial_result},
@@ -195,14 +194,7 @@ impl Source for Atsumaru {
 		);
 
 		if novel {
-			let paragraphs = get::<NovelResponse>(&url)?.read_novel_chapter.paragraphs;
-			let text = paragraphs
-				.iter()
-				.map(|paragraph| paragraph.trim())
-				.filter(|paragraph| !paragraph.is_empty())
-				.map(|paragraph| paragraph.escape_markdown())
-				.collect::<Vec<_>>()
-				.join("\n\n");
+			let text = get::<NovelResponse>(&url)?.read_novel_chapter.into_text();
 			if text.is_empty() {
 				bail!("This chapter has no text");
 			}

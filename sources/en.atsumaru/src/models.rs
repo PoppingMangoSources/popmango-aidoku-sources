@@ -1,10 +1,12 @@
 use crate::helpers::{
 	chapter_title, chapter_url, content_rating, cover_url, display_title, is_novel, manga_key,
-	manga_status, manga_url, viewer,
+	manga_status, manga_url, page_url, viewer,
 };
 use aidoku::{
 	Chapter, ContentRating, Manga, MangaPageResult,
 	alloc::{String, Vec, vec},
+	helpers::string::PlainText,
+	prelude::*,
 };
 use serde::Deserialize;
 
@@ -357,7 +359,51 @@ pub struct NovelResponse {
 
 #[derive(Deserialize)]
 pub struct NovelChapter {
-	pub paragraphs: Vec<String>,
+	paragraphs: Vec<String>,
+	#[serde(default)]
+	images: Vec<NovelImage>,
+}
+
+#[derive(Deserialize)]
+struct NovelImage {
+	// The paragraph the site shows the illustration before
+	at: Option<usize>,
+	key: String,
+	caption: Option<String>,
+}
+
+impl NovelChapter {
+	pub fn into_text(mut self) -> String {
+		// Stable, so illustrations at the same paragraph keep the site's order
+		self.images
+			.sort_by_key(|image| image.at.unwrap_or(usize::MAX));
+		let mut images = self.images.into_iter().peekable();
+		let mut blocks = Vec::new();
+		for (index, paragraph) in self.paragraphs.iter().enumerate() {
+			while let Some(image) = images.next_if(|image| image.at.is_some_and(|at| at <= index)) {
+				image.push_blocks(&mut blocks);
+			}
+			let paragraph = paragraph.trim();
+			if !paragraph.is_empty() {
+				blocks.push(paragraph.escape_markdown());
+			}
+		}
+		for image in images {
+			image.push_blocks(&mut blocks);
+		}
+		blocks.join("\n\n")
+	}
+}
+
+impl NovelImage {
+	fn push_blocks(self, blocks: &mut Vec<String>) {
+		blocks.push(format!("![]({})", page_url(&self.key)));
+		if let Some(caption) = self.caption.as_deref().map(str::trim)
+			&& !caption.is_empty()
+		{
+			blocks.push(format!("*{}*", caption.escape_markdown()));
+		}
+	}
 }
 
 #[derive(Deserialize)]
