@@ -229,6 +229,16 @@ def check_settings_json(path: Path, rating: object) -> None:
             fail(path, f"switch {key!r} shows locked chapters by default on a source with no login; default it off")
 
 
+def check_listing_refresh(source: Path) -> None:
+    """`content` already refreshes listing results; `listings` is only for dynamic listings."""
+    path = source / "res" / "settings.json"
+    if not path.exists() or '"listings"' not in path.read_text():
+        return
+    crates = [source] + [source.parent.parent / "templates" / name for name in template_dependencies(source)]
+    if not any((crate / "src").is_dir() and "DynamicListings" in crate_text(crate) for crate in crates):
+        note(path, "refreshes listings without DynamicListings; content already refreshes listing results")
+
+
 def check_icon(path: Path) -> None:
     if not path.exists():
         fail(path, "is missing")
@@ -904,6 +914,7 @@ def check_source(source_id: str, base: str | None, upstream: bool = False) -> No
             check_filters_json(source / "res" / name, info.get("info", {}).get("contentRating"))
     if (source / "res" / "settings.json").exists():
         check_settings_json(source / "res" / "settings.json", info.get("info", {}).get("contentRating"))
+        check_listing_refresh(source)
     languages = info.get("info", {}).get("languages", [])
     check_rust(source, len(languages) == 1)
     check_naming(source)

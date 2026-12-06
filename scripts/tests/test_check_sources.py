@@ -594,6 +594,28 @@ class CardRuleTests(unittest.TestCase):
         checks.check_settings_json(path, 0)
         self.assertEqual(checks.failures, [])
 
+    def test_listing_refresh_without_dynamic_listings_fails(self):
+        (self.source / 'src').mkdir()
+        (self.source / 'src/lib.rs').write_text('register_source!(Example, ListingProvider);\n')
+        (self.source / 'Cargo.toml').write_text('[package]\nname = "x"\n')
+        (self.source / 'res/settings.json').write_text('[\n\t{"type": "select", "key": "adult", "refreshes": ["content", "listings"]}\n]\n')
+        checks.notes.clear()
+        checks.check_listing_refresh(self.source)
+        self.assertTrue(any('refreshes listings without DynamicListings' in n for n in checks.notes))
+
+    def test_listing_refresh_with_dynamic_listings_or_content_only_passes(self):
+        checks.notes.clear()
+        (self.source / 'src').mkdir()
+        (self.source / 'src/lib.rs').write_text('register_source!(Example, DynamicListings);\n')
+        (self.source / 'Cargo.toml').write_text('[package]\nname = "x"\n')
+        settings = self.source / 'res/settings.json'
+        settings.write_text('[\n\t{"type": "select", "key": "adult", "refreshes": ["content", "listings"]}\n]\n')
+        checks.check_listing_refresh(self.source)
+        (self.source / 'src/lib.rs').write_text('register_source!(Example, ListingProvider);\n')
+        settings.write_text('[\n\t{"type": "select", "key": "adult", "refreshes": ["content"]}\n]\n')
+        checks.check_listing_refresh(self.source)
+        self.assertEqual(checks.notes, [])
+
     def test_test_without_assertion_fails(self):
         (self.source / 'src').mkdir()
         (self.source / 'src/test.rs').write_text('#[aidoku_test]\nfn found_type_is_used() {\n\tlet _ = Found { hits: Vec::new() }.hits;\n}\n')
