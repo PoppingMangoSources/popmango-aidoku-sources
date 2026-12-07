@@ -1,15 +1,23 @@
 use aidoku::{
-	Chapter, Home, HomeComponent, HomeComponentValue, HomeLayout, Link, Listing, MangaWithChapter,
-	Result,
-	alloc::{String, Vec, format},
-	imports::{html::Document, net::Request, std::parse_date_with_options},
+	Home, HomeComponent, HomeComponentValue, HomeLayout, HomePartialResult, Link, Listing,
+	MangaWithChapter, Result,
+	alloc::{Vec, collections::BTreeSet, format, vec},
+	imports::{html::Document, net::Request, std::send_partial_result},
 	prelude::*,
 };
 
 use crate::{
-	BASE_URL,
-	helpers::{attr, parse_card, parse_number, path_key},
+	MangaKatana,
+	helpers::{BASE_URL, card, chapter_from_row, checked_html},
 };
+
+fn component(title: &str, value: HomeComponentValue) -> HomeComponent {
+	HomeComponent {
+		title: Some(title.into()),
+		subtitle: None,
+		value,
+	}
+}
 
 fn listing(id: &str, name: &str) -> Listing {
 	Listing {
@@ -19,57 +27,37 @@ fn listing(id: &str, name: &str) -> Listing {
 	}
 }
 
-fn hot_updates(document: &Document) -> Vec<Link> {
-	let mut seen = Vec::<String>::new();
-	document
-		.select("#hot_update .item")
-		.map(|elements| {
-			elements
-				.filter_map(|element| parse_card(&element))
-				.filter(|manga| {
-					if seen.iter().any(|key| key == &manga.key) {
-						false
-					} else {
-						seen.push(manga.key.clone());
-						true
-					}
-				})
-				.map(Into::into)
+fn hot_updates(doc: &Document) -> Vec<Link> {
+	let mut seen = BTreeSet::new();
+	doc.select("#hot_update .item")
+		.map(|items| {
+			items
+				.filter_map(|item| card(&item))
+				.filter(|manga| seen.insert(manga.key.clone()))
+				.map(Link::from)
 				.collect()
 		})
 		.unwrap_or_default()
 }
 
-fn latest_updates(document: &Document) -> Vec<MangaWithChapter> {
-	document
-		.select("#book_list > .item")
-		.map(|elements| {
-			elements
-				.filter_map(|element| {
-					let manga = parse_card(&element)?;
-					let link = element.select_first(".chapter a")?;
-					let key = attr(&link, "abs:href").or_else(|| attr(&link, "href"))?;
-					let title = link.text().filter(|title| !title.is_empty());
-					let date_uploaded = element
-						.select_first(".update_time")
-						.and_then(|element| element.text())
-						.and_then(|date| {
-							parse_date_with_options(
-								date.trim(),
-								"MMM-dd-yyyy",
-								"en_US_POSIX",
-								"current",
-							)
-						});
+fn new_manga(doc: &Document) -> Vec<Link> {
+	doc.select("#book_list > .item")
+		.map(|items| {
+			items
+				.filter_map(|item| card(&item).map(Link::from))
+				.collect()
+		})
+		.unwrap_or_default()
+}
+
+fn latest_updates(doc: &Document) -> Vec<MangaWithChapter> {
+	doc.select("#book_list > .item")
+		.map(|items| {
+			items
+				.filter_map(|item| {
 					Some(MangaWithChapter {
-						manga,
-						chapter: Chapter {
-							key: path_key(&key),
-							title: title.clone(),
-							chapter_number: title.as_deref().and_then(parse_number),
-							date_uploaded,
-							..Default::default()
-						},
+						manga: card(&item)?,
+						chapter: chapter_from_row(&item, false)?,
 					})
 				})
 				.collect()
@@ -77,90 +65,88 @@ fn latest_updates(document: &Document) -> Vec<MangaWithChapter> {
 		.unwrap_or_default()
 }
 
-fn new_manga(document: &Document) -> Vec<Link> {
-	document
-		.select("#book_list > .item")
-		.map(|elements| {
-			elements
-				.filter_map(|element| parse_card(&element))
-				.map(Into::into)
-				.collect()
-		})
-		.unwrap_or_default()
-}
-
-impl Home for crate::MangaKatana {
-	fn get_home(&self) -> Result<HomeLayout> {
-		let requests = [
-			Request::get(BASE_URL)?,
-			Request::get(format!("{BASE_URL}/new-manga"))?,
-		];
-		let mut responses = Request::send_all(requests).into_iter();
-		let homepage = responses
-			.next()
-			.and_then(|result| result.ok())
-			.and_then(|response| response.get_html().ok());
-		let new_page = responses
-			.next()
-			.and_then(|result| result.ok())
-			.and_then(|response| response.get_html().ok());
-		parse(homepage.as_ref(), new_page.as_ref())
-	}
-}
-
-pub(crate) fn parse(
-	homepage: Option<&Document>,
-	new_page: Option<&Document>,
-) -> Result<HomeLayout> {
+pub fn layout(homepage: Option<&Document>, new_page: Option<&Document>) -> HomeLayout {
 	let mut components = Vec::new();
 
-	if let Some(document) = homepage {
-		let entries = hot_updates(document);
+	if let Some(doc) = homepage {
+		let entries = hot_updates(doc);
 		if !entries.is_empty() {
-			components.push(HomeComponent {
-				title: Some("Hot Updates".into()),
-				subtitle: None,
-				value: HomeComponentValue::MangaList {
+			components.push(component(
+				"Hot Updates",
+				HomeComponentValue::MangaList {
 					ranking: true,
 					page_size: Some(3),
 					entries,
 					listing: None,
 				},
-			});
+			));
 		}
 	}
 
-	if let Some(document) = new_page {
-		let entries = new_manga(document);
+	if let Some(doc) = new_page {
+		let entries = new_manga(doc);
 		if !entries.is_empty() {
-			components.push(HomeComponent {
-				title: Some("New Manga".into()),
-				subtitle: None,
-				value: HomeComponentValue::Scroller {
+			components.push(component(
+				"New Manga",
+				HomeComponentValue::Scroller {
 					entries,
 					listing: Some(listing("new", "New Manga")),
 				},
-			});
+			));
 		}
 	}
 
-	if let Some(document) = homepage {
-		let entries = latest_updates(document);
+	if let Some(doc) = homepage {
+		let entries = latest_updates(doc);
 		if !entries.is_empty() {
-			components.push(HomeComponent {
-				title: Some("Latest Updates".into()),
-				subtitle: None,
-				value: HomeComponentValue::MangaChapterList {
+			components.push(component(
+				"Latest Updates",
+				HomeComponentValue::MangaChapterList {
 					page_size: Some(5),
 					entries,
 					listing: Some(listing("latest", "Latest Updates")),
 				},
-			});
+			));
 		}
 	}
 
-	if components.is_empty() {
-		bail!("The home page had no sections");
+	HomeLayout { components }
+}
+
+impl Home for MangaKatana {
+	fn get_home(&self) -> Result<HomeLayout> {
+		send_partial_result(&HomePartialResult::Layout(HomeLayout {
+			components: vec![
+				component("Hot Updates", HomeComponentValue::empty_manga_list()),
+				component("New Manga", HomeComponentValue::empty_scroller()),
+				component(
+					"Latest Updates",
+					HomeComponentValue::empty_manga_chapter_list(),
+				),
+			],
+		}));
+
+		let requests = [
+			Request::get(BASE_URL)?,
+			Request::get(format!("{BASE_URL}/new-manga"))?,
+		];
+		let mut last_error = None;
+		let docs: Vec<Option<Document>> = Request::send_all(requests)
+			.into_iter()
+			.map(|res| {
+				res.map_err(Into::into)
+					.and_then(|r| checked_html(&r))
+					.map_err(|err| last_error = Some(err))
+					.ok()
+			})
+			.collect();
+		let mut docs = docs.into_iter();
+		let home_doc = docs.next().flatten();
+		let new_doc = docs.next().flatten();
+		let built = layout(home_doc.as_ref(), new_doc.as_ref());
+		if built.components.is_empty() {
+			return Err(last_error.unwrap_or_else(|| error!("MangaKatana home page was empty")));
+		}
+		Ok(built)
 	}
-	Ok(HomeLayout { components })
 }

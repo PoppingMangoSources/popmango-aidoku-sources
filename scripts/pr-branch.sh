@@ -96,7 +96,7 @@ case $mode in
         if git cat-file -e "upstream/main:$source/res/source.json" 2>/dev/null; then
             echo "Source already upstream: use --update." >&2; exit 1
         fi
-        version=1 ;;
+        version=$(python3 -c 'import runpy,sys; print(runpy.run_path(sys.argv[1])["initial_upstream_version"](sys.argv[2]))' "$tooling/scripts/check-upstream-scope.py" "$id") ;;
     update)
         version=$(git show "upstream/main:$source/res/source.json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["info"]["version"] + 1)') ;;
     fix)

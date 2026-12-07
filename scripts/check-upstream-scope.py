@@ -25,6 +25,15 @@ TEMPLATE_BRANCH = re.compile(r"(?:feat/([a-z0-9_]+)-template|fix/([a-z0-9_]+))\Z
 REVIEW_FIX = re.compile(r"fix\([a-z0-9_.-]+\): address review feedback")
 REMOVAL_BRANCHES = {"remove-dead-sources"}
 MULTI_SOURCE_BRANCHES = {"update-urls"}
+# Versions shipped in Aidoku-Community/legacy-sources, so new ports publish at legacy + 1.
+LEGACY_SOURCE_VERSIONS = {
+    "en.mangapill": 2,
+    "en.mangakatana": 3,
+}
+
+
+def initial_upstream_version(source):
+    return LEGACY_SOURCE_VERSIONS.get(source, 0) + 1
 
 
 def source_for_branch(branch):
@@ -186,8 +195,9 @@ def inspect(repo, base, head, source, branch=None):
             # A new source may ride along only to show a template change it uses (#824).
             if not templates_used(repo, head, consumer) & changed_templates:
                 errors.add(f"{consumer} is not upstream; submit it on its own branch")
-            elif version != 1:
-                errors.add(f"{consumer} is new with the template change, so it must use version 1, found {version}")
+            elif version != initial_upstream_version(consumer):
+                expected = initial_upstream_version(consumer)
+                errors.add(f"{consumer} is new with the template change, so it must use version {expected}, found {version}")
         elif version != previous + 1:
             paths = git(repo, "diff", "--name-only", base + "..." + head, "--", f"sources/{consumer}").decode().splitlines()
             if version != previous or not unbumped_change(repo, base, head, consumer, paths):
@@ -205,8 +215,9 @@ def inspect(repo, base, head, source, branch=None):
         identical = subprocess.run(["git", "-C", str(repo), "diff", "--quiet", base, head, "--", prefix]).returncode == 0
         if identical:
             return {"sha": head, "source": source, "errors": [], "description": "Source tree already matches upstream (squash merge)"}
-    if type(version) is not int or (previous is None and version != 1):
-        errors.add("a new upstream source must start at version 1")
+    expected_new = initial_upstream_version(source)
+    if type(version) is not int or (previous is None and version != expected_new):
+        errors.add(f"a new upstream source must start at version {expected_new}")
     elif previous is not None and version != previous + 1:
         errors.add(f"an upstream update must use version {previous + 1}, found {version}")
     return {"sha": head, "source": source, "errors": sorted(errors), "description": f"{len(commits)} submission commit(s)"}

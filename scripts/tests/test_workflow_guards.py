@@ -96,6 +96,19 @@ class ScopeTests(unittest.TestCase):
         self.commit('fork version')
         self.assertIn('a new upstream source must start at version 1', self.inspect())
 
+    def test_legacy_migrated_source_version(self):
+        self.git('reset', '--hard', self.base)
+        pill = self.repo / 'sources/en.mangapill'
+        (pill / 'res').mkdir(parents=True, exist_ok=True)
+        (pill / 'src').mkdir(exist_ok=True)
+        (pill / 'src/lib.rs').write_text('source\n')
+        (pill / 'res/source.json').write_text(json.dumps({'info': {'id': 'en.mangapill', 'version': 1}}) + '\n')
+        self.commit('wrong legacy version')
+        self.assertIn('a new upstream source must start at version 3', scope.inspect(self.repo, self.base, 'HEAD', 'en.mangapill')['errors'])
+        (pill / 'res/source.json').write_text(json.dumps({'info': {'id': 'en.mangapill', 'version': 3}}) + '\n')
+        self.commit('legacy + 1 version')
+        self.assertEqual(scope.inspect(self.repo, self.base, 'HEAD', 'en.mangapill')['errors'], [])
+
     def test_update_and_review_version(self):
         self.base = self.git('rev-parse', 'HEAD')
         self.metadata(2)

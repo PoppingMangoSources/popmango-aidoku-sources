@@ -828,6 +828,17 @@ class SurvivingMutantTests(unittest.TestCase):
         check = {'type': 'check', 'id': 'completed', 'name': 'Completed'}
         self.assert_rule(checks.check_filters_json, self.write('c.json', json.dumps([check]) + '\n'),
                          self.write('d.json', json.dumps([{**check, 'hideFromHeader': True}]) + '\n'), expect='hideFromHeader')
+        checks.notes.clear()
+        self.assertEqual(self.outcome(checks.check_filters_json, self.write('e.json', json.dumps([{'type': 'select', 'id': 'genre', 'isGenre': True, 'options': ['Action'], 'ids': ['Action']}]) + '\n')), [])
+        self.assertTrue(any('repeats options verbatim in ids' in n for n in checks.notes), checks.notes)
+        checks.notes.clear()
+        self.assertEqual(self.outcome(checks.check_filters_json, self.write('f.json', json.dumps([{'type': 'select', 'id': 'genre', 'isGenre': True, 'options': ['Action']}]) + '\n')), [])
+        self.assertFalse(any('repeats options verbatim in ids' in n for n in checks.notes), checks.notes)
+
+    def test_strftime_date_specifier_fails(self):
+        path = self.source / 'src/lib.rs'
+        self.assertTrue(any('strftime specifier' in f for f in self.outcome(checks.check_api_use, path, 'let d = parse_date(&date, "%+");\n')))
+        self.assertEqual(self.outcome(checks.check_api_use, path, 'let d = parse_date_with_options(&date, "yyyy-MM-dd\'T\'HH:mm:ssXXX", "en_US_POSIX", "UTC");\n'), [])
 
     def test_rating_select_hides_adult_levels_on_a_source_rated_one(self):
         item = {'type': 'select', 'key': 'contentRating', 'values': ['safe', 'suggestive', 'erotica']}

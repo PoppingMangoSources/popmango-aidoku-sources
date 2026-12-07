@@ -168,6 +168,8 @@ def check_filters_json(path: Path, rating: object = None) -> None:
         # Reviewers ask for an explicit false wherever the code sends no excluded values.
         if item.get("type") == "multi-select" and not item.get("isGenre") and "canExclude" not in item:
             note(path, f"multi-select {name!r} leaves canExclude unstated; set false unless the code sends its excluded values")
+        if "options" in item and "ids" in item and item.get("options") == item.get("ids"):
+            note(path, f"{name!r} repeats options verbatim in ids; omit ids when the site sends the option names")
     kinds = [item.get("type") for item in filters if isinstance(item, dict)]
     if "sort" in kinds and kinds[0] != "sort":
         note(path, "the sort filter is not first; reviewers ask for it first")
@@ -383,6 +385,7 @@ MODEL_REQUIRED_STRINGS = {
     "Link": ("title",),
 }
 NAMED_DATE = re.compile(r'\bparse_date\(\s*[^,()]+(?:\([^()]*\))?[^,()]*,\s*"([^"]*(?:MMM|EEE)[^"]*)"')
+STRFTIME_DATE = re.compile(r'\bparse_(?:local_)?date(?:_with_options)?\([^;]*?"([^"]*%[A-Za-z+][^"]*)"')
 UTC_DATE = re.compile(r"""\bparse_date\([^;]*?"[^"]*'Z'"\s*\)""")
 # parse_date passes no locale, so the app's formatter keeps the device's calendar (#948 check).
 ISO_DATE = re.compile(r"""\bparse_date\([^;]*?"(yyyy-MM-dd'T'[^"']*)"\s*\)""")
@@ -482,6 +485,8 @@ def check_api_use(path: Path, text: str) -> None:
             fail(path, f"line {at} defaults {kind}.{field.group(1)} with unwrap_or_default; require the value or omit the model")
     for match in NAMED_DATE.finditer(text):
         fail(path, f"line {line(match)} parses {match.group(1)!r} in the device's locale; use parse_date_with_options with \"en_US_POSIX\"")
+    for match in STRFTIME_DATE.finditer(text):
+        fail(path, f"line {line(match)} passes strftime specifier {match.group(1)!r} to parse_date; Aidoku's DateFormatter uses Unicode UTS #35 patterns such as \"yyyy-MM-dd'T'HH:mm:ssXXX\"")
     # kkantan on #916; merged sources still do this, so it is a note.
     for match in UTC_DATE.finditer(text):
         note(path, f"line {line(match)} parses a UTC timestamp in the device's time zone; use parse_date_with_options with \"UTC\"")

@@ -2,13 +2,22 @@
 	{
 		"type": "group",
 		"title": "Reader",
+		"footer": "Switch servers if chapter pages fail to load.",
 		"items": [
 			{
 				"type": "select",
-				"key": "server",
+				"key": "imageServer",
 				"title": "Image Server",
-				"values": ["", "mk", "3"],
-				"titles": ["Server 1", "Server 2", "Server 3"],
+				"values": [
+					"",
+					"mk",
+					"3"
+				],
+				"titles": [
+					"Server 1",
+					"Server 2",
+					"Server 3"
+				],
 				"default": ""
 			}
 		]
