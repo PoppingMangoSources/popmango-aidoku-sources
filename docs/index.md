@@ -26,6 +26,8 @@ traps found in them. It grows as work touches new areas.
 - Working on OniSaga: [[onisaga]] (archived)
 - Working on Rinko Comics: [[rinkocomics]] (archived)
 - Working on Temple Scan: [[templescan]] (archived)
+- Working on MangaPill: [[mangapill]]
+- Working on MangaKatana: [[mangakatana]]
 
 ---
 
@@ -62,6 +64,8 @@ _(none yet)_
 - [[toonkotsu]] -- Toonkotsu's JSON API, ratings, web view reader and read limits (upstream only)
 - [[kagane]] -- Kagane's mirrors, chapter index, ratings and search body (upstream only)
 - [[atsumaru]] -- Atsumaru's Typesense search, feeds, ratings, deduplication and novel keys (upstream only)
+- [[mangapill]] -- MangaPill's legacy v3 continuity, unpaged listings, combined search, viewer mapping and Group N chapter labels
+- [[mangakatana]] -- MangaKatana's legacy v4 key migration, throttle recovery, single-select status, tag normalization and inline reader scripts
 
 ## decisions
 

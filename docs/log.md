@@ -363,3 +363,15 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 - 2026-12-05: [[keyoapp-template]] records the Livewire generation, each site's requested home
   sections, the tab POST protocol and the 419 trap that makes the template forward the session
   cookie itself.
+
+- 2026-12-07: Audited and reworked `en.mangapill` (v4 on `main`, v3 on `feat/en.mangapill`) and
+  `en.mangakatana` (v5 on `main`, v4 with `breakingChangeVersion: 4` on `feat/en.mangakatana`) at
+  `5e7de78a` against merged upstream sources, `Aidoku-Community/legacy-sources` and review
+  standards: fixed MangaPill `:contains` home selectors, `parse_date("%+")` UTS #35 timestamp
+  parsing, combined search + filter queries, `Type`-driven viewer mapping and `Group N` chapter
+  labels; replaced MangaKatana's rounded wordmark icon with the 128×128 opaque `MK` artwork,
+  switched `status` to single-select, normalized 52 static `isGenre` tags, wired
+  `supportsAuthorSearch`, scoped `#single_book` details and added empty-200 throttle recovery;
+  added `STRFTIME_DATE`, duplicate filter `ids` and `LEGACY_SOURCE_VERSIONS` checks with tests,
+  synced `media/badge-sources.svg` to 33 routes, and added [[mangapill]] and [[mangakatana]]
+  alongside [[source-checks]] and [[readme-and-site]].

@@ -188,6 +188,8 @@ somewhere.
 | OniSaga | [`docs/subsystems/onisaga.md`](docs/subsystems/onisaga.md) |
 | Rinko Comics | [`docs/subsystems/rinkocomics.md`](docs/subsystems/rinkocomics.md) |
 | Temple Scan | [`docs/subsystems/templescan.md`](docs/subsystems/templescan.md) |
+| MangaPill | [`docs/subsystems/mangapill.md`](docs/subsystems/mangapill.md) |
+| MangaKatana | [`docs/subsystems/mangakatana.md`](docs/subsystems/mangakatana.md) |
 
 ---
 

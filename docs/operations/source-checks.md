@@ -2,7 +2,7 @@
 title: Source checks (check-sources.py)
 type: operation
 created: 2026-10-31
-updated: 2026-12-02
+updated: 2026-12-07
 sources:
   - code: scripts/check-sources.py
   - code: scripts/check-upstream-scope.py
@@ -47,7 +47,7 @@ sources:
   - code: scripts/tests/test_live_test_report.py
   - code: scripts/tests/test_archive_gates.py
   - code: scripts/tests/test_workflow_guards.py
-verified_at: a0fd2939
+verified_at: 5e7de78a
 ---
 
 `scripts/check-sources.py` checks the source rules from the root `CLAUDE.md` / `AGENTS.md`
@@ -233,7 +233,16 @@ without a width, and an Option that is unwrapped and wrapped again
 > ⚠️ `parse_date` with a format ending in `'Z'` is noted (`UTC_DATE`, kkantan on #916): it parses
 > a UTC timestamp in the device's time zone, and `parse_date_with_options(..., "en_US_POSIX",
 > "UTC")` is correct. Merged Asura Scans, NovelBuddy and our own NovelArchive and Kagane still do
-> it, so it is a note. A rating select (`contentRating`-style key) that defaults to Erotica,
+> it, so it is a note. Passing `chrono`/`strftime` `%` specifiers (`%+`, `%Y`, `%m`) to
+> `parse_date`, `parse_local_date` or `parse_date_with_options` fails (`STRFTIME_DATE`,
+> `scripts/check-sources.py:388`, zero merged counterexamples): iOS `NSDateFormatter` uses Unicode
+> UTS #35 and returns `None` at runtime even when `aidoku-test-runner` succeeds (see [[mangapill]]).
+> `check_filters_json` also notes `"ids"` arrays that repeat `"options"` verbatim
+> (`scripts/check-sources.py:171`, calibrated with one merged counterexample on #899), and
+> `LEGACY_SOURCE_VERSIONS` in `scripts/check-upstream-scope.py:29` (shared with
+> `scripts/pr-branch.sh:99`) requires ports of `Aidoku-Community/legacy-sources` IDs (`en.mangapill`
+> v2 → v3, `en.mangakatana` v3 → v4; see [[mangakatana]]) to start at `legacy + 1` so installed
+> devices receive the update. A rating select (`contentRating`-style key) that defaults to Erotica,
 > Explicit or another adult level on a source rated 1 fails; the switch rule alone missed Toonz.
 
 > ⚠️ With `--base`, every template the push changes also gets the per-file Rust rules
