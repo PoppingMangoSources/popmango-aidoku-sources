@@ -38,7 +38,7 @@ These are Aidoku sources for sites that aren't in [Aidoku Community sources](htt
 
 ## Route select
 
-<sub><b>31 routes</b> in this repository. Add the whole repository with the button up top, or tap <b>Choose route</b> to install one source on its own.</sub>
+<sub><b>33 routes</b> in this repository. Add the whole repository with the button up top, or tap <b>Choose route</b> to install one source on its own.</sub>
 
 ### Manga, manhwa & manhua
 
@@ -69,10 +69,14 @@ These are Aidoku sources for sites that aren't in [Aidoku Community sources](htt
 </tr>
 <tr>
 <td align="center" width="50%"><img src="sources/en.mangahome/res/icon.png" width="64"/><br/><b>MangaHome</b><br/><sub><a href="https://www.mangahome.com">mangahome.com</a></sub><br/><img src="media/heat-2.svg" alt="18+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangahome-v5.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangahome-v5.aix">.aix (v5)</a></sub></td>
-<td align="center" width="50%"><img src="sources/en.mangamaniacs/res/icon.png" width="64"/><br/><b>MangaManiacs</b><br/><sub><a href="https://mangamaniacs.org">mangamaniacs.org</a></sub><br/><img src="media/heat-2.svg" alt="18+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangamaniacs-v16.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangamaniacs-v16.aix">.aix (v16)</a></sub></td>
+<td align="center" width="50%"><img src="sources/en.mangakatana/res/icon.png" width="64"/><br/><b>MangaKatana</b><br/><sub><a href="https://mangakatana.com">mangakatana.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangakatana-v2.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangakatana-v2.aix">.aix (v2)</a></sub></td>
 </tr>
 <tr>
+<td align="center" width="50%"><img src="sources/en.mangamaniacs/res/icon.png" width="64"/><br/><b>MangaManiacs</b><br/><sub><a href="https://mangamaniacs.org">mangamaniacs.org</a></sub><br/><img src="media/heat-2.svg" alt="18+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangamaniacs-v16.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangamaniacs-v16.aix">.aix (v16)</a></sub></td>
 <td align="center" width="50%"><img src="sources/en.mangaowlio/res/icon.png" width="64"/><br/><b>MangaOwl.io</b><br/><sub><a href="https://mangaowl.io">mangaowl.io</a></sub><br/><img src="media/heat-2.svg" alt="18+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangaowlio-v17.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangaowlio-v17.aix">.aix (v17)</a></sub></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="sources/en.mangapill/res/icon.png" width="64"/><br/><b>MangaPill</b><br/><sub><a href="https://mangapill.com">mangapill.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangapill-v2.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangapill-v2.aix">.aix (v2)</a></sub></td>
 <td align="center" width="50%"><img src="sources/en.mangasushi/res/icon.png" width="64"/><br/><b>Mangasushi</b><br/><sub><a href="https://mangasushi.org">mangasushi.org</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangasushi-v17.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangasushi-v17.aix">.aix (v17)</a></sub></td>
 </tr>
 <tr>
