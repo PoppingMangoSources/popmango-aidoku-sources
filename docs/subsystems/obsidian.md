@@ -2,7 +2,7 @@
 title: Obsidian template (Ken Scans and Renascans)
 type: subsystem
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-07
 sources:
   - code: templates/obsidian/src/lib.rs
   - code: templates/obsidian/src/imp.rs
@@ -16,7 +16,7 @@ sources:
   - ext: https://kencomics.com
   - ext: https://renascans.net
   - ext: https://github.com/keiyoushi/extensions-source/tree/main/lib-multisrc/renascans
-verified_at: a702a5b
+verified_at: dd006b4
 ---
 
 Ken Scans (`kencomics.com`) and Renascans (`renascans.net`) left the Iken API for one
@@ -49,8 +49,12 @@ catalogue carries mature series and the site offers no adult toggle.
   engine's own style settings (`slider_theme`, `sec_popular`) do not predict the markup: Ken
   reports `classic` popular rows and serves `#s-trend article.tile`.
   `review_home_rows_in_site_order` in each consumer pins the owner's order.
-- **Slides:** a big scroller has no status slot, so a slide's status badge goes first in its
-  tags, ahead of the detail tags in their usual order (`templates/obsidian/src/home.rs:130`).
+- **Slides:** a slide's status badge sets the series status and stays out of its tags
+  (`templates/obsidian/src/home.rs:110`).
+
+> ⚠️ Do not put the status badge back in the slide's tags to fill the big scroller's missing
+> status slot. kkantan asked on #948 why it was a tag instead of the manga status.
+
   Renascans cuts slide descriptions at 400 characters mid-word; one of that length ends at its
   last whole word with "…" (`templates/obsidian/src/home.rs:43`). Details replace it with the
   full text.

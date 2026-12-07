@@ -219,9 +219,9 @@ that shipped:
       `Element::html() == None` as empty string rather than failing
 - [ ] Home returns the last real error when no section loads, not a generic message; leave
       `url` and `language` off `MangaWithChapter` chapters in `home.rs` (#934), and populate
-      `BigScroller` `tags` (from `[origin, status, chapter count, demographic, form]` with a
-      fallback when the hero endpoint omits genres) so `HomeBigScrollerView` renders the rating
-      pill too
+      `BigScroller` `tags` (genres, with a fallback such as origin and form when the hero
+      endpoint omits them) so `HomeBigScrollerView` renders the rating pill too; a status
+      goes in `manga.status`, not the tags (kkantan on #948)
 - [ ] Put `DynamicFilters`, `DynamicSettings`, per-instance `RefCell<Option<...>>` taxonomy
       caching and tag-tap routing in `src/filters.rs` alongside `home.rs`; give `check` filters a
       short `"title"` heading and `"name"` row label; include `"suggestive"` alongside `"safe"` by

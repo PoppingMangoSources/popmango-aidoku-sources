@@ -150,13 +150,13 @@ fn review_ken_home_rows_in_site_order() {
 	);
 	assert_eq!(
 		featured[0].tags,
-		Some(strings(&["Ongoing", "Drama", "Josei", "Manhwa", "Romance"]))
+		Some(strings(&["Drama", "Josei", "Manhwa", "Romance"]))
 	);
 	assert_eq!(featured[0].status, MangaStatus::Ongoing);
 	assert_eq!(featured[0].description, None);
 	assert_eq!(
 		featured[1].tags,
-		Some(strings(&["Ongoing", "Drama", "Josei", "Manga", "Romance"]))
+		Some(strings(&["Drama", "Josei", "Manga", "Romance"]))
 	);
 
 	let top = links(&home[3]);
@@ -225,7 +225,7 @@ fn review_renascans_home_rows_in_site_order() {
 			"yard-for-two-tsij4vrw"
 		]
 	);
-	assert_eq!(featured[0].tags, Some(strings(&["Ongoing", "Manhwa"])));
+	assert_eq!(featured[0].tags, Some(strings(&["Manhwa"])));
 	assert_eq!(featured[0].status, MangaStatus::Ongoing);
 	assert!(
 		featured[0]
