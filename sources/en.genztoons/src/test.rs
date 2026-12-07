@@ -16,8 +16,6 @@ const TYPE: &str = "manhwa";
 const STATUS: &str = "completed";
 // A series whose Author block holds two names split by a slash
 const CREDITED: &str = "/damn-reincarnation-2";
-// A series with coin chapters
-const LOCKED: &str = "/the-crazy-villain-regains-his-sanity-novel";
 // A comic to read and link to
 const COMIC: &str = "/pay-to-win-martial-god";
 // The home sections the owner asked for, in order, with their layout
@@ -211,9 +209,23 @@ fn details_split_credits_and_read_the_labelled_layout() {
 #[aidoku_test]
 fn locked_chapters_follow_the_setting() {
 	defaults_set("showLocked", DefaultValue::Bool(true));
-	let all = chapters(LOCKED);
+	// Each series locks only its newest chapter for a few days, so take one locked now
+	let locked = source()
+		.get_home()
+		.unwrap()
+		.components
+		.into_iter()
+		.find_map(|component| match component.value {
+			HomeComponentValue::MangaChapterList { entries, .. } => entries
+				.into_iter()
+				.find(|entry| entry.chapter.locked)
+				.map(|entry| entry.manga.key),
+			_ => None,
+		})
+		.unwrap();
+	let all = chapters(&locked);
 	defaults_set("showLocked", DefaultValue::Bool(false));
-	let free = chapters(LOCKED);
+	let free = chapters(&locked);
 	assert!(all.iter().any(|chapter| chapter.locked));
 	assert!(free.iter().all(|chapter| !chapter.locked));
 	assert_eq!(
@@ -222,7 +234,7 @@ fn locked_chapters_follow_the_setting() {
 	);
 	// Every row carries an exact upload time
 	assert!(all.iter().all(|chapter| chapter.date_uploaded.is_some()));
-	assert!(all.iter().all(|chapter| chapter.key.starts_with(LOCKED)));
+	assert!(all.iter().all(|chapter| chapter.key.starts_with(&locked)));
 }
 
 #[aidoku_test]

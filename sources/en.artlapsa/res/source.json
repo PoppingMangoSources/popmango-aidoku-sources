@@ -2,9 +2,9 @@
 	"info": {
 		"id": "en.artlapsa",
 		"name": "Art Lapsa",
-		"version": 8,
+		"version": 9,
 		"url": "https://artlapsa.com",
-		"contentRating": 1,
+		"contentRating": 2,
 		"languages": [
 			"en"
 		],

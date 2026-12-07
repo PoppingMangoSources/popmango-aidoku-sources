@@ -195,6 +195,19 @@ class CardRuleTests(unittest.TestCase):
         checks.check_filters_json(path)
         self.assertTrue(any('usesTagStyle' in failure for failure in checks.failures))
 
+    def test_genre_filter_without_is_genre_fails(self):
+        path = self.source / 'res/filters.json'
+        cases = [
+            ({"type": "select", "id": "main_genres", "options": ["Action"]}, True),
+            ({"type": "select", "id": "main_genres", "isGenre": True, "options": ["Action"]}, False),
+            ({"type": "select", "id": "genre_mode", "options": ["And", "Or"]}, False),
+        ]
+        for item, failed in cases:
+            checks.failures.clear()
+            path.write_text(json.dumps([item], indent='\t') + '\n')
+            checks.check_filters_json(path)
+            self.assertEqual(any('isGenre, so tapped' in f for f in checks.failures), failed, item)
+
     def test_lowercase_genre_names_noted(self):
         path = self.source / 'res/filters.json'
         for options, noted in [(["action", "slice of life"], True), (["Action", "Slice of Life", "istreatment"], False)]:

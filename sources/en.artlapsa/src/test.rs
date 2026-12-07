@@ -33,17 +33,6 @@ const HOME: &[(&str, &str)] = &[
 	("Adult", "row"),
 	("The Best", "ranked 5"),
 ];
-// The sections the live home shows with its settings off
-const LIVE_HOME: &[&str] = &[
-	"Featured",
-	"Popular",
-	"Trending Free",
-	"New",
-	"Latest Chapters",
-	"One-Shot",
-	"Complete",
-	"The Best",
-];
 
 fn source() -> KeyoappLivewire<ArtLapsa> {
 	KeyoappLivewire::new()
@@ -324,9 +313,9 @@ fn review_home_layout() {
 
 #[aidoku_test]
 fn home_follows_the_site() {
+	// The source is rated adult, so the Adult row always shows
 	let expected: Vec<(String, String)> = HOME
 		.iter()
-		.filter(|(title, _)| LIVE_HOME.contains(title))
 		.map(|(title, layout)| (String::from(*title), String::from(*layout)))
 		.collect();
 	assert_eq!(live_home(), expected);
@@ -399,26 +388,6 @@ fn home_latest_chapters_follow_the_setting() {
 		free.len() >= 6 && free.iter().all(|locked| !locked),
 		"{free:?}"
 	);
-}
-
-#[aidoku_test]
-fn home_adult_section_follows_the_setting() {
-	defaults_set("showAdult", DefaultValue::Bool(true));
-	let home = source().get_home().unwrap();
-	defaults_set("showAdult", DefaultValue::Bool(false));
-	let titles: Vec<&str> = home
-		.components
-		.iter()
-		.filter_map(|component| component.title.as_deref())
-		.collect();
-	let adult = titles.iter().position(|title| *title == "Adult").unwrap();
-	assert_eq!(titles[adult - 1], "Complete");
-	assert_eq!(titles[adult + 1], "The Best");
-	assert!(home.components.iter().any(|component| {
-		component.title.as_deref() == Some("Adult")
-			&& matches!(&component.value, HomeComponentValue::Scroller { entries, .. } if !entries.is_empty())
-	}));
-	assert!(!live_home().iter().any(|(title, _)| title == "Adult"));
 }
 
 #[aidoku_test]

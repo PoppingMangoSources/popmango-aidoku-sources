@@ -118,6 +118,7 @@ def check_source_json(path: Path, source_id: str, base: str | None = None) -> di
 # The reviewer renamed MangaBall's listings to the titles the site itself uses.
 LONG_LISTING_NAME = re.compile(r"\bChapter Updates$|\bAdded Titles$", re.I)
 COMMERCIAL_CONTROL = re.compile(r"price|pricing|discount|sale|purchase|payment|coin|currency|paid", re.I)
+GENRE_FILTER_ID = re.compile(r"(?:^|_)genres?$", re.I)
 CHAPTER_VISIBILITY = re.compile(r"(?:hide|exclude|skip).*?(?:paid|locked|premium).*?chapter|(?:paid|locked|premium).*?chapter.*?(?:hide|exclude|skip)", re.I)
 
 
@@ -148,6 +149,10 @@ def check_filters_json(path: Path, rating: object = None) -> None:
             fail(path, f"sort {name!r} sets the default the framework already uses")
         if item.get("type") in ("multi-select", "select") and item.get("isGenre") and item.get("usesTagStyle") is True:
             fail(path, f"{name!r} sets usesTagStyle, which isGenre already implies")
+        # Keyoapp's main_genres went up without it and the reviewer asked for it.
+        if (item.get("type") in ("multi-select", "select") and not item.get("isGenre")
+                and GENRE_FILTER_ID.search(str(item.get("id", "")))):
+            fail(path, f"genre filter {name!r} doesn't set isGenre, so tapped tags can't search it")
         # Sites that capitalise genres only with CSS hand over lowercase names; ids keep them.
         named = [str(option) for option in item.get("options", []) if re.search("[A-Za-z]", str(option))]
         if item.get("isGenre") and len(named) > 1 and all(option == option.lower() for option in named):
