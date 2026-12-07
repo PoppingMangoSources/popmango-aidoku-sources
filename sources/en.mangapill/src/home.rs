@@ -103,7 +103,7 @@ pub fn layout(homepage: Option<&Document>, new_page: Option<&Document>) -> HomeL
 				HomeComponentValue::MangaChapterList {
 					page_size: Some(5),
 					entries: latest,
-					listing: Some(listing("chapters", "Recently Released Chapters")),
+					listing: Some(listing("chapters", "Recent Chapters")),
 				},
 			));
 		}
@@ -122,7 +122,7 @@ pub fn layout(homepage: Option<&Document>, new_page: Option<&Document>) -> HomeL
 				"Recently Added Mangas",
 				HomeComponentValue::Scroller {
 					entries,
-					listing: Some(listing("new", "Recently Added Mangas")),
+					listing: Some(listing("new", "New Mangas")),
 				},
 			));
 		}

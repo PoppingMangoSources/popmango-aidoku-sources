@@ -66,19 +66,31 @@ fn review_home_matches_requested_order_and_layout() {
 		.iter()
 		.map(|component| {
 			let kind = match &component.value {
-				HomeComponentValue::Scroller { entries, .. } => {
+				HomeComponentValue::Scroller { entries, listing } => {
 					assert!(entries.iter().all(|e| e.subtitle.is_none()));
+					if component.title.as_deref() == Some("Recently Added Mangas") {
+						assert_eq!(
+							listing.as_ref().map(|l| l.name.as_str()),
+							Some("New Mangas")
+						);
+					} else {
+						assert!(listing.is_none());
+					}
 					"scroller"
 				}
 				HomeComponentValue::MangaChapterList {
 					page_size: Some(5),
 					entries,
-					..
+					listing,
 				} => {
 					assert_eq!(entries[0].manga.title, "Primary Title");
 					assert_eq!(entries[0].chapter.chapter_number, Some(12.0));
 					assert_eq!(entries[0].chapter.title, None);
 					assert_eq!(entries[0].chapter.url, None);
+					assert_eq!(
+						listing.as_ref().map(|l| l.name.as_str()),
+						Some("Recent Chapters")
+					);
 					"latest-5"
 				}
 				HomeComponentValue::MangaList {
@@ -193,7 +205,7 @@ fn live_home_listings_search_details_and_pages() {
 		.get_manga_list(
 			Listing {
 				id: "new".into(),
-				name: "Recently Added Mangas".into(),
+				name: "New Mangas".into(),
 				..Default::default()
 			},
 			1,

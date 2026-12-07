@@ -2,7 +2,7 @@
 	"info": {
 		"id": "en.mangapill",
 		"name": "MangaPill",
-		"version": 4,
+		"version": 5,
 		"url": "https://mangapill.com",
 		"minAppVersion": "0.7.1",
 		"contentRating": 1,
@@ -13,11 +13,11 @@
 	"listings": [
 		{
 			"id": "chapters",
-			"name": "Recently Released Chapters"
+			"name": "Recent Chapters"
 		},
 		{
 			"id": "new",
-			"name": "Recently Added Mangas"
+			"name": "New Mangas"
 		}
 	]
 }
