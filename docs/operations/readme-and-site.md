@@ -10,7 +10,7 @@ sources:
   - code: public/index.html
   - code: public/main.js
   - code: public/styles.css
-verified_at: 5e7de78a
+verified_at: 5b141c85
 ---
 
 # README art and the install page
@@ -71,7 +71,7 @@ window holds the repository url, and the sources are "routes" on a Route Select 
   that `scripts/bump.sh` rewrites and `scripts/check-sources.py` reads, and `scripts/new-source.sh`
   prints a card in the same shape.
 - `media/badge-sources.svg` and the README's `<b>N routes</b>` line under Route select (`33` with
-  [[mangapill]] and [[mangakatana]]) do hardcode
+  [[mangapill]] v5 and [[mangakatana]] v5) do hardcode
   the count, so they change whenever a source joins or leaves `main` (a merge upstream removes it).
 
 > ⚠️ The README loads its header images by relative path (`media/banner.svg`), not through

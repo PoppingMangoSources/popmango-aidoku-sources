@@ -375,3 +375,7 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
   added `STRFTIME_DATE`, duplicate filter `ids` and `LEGACY_SOURCE_VERSIONS` checks with tests,
   synced `media/badge-sources.svg` to 33 routes, and added [[mangapill]] and [[mangakatana]]
   alongside [[source-checks]] and [[readme-and-site]].
+
+- 2026-12-07: Renamed `en.mangapill` listings (`1b5fccc3`, v5 on `main`, `fa59e67c` on
+  `feat/en.mangapill`) to `Recent Chapters` and `New Mangas` to match the site navigation labels;
+  synced [[mangapill]] and [[readme-and-site]].
