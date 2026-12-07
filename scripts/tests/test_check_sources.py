@@ -855,12 +855,13 @@ class SurvivingMutantTests(unittest.TestCase):
             ('let a = defaults_get::<String>("a");\n', 'outside settings.rs'),
             ('bail!(AidokuError::Unimplemented);\n', 'Unimplemented'),
             ('if let Some(q) = query.map(str::trim).filter(|q| !q.is_empty()) {}\n', 'empty query'),
+            ('let browse = query.as_deref().is_none_or(str::is_empty);\n', 'empty query'),
         ]
         for line, expect in cases:
             with self.subTest(expect=expect):
                 lib.write_text(line)
                 self.assertTrue(any(expect in failure for failure in self.outcome(checks.check_rust, self.source, True)))
-        lib.write_text('// Explains why.\nlet c = HomeComponentValue::MangaList { page_size: Some(5) };\n')
+        lib.write_text('// Explains why.\nlet c = HomeComponentValue::MangaList { page_size: Some(5) };\nlet browse = query.is_none();\n')
         self.assertEqual(self.outcome(checks.check_rust, self.source, True), [])
         lib.write_text('let c = Chapter { language: Some("en".into()) };\n')
         self.assertEqual(self.outcome(checks.check_rust, self.source, False), [])

@@ -76,7 +76,13 @@ fn live_site_round_trip() {
 	}
 
 	let manga = first.entries.into_iter().next().unwrap();
-	let query = String::from(manga.title.trim_end_matches(" (Novel)"));
+	// The site's search misses long titles with curly quotes, so search one word of it.
+	let query = manga
+		.title
+		.split(|c: char| !c.is_alphanumeric())
+		.max_by_key(|word| word.len())
+		.map(String::from)
+		.unwrap();
 	let found = source
 		.get_search_manga_list(Some(query), 1, vec![])
 		.unwrap();

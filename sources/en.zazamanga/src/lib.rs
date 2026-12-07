@@ -43,7 +43,7 @@ impl Impl for ZazaManga {
 		page: i32,
 		mut filters: Vec<FilterValue>,
 	) -> Result<MangaPageResult> {
-		if query.as_deref().is_none_or(str::is_empty)
+		if query.is_none()
 			&& !filters
 				.iter()
 				.any(|filter| matches!(filter, FilterValue::Sort { index, .. } if *index != 0))

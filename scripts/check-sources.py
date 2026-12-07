@@ -260,7 +260,10 @@ LINE_RULES = [
         "guards against neither flag being set; get_manga_update is never called that way",
     ),
     (
-        re.compile(r"\bquery[\w.():]*\.(?:filter|map)\(\|\w+\|\s*!\w+\.is_empty\(\)"),
+        re.compile(
+            r"\bquery[\w.():]*\.(?:(?:filter|map|is_some_and)\(\|\w+\|\s*!\w+\.is_empty\(\)"
+            r"|(?:is_none_or|is_some_and)\((?:str::is_empty|\|\w+\|\s*\w+\.is_empty\(\))\))"
+        ),
         "checks for an empty query; the app passes None instead",
     ),
     (

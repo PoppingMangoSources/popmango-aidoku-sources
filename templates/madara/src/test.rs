@@ -417,7 +417,7 @@ fn review_chapter_titles_keep_names_only() {
 fn review_credits_and_tags_drop_blanks_and_repeats() {
 	let html = Html::parse_with_url(
 		r#"<div class="post-title"><h1>X</h1></div>
-		<div class="author-content"><a>Ann</a><a></a><a>Bo</a><a>Ann</a><a>Yoo Na Jin , 유나진, Bo</a></div>
+		<div class="author-content"><a>Ann</a><a></a><a>Bo</a><a>Ann</a><a>Yoo Na Jin , 유나진, Bo</a><a>TBA</a><a>Updating</a></div>
 		<div class="genres-content"><a>Romance</a><a>Action</a><a>Romance</a></div>"#,
 		BASE_URL,
 	)
