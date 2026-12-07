@@ -697,6 +697,7 @@ is in `docs/operations/obsidian-kkantan-rows.md`.
 | `fn browse_query(.., filters: Vec<FilterValue>)` that only reads them ("it would be better to pass in a slice here than an owned vector", #948) | A helper that only reads a collection takes a slice (`&[FilterValue]`); keep `Vec` where it consumes the values. | R |
 | `fn timestamp(date: Option<String>)` ("I would personally just remove the optional altogether and call with something like `chapter.created_at.as_deref().and_then(timestamp)`", #948) | A parser takes `&str` and callers map an `Option` into it with `as_deref().and_then(..)`; no `Option` or owned parameter it does not need. | R |
 | `title.text()` then `.trim()` ("the `text` result is already trimmed. this is done in a few other places where it can also be removed", #950) | `Element::text` normalizes and trims (aidoku-rs `imports/html.rs`), so compare or store it as it comes. Attributes and `own_text` are not documented as trimmed and keep theirs. | R |
+| `BTreeMap` used for an unordered key-value lookup ("`aidoku-rs` exposes hashbrown's `HashMap` type which I assume would be better than a `BTreeMap`, since from what I can tell we don't need ordering", #952) | Prefer `aidoku::HashMap` (`hashbrown::HashMap` re-exported at the crate root) over `alloc::collections::BTreeMap` whenever key ordering is not needed. | R |
 
 ### From the MangaPill and MangaKatana audit (2026-12-07)
 
