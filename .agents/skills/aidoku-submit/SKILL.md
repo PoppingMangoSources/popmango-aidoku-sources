@@ -98,6 +98,13 @@ Select the intended committed source with `--from <ref>` when it is not on `main
 version plus one and the same gates. When a comment asks "does X not support Y", answer it with a console probe, not
 from a reference client.
 
+## Issues on the app repository
+
+Draft issues for Aidoku/Aidoku (the app, not the sources repository) without naming any
+source: describe the content and the Markdown or request a source sends, generically (owner's
+correction). Before calling something an app gap, check whether other community sources' chapters
+of the same kind work in the app; if they do, look at our source first.
+
 ## 4. Review evidence
 
 Record the upstream base SHA, source snapshot SHA, prepared head SHA, changed-path scope,
