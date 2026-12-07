@@ -2,7 +2,7 @@
 	"info": {
 		"id": "en.mangakatana",
 		"name": "MangaKatana",
-		"version": 3,
+		"version": 4,
 		"url": "https://mangakatana.com",
 		"minAppVersion": "0.7.1",
 		"contentRating": 1,
