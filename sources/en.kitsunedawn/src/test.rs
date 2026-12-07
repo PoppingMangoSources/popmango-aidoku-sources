@@ -2,8 +2,8 @@
 
 use super::*;
 use aidoku::{
-	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, Home, HomeComponentValue, Manga,
-	MangaPageResult, MangaStatus, PageContent, Viewer,
+	Chapter, ContentRating, DeepLinkHandler, DeepLinkResult, FilterValue, Home, HomeComponentValue,
+	Manga, MangaPageResult, MangaStatus, PageContent, Viewer,
 	alloc::{String, Vec, format, vec},
 	imports::{
 		defaults::{DefaultValue, defaults_set},
@@ -18,13 +18,13 @@ const GENRE: &str = "2";
 const CREDITED: &str = "/series/bc782ec3-7107-430a-ae64-f1e8368ee566";
 const AUTHORS: Option<&[&str]> = Some(&[
 	"Shino Shirasaki (白崎詩乃)",
-	"Kana Sonouchi (園内かな)",
 	"Chomeko (ちょめ仔)",
+	"Kana Sonouchi (園内かな)",
 ]);
 const ARTISTS: Option<&[&str]> = Some(&[
 	"Shino Shirasaki (白崎詩乃)",
-	"Kana Sonouchi (園内かな)",
 	"Chomeko (ちょめ仔)",
+	"Kana Sonouchi (園内かな)",
 ]);
 // A series with coin chapters and a series with free chapters to read and link to
 const LOCKED: &str = "/series/d9bb778f-18f4-4506-9ffa-4c9b5b8e8572";
@@ -227,6 +227,8 @@ fn details_read_the_facts() {
 	assert_eq!(names(manga.artists.as_ref()), ARTISTS.map(<[&str]>::to_vec));
 	assert_eq!(manga.status, MangaStatus::Ongoing);
 	assert_eq!(manga.viewer, Viewer::RightToLeft);
+	// The site tags few of its adult series, so all of them are rated NSFW
+	assert_eq!(manga.content_rating, ContentRating::NSFW);
 	assert_eq!(manga.url, Some(format!("{BASE_URL}{CREDITED}")));
 	// Tags match the genre filter's options, so tapping one searches it
 	let filters = include_str!("../res/filters.json");
