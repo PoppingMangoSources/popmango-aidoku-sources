@@ -13,13 +13,13 @@ sources:
   - code: templates/madara/src/markdown.rs
   - code: templates/madara/src/settings.rs
   - code: templates/madara/src/test.rs
-  - code: sources/en.zinmanga/src/lib.rs
-  - code: sources/en.zazamanga/src/lib.rs
-  - code: sources/en.bunmanga/src/lib.rs
-  - code: sources/en.cocomic/src/lib.rs
-  - code: sources/en.cocomic/src/helpers.rs
-  - code: sources/en.gourmetscans/src/lib.rs
-  - code: sources/en.gourmetscans/src/home.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/bbc09e058d9683095783d0cdc5dc4290af390d78/sources/en.zinmanga/src/lib.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/bbc09e058d9683095783d0cdc5dc4290af390d78/sources/en.zazamanga/src/lib.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/bbc09e058d9683095783d0cdc5dc4290af390d78/sources/en.bunmanga/src/lib.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/bbc09e058d9683095783d0cdc5dc4290af390d78/sources/en.cocomic/src/lib.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/bbc09e058d9683095783d0cdc5dc4290af390d78/sources/en.cocomic/src/helpers.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/bbc09e058d9683095783d0cdc5dc4290af390d78/sources/en.gourmetscans/src/lib.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/bbc09e058d9683095783d0cdc5dc4290af390d78/sources/en.gourmetscans/src/home.rs
   - ext: https://github.com/Aidoku-Community/sources/tree/c2fc2c0ed90e441354d6d9baca4a8d34e069a29c
   - ext: https://github.com/keiyoushi/extensions-source/tree/main/lib-multisrc/madara
 verified_at: c51643d

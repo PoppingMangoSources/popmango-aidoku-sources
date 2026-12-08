@@ -8,8 +8,8 @@ sources:
   - code: templates/obsidian/src/home.rs
   - code: templates/obsidian/src/models.rs
   - code: templates/obsidian/src/helpers.rs
-  - code: sources/en.kenscans/src/lib.rs
-  - code: sources/en.renascans/src/lib.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/bbc09e058d9683095783d0cdc5dc4290af390d78/sources/en.kenscans/src/lib.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/bbc09e058d9683095783d0cdc5dc4290af390d78/sources/en.renascans/src/lib.rs
   - code: .claude/skills/aidoku-source/references/standards.md
 verified_at: a702a5b
 ---

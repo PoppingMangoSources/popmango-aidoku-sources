@@ -11,8 +11,8 @@ sources:
   - code: templates/obsidian/src/helpers.rs
   - code: templates/obsidian/src/rsc.rs
   - code: templates/obsidian/src/test.rs
-  - code: sources/en.kenscans
-  - code: sources/en.renascans
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/bbc09e058d9683095783d0cdc5dc4290af390d78/sources/en.kenscans
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/bbc09e058d9683095783d0cdc5dc4290af390d78/sources/en.renascans
   - ext: https://kencomics.com
   - ext: https://renascans.net
   - ext: https://github.com/keiyoushi/extensions-source/tree/main/lib-multisrc/renascans
