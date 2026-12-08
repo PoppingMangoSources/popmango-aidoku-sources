@@ -474,6 +474,20 @@ def check_api_use(path: Path, text: str) -> None:
     # kkantan on #903: "the site doesn't appear to trim queries".
     for match in TRIMMED_QUERY.finditer(text):
         note(path, f"line {line(match)} trims the search query; send it as typed")
+    # kkantan on #952: prefer aidoku::HashMap over BTreeMap when key ordering is unneeded.
+    lines = text.splitlines()
+    for match in re.finditer(r"\bBTreeMap\b", text):
+        at = line(match)
+        above = lines[at - 2] if at > 1 else ""
+        here = lines[at - 1] if at <= len(lines) else ""
+        if not any("//" in s and re.search(r"\b(?:order|sort)", s.split("//", 1)[1], re.I) for s in (above, here)):
+            note(path, f"line {at} uses BTreeMap; prefer aidoku::HashMap unless key ordering is needed")
+    # kkantan on #940: appending ` (Novel)` without checking ends_with can double-label fallback titles.
+    for match in re.finditer(r'(?:format!\(\s*"\{[^"}]+\}\s*\(Novel\)"|\.push_str\(\s*"\s*\(Novel\)")', text):
+        at = line(match)
+        window = "\n".join(lines[max(0, at - 10) : at])
+        if "ends_with" not in window:
+            note(path, f"line {at} appends ' (Novel)' without checking ends_with; guard against double-labeling")
     for match in DEFAULT_KEY_FROM.finditer(text):
         if DEFAULT_KEY.search(match.group(0)):
             fail(path, f"line {line(match)} defaults a missing key in From; make it TryFrom with an error")
@@ -707,6 +721,17 @@ def check_cargo(path: Path) -> None:
         fail(path, f"[profile.release] lacks {', '.join(missing)}, which every upstream source sets")
     if re.search(r"(?m)^chrono\s*=", text):
         note(path, "depends on chrono; reviewers favour aidoku's parse_date")
+    try:
+        manifest = tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        manifest = {}
+    for section in ("dependencies", "dev-dependencies"):
+        for name, spec in manifest.get(section, {}).items():
+            if isinstance(spec, dict) and ("git" in spec or "path" in spec):
+                continue
+            ver = spec if isinstance(spec, str) else (spec.get("version") if isinstance(spec, dict) else None)
+            if isinstance(ver, str) and re.fullmatch(r"[=~^]?\d+\.\d+\.\d+", ver):
+                note(path, f"dependency {name!r} pins patch version {ver!r}; exclude the patch version")
 
 
 # aidoku-rs commits whose bail! ends in a semicolon; Rust 1.99 rejects that under -Dwarnings

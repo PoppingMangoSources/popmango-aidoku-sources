@@ -652,6 +652,39 @@ class CardRuleTests(unittest.TestCase):
         checks.check_cargo(path)
         self.assertEqual(checks.notes, [])
 
+    def test_patch_dependency_version_is_noted(self):
+        path = self.source / 'Cargo.toml'
+        for body, noted in [
+            ('[dependencies]\nbase64 = { version = "0.22.1", default-features = false }\n', True),
+            ('[dependencies]\nserde_json = "1.0.105"\n', True),
+            ('[dependencies]\nbase64 = { version = "0.22", default-features = false }\naidoku = { version = "0.3.0", git = "https://github.com/Aidoku/aidoku-rs.git" }\n', False),
+        ]:
+            checks.notes.clear()
+            path.write_text(body)
+            checks.check_cargo(path)
+            self.assertEqual(any('pins patch version' in n for n in checks.notes), noted, body)
+
+    def test_btreemap_is_noted_without_ordering_comment(self):
+        path = self.source / 'src/lib.rs'
+        for body, noted in [
+            ('use aidoku::alloc::collections::BTreeMap;\nlet map = BTreeMap::new();\n', True),
+            ('// Keep keys in sorted order for canonical signing.\nlet map = BTreeMap::new();\n', False),
+            ('use aidoku::HashMap;\nlet map = HashMap::new();\n', False),
+        ]:
+            checks.notes.clear()
+            checks.check_api_use(path, body)
+            self.assertEqual(any('uses BTreeMap' in n for n in checks.notes), noted, body)
+
+    def test_novel_suffix_without_ends_with_is_noted(self):
+        path = self.source / 'src/helpers.rs'
+        for body, noted in [
+            ('pub fn novel_label(title: String) -> String {\n\tformat!("{title} (Novel)")\n}\n', True),
+            ('pub fn novel_label(title: String) -> String {\n\tif !title.ends_with("(Novel)") {\n\t\tformat!("{title} (Novel)")\n\t} else {\n\t\ttitle\n\t}\n}\n', False),
+        ]:
+            checks.notes.clear()
+            checks.check_api_use(path, body)
+            self.assertEqual(any("appends ' (Novel)'" in n for n in checks.notes), noted, body)
+
     def test_script_file_in_a_source_fails(self):
         (self.source / 'src').mkdir()
         (self.source / 'src/lib.rs').write_text('const SCRIPT: &str = "document.title";\n')
