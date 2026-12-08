@@ -99,7 +99,7 @@ PR 934 (OniSaga, `826cc1da`), PR 935 (Rinko Comics, `ca7eb8c2`) and PR 936 (Temp
 
 ## Madara batch, Ken Scans and Rena Scans
 
-PR 940 (the Madara template update with thirteen sources, `7163bf7`) and PR 948 (the Obsidian template with Ken Scans and Rena Scans, `a34a2de`) merged into canonical upstream on 2026-12-07. The complete fork snapshot is main `f3eee3a58adf61c71b7c75c6d97fb6b925ddde67`, including every source and template test and the Bun Manga README icon. The Madara and Obsidian templates stay on main as well.
+PR 940 (the Madara template update with thirteen sources, `7163bf7`) and PR 948 (the Obsidian template with Ken Scans and Rena Scans, `a34a2de`) merged into canonical upstream on 2026-12-07. The complete fork snapshot is main `bbc09e058d9683095783d0cdc5dc4290af390d78`, including every source and template test and the Bun Manga README icon. The Madara and Obsidian templates stay on main as well.
 
 - `en.bunmanga`
 - `en.cocomic`

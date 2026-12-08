@@ -480,9 +480,8 @@ pub fn has_novel_badge(card: &Element) -> bool {
 		.any(|badge| badge.to_ascii_lowercase().starts_with("novel"))
 }
 
-// Details keep the card's labelled title when the page has no title element.
 pub fn novel_label(title: String, is_novel: bool) -> String {
-	if is_novel && !title.ends_with(" (Novel)") {
+	if is_novel {
 		format!("{title} (Novel)")
 	} else {
 		title

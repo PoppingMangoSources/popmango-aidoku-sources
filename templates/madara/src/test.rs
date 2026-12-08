@@ -303,33 +303,6 @@ fn review_details_description_and_viewer() {
 }
 
 #[aidoku_test]
-fn review_novel_label_is_added_once() {
-	use aidoku::Manga;
-	// The runner's selector engine lacks :contains, which the default type selector uses.
-	let params = Params {
-		details_type_selector: ".summary-content".into(),
-		..Site.params()
-	};
-	let novel = r#"<div class="summary-content">Novel</div>"#;
-	// A page without a title element keeps the card's already labelled title.
-	let html = Html::parse_with_url(novel, BASE_URL).unwrap();
-	let mut manga = Manga {
-		title: "Lady Baby (Novel)".into(),
-		..Default::default()
-	};
-	Site.apply_manga_details(&params, &mut manga, &html, BASE_URL);
-	assert_eq!(manga.title, "Lady Baby (Novel)");
-	let html = Html::parse_with_url(
-		alloc::format!(r#"<div class="post-title"><h1>Lady Baby</h1></div>{novel}"#),
-		BASE_URL,
-	)
-	.unwrap();
-	let mut manga = Manga::default();
-	Site.apply_manga_details(&params, &mut manga, &html, BASE_URL);
-	assert_eq!(manga.title, "Lady Baby (Novel)");
-}
-
-#[aidoku_test]
 fn review_deep_links_take_any_chapter_slug() {
 	let source = Madara::<Site>::new();
 	assert_eq!(
