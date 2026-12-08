@@ -379,3 +379,7 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 - 2026-12-07: Renamed `en.mangapill` listings (`1b5fccc3`, v5 on `main`, `fa59e67c` on
   `feat/en.mangapill`) to `Recent Chapters` and `New Mangas` to match the site navigation labels;
   synced [[mangapill]] and [[readme-and-site]].
+
+- 2026-12-07: Recorded the latest review comments on `aidoku::HashMap` over `BTreeMap`, idempotent
+  ` (Novel)` title suffixes and `Cargo.toml` patch-free dependency versions in `standards.md` and
+  added calibrated `check-sources.py` notes with tests (`f24dab38`); synced [[source-checks]].

@@ -47,7 +47,7 @@ sources:
   - code: scripts/tests/test_live_test_report.py
   - code: scripts/tests/test_archive_gates.py
   - code: scripts/tests/test_workflow_guards.py
-verified_at: 5e7de78a
+verified_at: f24dab38
 ---
 
 `scripts/check-sources.py` checks the source rules from the root `CLAUDE.md` / `AGENTS.md`
@@ -260,12 +260,16 @@ without a width, and an Option that is unwrapped and wrapped again
 > by deleting a stated `false`; that brings the note back on our sources.
 
 > ⚠️ Five `check_api_use` notes came from the obsidian template's misses
-> (`scripts/check-sources.py:426`): an `Option` pushed without an `is_some()` guard in the three
+> (`scripts/check-sources.py:455`): an `Option` pushed without an `is_some()` guard in the three
 > lines above (a `None` sends a bare key), an inherent `into_manga(self)`, a
 > `NaiveDateTime::parse_from_str`, a trimmed search query (a trim followed by `strip_prefix`
 > passes, for pasted links) and a `.filter(|url| !url.is_empty())` that may drop page links.
 > Merged sources hit each one (6, 4, 2, 14 and 6 on 2026-12-04), so they stay notes. The
 > empty-query failure now matches `query.map(str::trim)`, which its old pattern skipped.
+> `check_api_use` also notes `BTreeMap` without an ordering comment (`scripts/check-sources.py:479`,
+> from kkantan's `aidoku::HashMap` suggestion on [[atsumaru]]) and appending `' (Novel)'` without an
+> `ends_with` guard (`scripts/check-sources.py:486`, from [[madara-template]]), while `check_cargo`
+> notes three-part patch versions on crates.io dependencies (`scripts/check-sources.py:728`).
 
 > ⚠️ A template consumer's `lib.rs` that hands the template `""` gets a note
 > (`scripts/check-sources.py:327`): the obsidian consumers once used it for "no heading" and "no
