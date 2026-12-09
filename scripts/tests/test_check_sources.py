@@ -777,6 +777,15 @@ class CardRuleTests(unittest.TestCase):
         _, notes = self.naming('use api::{get, page_url};\nfn a(k: &str) { get(&page_url(k)); }\n')
         self.assertTrue(any('fn page_url only calls api_url and is used once' in n for n in notes))
 
+    def test_free_lib_function_used_once_is_noted(self):
+        once = 'fn chapter_url(key: &str) -> String {\n\tformat!("{BASE_URL}{key}")\n}\n\nimpl PageListProvider for S {\n\tfn get_page_list(&self) { get(&chapter_url(k)); }\n}\n'
+        _, notes = self.naming(once)
+        self.assertTrue(any('fn chapter_url is a free function in lib.rs used once' in n for n in notes), notes)
+        _, notes = self.naming(once.replace('get(&chapter_url(k));', 'get(&chapter_url(k));\n\tget(&chapter_url(j));'))
+        self.assertFalse(any('free function in lib.rs' in n for n in notes), notes)
+        _, notes = self.naming(once, name='helpers.rs')
+        self.assertFalse(any('free function in lib.rs' in n for n in notes), notes)
+
     def test_full_path_call_is_noted(self):
         _, notes = self.naming('fn new() -> Self {\n\tSelf { seed: aidoku::imports::std::current_date() }\n}\n')
         self.assertTrue(any('by its full path' in n for n in notes))

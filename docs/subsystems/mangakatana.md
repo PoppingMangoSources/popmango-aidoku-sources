@@ -2,7 +2,7 @@
 title: MangaKatana (en.mangakatana)
 type: subsystem
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-09
 sources:
   - code: sources/en.mangakatana
   - code: sources/en.mangakatana/src/lib.rs
@@ -82,3 +82,8 @@ recovers the canonical `/manga/<slug>` key from `link[rel=canonical]` or `meta[p
 > while `Element::data()` is empty in `aidoku-test-runner`), read script bodies through
 > `el.data().filter(|s| !s.is_empty()).or_else(|| el.html()).or_else(|| el.text())`
 > (`sources/en.mangakatana/src/helpers.rs:483`; see [[source-checks]]).
+
+> ⚠️ kkantan approved the merge with one comment on the free `chapter_request_url` in
+> `sources/en.mangakatana/src/lib.rs:25`: "I would personally put this inline in `get_page_list`, or
+> in `helpers.rs`." Upstream merged it unchanged, so a later update from upstream's crate should
+> move it; `check-sources.py` now notes a free function in `lib.rs` that is called once.

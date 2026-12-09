@@ -571,6 +571,7 @@ def check_naming(source: Path) -> None:
         name = groups[0] or groups[1]
         if not name.endswith("SIZE"):
             note(source, f"{name} is sent as a page size; most merged sources call it PAGE_SIZE or <THING>_PAGE_SIZE")
+    wrappers = set()
     for path in sorted((source / "src").rglob("*.rs")):
         if path.name in ("test.rs", "settings.rs"):
             continue
@@ -587,6 +588,14 @@ def check_naming(source: Path) -> None:
                 note(path, f"line {line} fn {name} only passes its own fields to {callee}; consider calling {callee} directly")
             elif uses(name) == 1:
                 note(path, f"line {line} fn {name} only calls {callee} and is used once; consider inlining it")
+                wrappers.add(name)
+    # kkantan on MangaKatana: a free helper in lib.rs goes inline in its one caller, or in helpers.rs.
+    lib = source / "src/lib.rs"
+    lib_text = lib.read_text() if lib.exists() else ""
+    for match in re.finditer(r"^(?:pub(?:\([^)]*\))? )?fn (\w+)", lib_text, re.M):
+        if match.group(1) not in wrappers and uses(match.group(1)) == 1:
+            line = lib_text.count("\n", 0, match.start()) + 1
+            note(lib, f"line {line} fn {match.group(1)} is a free function in lib.rs used once; inline it in its caller or move it to helpers.rs")
 
 
 def check_rust(source: Path, single_language: bool) -> None:

@@ -2,7 +2,7 @@
 title: Source checks (check-sources.py)
 type: operation
 created: 2026-10-31
-updated: 2026-12-07
+updated: 2026-12-09
 sources:
   - code: scripts/check-sources.py
   - code: scripts/check-upstream-scope.py
@@ -276,6 +276,13 @@ without a width, and an Option that is unwrapped and wrapped again
 > selector", which the owner corrected to a template-owned `Row` enum. Nine merged consumers
 > pass an empty string on 2026-12-04, so it stays a note; it reads only a `Cargo.toml` that
 > paths into `templates/`.
+
+> ⚠️ `check_naming` notes a column-0 free function in `lib.rs` that the crate calls once
+> (`scripts/check-sources.py:592`, kkantan on [[mangakatana]]: "I would personally put this inline
+> in `get_page_list`, or in `helpers.rs`"). It skips functions the single-call wrapper note already
+> named, and has no length limit because the flagged `chapter_request_url` was 13 lines. Seventeen
+> merged sources match (calibrated on 2026-12-09), so it stays a note
+> (`test_free_lib_function_used_once_is_noted`).
 
 ## Version bump
 

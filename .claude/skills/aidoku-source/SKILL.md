@@ -161,7 +161,8 @@ that shipped:
 - [ ] `bail!` over `Err(error!())`; consume owned values instead of cloning
 - [ ] JSON types and their `From`/`TryFrom` impls in `models.rs`, free functions in `helpers.rs`
       — but inline a single short override function in `lib.rs` instead of creating a whole
-      `helpers.rs` module for one function (kkantan on #927)
+      `helpers.rs` module for one function (kkantan on #927); a free helper with one caller goes
+      inline in that caller or into `helpers.rs`, not loose beside the struct (kkantan on #956)
 - [ ] Put Next.js `self.__next_f.push` decoding and generic array/object extraction in `rsc.rs`
       (matching `vinetheme`, `en.webnex`, `toonz`); templates re-export shared helpers so
       consumers with custom overrides don't duplicate scanners or add `serde_json`
