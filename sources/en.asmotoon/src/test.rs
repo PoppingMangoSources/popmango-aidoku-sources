@@ -33,7 +33,7 @@ const HOME: &str = r#"
 		<a class="ru-cover" href="/second-series"><img data-src="https://cdn.test/second.avif"></a>
 		<a class="ru-newbar" href="/second-series-chapter-12">New Chapter</a>
 		<h2 class="ru-title"><a href="/second-series">Second Series</a></h2>
-		<a class="ru-row ru-row--paid" href="/second-series-chapter-12"><span class="ru-ch">Chapter 12</span>
+		<a class="ru-row ru-row--paid" data-ch-locked="1" href="/second-series-chapter-12"><span class="ru-ch">Chapter 12</span>
 			<span class="ru-gate"><img alt="75 coins"></span><time>4h ago</time></a>
 		<a class="ru-row" href="/second-series-chapter-11"><span class="ru-ch">Chapter 11</span>
 			<span class="ru-new">New</span><time>5h ago</time></a>
