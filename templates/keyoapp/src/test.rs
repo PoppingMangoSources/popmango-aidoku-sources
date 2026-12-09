@@ -1,7 +1,7 @@
 #![expect(clippy::unwrap_used)]
 
 use super::*;
-use aidoku::{HomeComponentValue, alloc::format, imports::html::Html};
+use aidoku::{ContentRating, HomeComponentValue, alloc::format, imports::html::Html};
 use aidoku_test::aidoku_test;
 
 struct Site;
@@ -133,6 +133,9 @@ fn review_content_rating_keeps_the_highest_tag_rating() {
 		(["MATURE", "Action"], ContentRating::Suggestive),
 		(["Ecchi", "Hentai"], ContentRating::NSFW),
 		(["aDuLt", "Mature"], ContentRating::NSFW),
+		(["Political Marriage", "Mature (18+)"], ContentRating::NSFW),
+		(["Smut Anthology", "Romance"], ContentRating::NSFW),
+		(["Adult Romance", "Drama"], ContentRating::Safe),
 	] {
 		assert_eq!(helpers::content_rating(tags.into_iter()), expected);
 	}
@@ -220,12 +223,17 @@ fn review_unavailable_chapters_are_skipped() {
 
 #[aidoku_test]
 fn review_newly_added_stays_with_its_cover_grid() {
+	let params = Params {
+		base_url: "https://example.com".into(),
+		home_rows: &[("Newly Added Series", Feed::Heading, Layout::Row)],
+		..Default::default()
+	};
 	for html in [
 		r#"<section id="home-newly-added"><h2>Newly Added Series</h2><a class="group" href="/new" title="New"><img data-src="https://example.com/new.webp"></a></section>"#,
 		r#"<section id="home-newly-added"><h2>Newly Added Series</h2></section><div id="series-grid"><a class="group" href="/new" title="New"><img data-src="https://example.com/new.webp"></a></div>"#,
 	] {
 		let html = Html::parse(html).unwrap();
-		let home = home::parse_home_v2(&Site.params(), &html);
+		let home = home::parse_home_v2_rows(&params, &html, &[]);
 		assert_eq!(home.components.len(), 1);
 		assert_eq!(
 			home.components[0].title.as_deref(),
@@ -240,9 +248,85 @@ fn review_newly_added_stays_with_its_cover_grid() {
 	}
 	let html = Html::parse(r#"<section id="home-newly-added"><h2>Newly Added Series</h2></section><section><h2>Other Section</h2></section><div id="series-grid"><a class="group" href="/unrelated" title="Unrelated"></a></div>"#).unwrap();
 	assert!(
-		home::parse_home_v2(&Site.params(), &html)
+		home::parse_home_v2_rows(&params, &html, &[])
 			.components
 			.is_empty()
+	);
+}
+
+#[aidoku_test]
+fn review_lowercase_tags_are_title_cased_once() {
+	let names = [
+		"action",
+		"Martial Arts",
+		"ACTION",
+		"slice of life/drama",
+		" ",
+		"caring ml",
+		"high school girls (jk)",
+		"fantasy/sf",
+		"mcdonald",
+	];
+	assert_eq!(
+		helpers::tags(names.into_iter().map(String::from)),
+		[
+			"Action",
+			"Martial Arts",
+			"Slice Of Life/Drama",
+			"Caring ML",
+			"High School Girls (JK)",
+			"Fantasy/SF",
+			"Mcdonald",
+		]
+	);
+}
+
+#[aidoku_test]
+fn review_v2_rows_follow_their_order_and_skip_paid_rows() {
+	let params = Params {
+		base_url: "https://example.com".into(),
+		home_rows: &[
+			("Recent", Feed::Under("Recently Updated"), Layout::Chapters),
+			("Featured Series", Feed::Heading, Layout::Big),
+		],
+		..Default::default()
+	};
+	let html = Html::parse(concat!(
+		r#"<section><h2>Featured Series</h2><a data-slide-card href="/one"><img data-src="https://example.com/one.webp"><h3>One</h3><p>Synopsis</p><span class="rounded-full">drama</span><span class="rounded-full">Mature</span></a>"#,
+		r#"<a data-slide-card href="/two"><h3>Two</h3><p>Other</p><span class="slider6-meta">Manga · Romance</span><div><span>Author:</span> <span>A / B</span></div></a></section>"#,
+		r#"<section><h2>recently updated</h2><article><h2><a href="/one">One</a></h2>"#,
+		r#"<a class="ru-row ru-row--paid" data-ch-locked="1" href="/one-chapter-3"><span>Chapter 3</span></a>"#,
+		r#"<a class="ru-row" href="/one-chapter-2"><span>Chapter 2</span><time datetime="2026-12-05T02:49:51+00:00">8h ago</time></a></article></section>"#,
+	))
+	.unwrap();
+	let home = home::parse_home_v2_rows(&params, &html, &[]);
+	let titles: Vec<&str> = home
+		.components
+		.iter()
+		.filter_map(|component| component.title.as_deref())
+		.collect();
+	assert_eq!(titles, ["Recent", "Featured Series"]);
+	let HomeComponentValue::MangaChapterList { entries, .. } = &home.components[0].value else {
+		panic!("expected chapters");
+	};
+	assert_eq!(entries[0].chapter.key, "/one-chapter-2");
+	assert!(!entries[0].chapter.locked && entries[0].chapter.url.is_none());
+	let HomeComponentValue::BigScroller { entries, .. } = &home.components[1].value else {
+		panic!("expected a big scroller");
+	};
+	assert_eq!(entries[0].description.as_deref(), Some("Synopsis"));
+	assert_eq!(
+		entries[0].tags.as_deref(),
+		Some(&["Drama".into(), "Mature".into()][..])
+	);
+	assert_eq!(entries[0].content_rating, ContentRating::Suggestive);
+	assert_eq!(
+		entries[1].tags.as_deref(),
+		Some(&["Manga".into(), "Romance".into()][..])
+	);
+	assert_eq!(
+		entries[1].authors.as_deref(),
+		Some(&["A".into(), "B".into()][..])
 	);
 }
 

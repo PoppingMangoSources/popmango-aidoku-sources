@@ -2,53 +2,75 @@
 
 use super::*;
 use aidoku::{
-	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, Home, HomeComponentValue, HomeLayout,
-	LinkValue, Manga, MangaPageResult, MangaStatus, Page, PageContent, Viewer,
+	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, Home, HomeComponentValue, Manga,
+	MangaPageResult, MangaStatus, PageContent, Viewer,
 	alloc::{String, Vec, format, vec},
-	imports::html::Html,
+	imports::defaults::{DefaultValue, defaults_set},
 };
 use aidoku_test::aidoku_test;
-use keyoapp::home::parse_home;
 
-// The site's genre id for Action, from res/filters.json.
+// A genre, a type and a status from res/filters.json that each narrow the catalogue
 const GENRE: &str = "action";
+const GENRE_NAME: &str = "Action";
+const TYPE: &str = "manhwa";
+const STATUS: &str = "completed";
+// A series whose Author block holds two names split by a slash
+const CREDITED: &str = "/damn-reincarnation-2";
+// A comic to read and link to
+const COMIC: &str = "/pay-to-win-martial-god";
+// The home sections the owner asked for, in order, with their layout
+const HOME: &[(&str, &str)] = &[
+	("Featured Series", "big"),
+	("Trending Now", "row"),
+	("Most Reviewed Series", "row"),
+	("Recently Updated Comics", "latest"),
+	("Editor's Choice", "row"),
+	("Newly Added Series", "big"),
+	("Novels", "row"),
+	("Recently Updated Novels", "latest"),
+];
 
-// A home page cut down to one card per row, in the site's markup and order. `{aspect}` is the
-// featured slides' shape: covers on this site, banners on others.
-const HOME: &str = r#"
-<a href="/series/featured/" title="Featured" class="splide__slide"><div class="aspect-{aspect}" style="background-image: url(https://img.test/featured.avif);"></div></a>
-<div><div><h2>Pinned Series</h2></div><div><div class="latest-poster"><a href="/series/pinned/" title="Pinned"></a><a href="/chapter/p-1" title="Chapter 1" d="1 day ago"></a></div></div></div>
-<div><div><h2>Bulk Discounted Series</h2></div><div><button title="Bulk"><a href="/series/bulk/" title="Bulk"></a></button></div></div>
-<div><div><h2>Latest Updates</h2></div><div>
-<div class="latest-poster"><div style="background-image:url(https://img.test/new.avif&w=5)"></div><a href="/series/new/" title="New"><div style="background-image:url(https://img.test/new.avif&w=600)"></div></a><a href="/chapter/n-2" title="Chapter 2" d="1 hour ago"><img alt="Coin"></a><a href="/chapter/n-1" title="Chapter 1" d="2 hours ago"></a></div>
-</div></div>
-<div><div><h2>Trending</h2></div><div><button title="Hot"><a href="/series/hot/" title="Hot"><div style="background-image: url(https://img.test/hot.avif);"></div></a></button></div></div>
-<div><div><h2>Editor's Choice</h2></div><div><div class="editor-pick-button" title="Pick" data-id="pick" data-img="pick.avif" data-description="QSBwbGFpbiBkZXNjcmlwdGlvbi4="></div></div></div>
-<div><div><h2>Editor's Choice</h2></div><div><div class="editor-pick-button" title="Pick" data-id="pick" data-img="pick.avif" data-description="QSBwbGFpbiBkZXNjcmlwdGlvbi4="></div></div></div>
-<div><h2>Sync Local Library</h2></div>
-"#;
-
-fn home(aspect: &str) -> HomeLayout {
-	let html = Html::parse(HOME.replace("{aspect}", aspect)).unwrap();
-	let source = GenzToon::new();
-	parse_home(&source.params(), &html)
+fn source() -> KeyoappV2<GenzToon> {
+	KeyoappV2::new()
 }
 
-fn source() -> Keyoapp<GenzToon> {
-	Keyoapp::new()
-}
-
-fn search(query: Option<&str>, filters: Vec<FilterValue>) -> MangaPageResult {
+fn search_page(query: Option<&str>, page: i32, filters: Vec<FilterValue>) -> MangaPageResult {
 	source()
-		.get_search_manga_list(query.map(String::from), 1, filters)
+		.get_search_manga_list(query.map(String::from), page, filters)
 		.unwrap()
 }
 
-fn multi(id: &str, included: &[&str], excluded: &[&str]) -> FilterValue {
-	FilterValue::MultiSelect {
+fn search(query: Option<&str>, filters: Vec<FilterValue>) -> MangaPageResult {
+	search_page(query, 1, filters)
+}
+
+fn select(id: &str, value: &str) -> FilterValue {
+	FilterValue::Select {
 		id: id.into(),
+		value: value.into(),
+	}
+}
+
+fn genres(included: &[&str]) -> FilterValue {
+	FilterValue::MultiSelect {
+		id: "genre".into(),
 		included: included.iter().map(|value| (*value).into()).collect(),
-		excluded: excluded.iter().map(|value| (*value).into()).collect(),
+		excluded: Vec::new(),
+	}
+}
+
+fn sort(index: i32) -> FilterValue {
+	FilterValue::Sort {
+		id: "sort".into(),
+		index,
+		ascending: false,
+	}
+}
+
+fn series(key: &str) -> Manga {
+	Manga {
+		key: key.into(),
+		..Default::default()
 	}
 }
 
@@ -56,331 +78,327 @@ fn details(manga: Manga) -> Manga {
 	source().get_manga_update(manga, true, false).unwrap()
 }
 
-#[aidoku_test]
-fn review_home_keeps_the_site_rows() {
-	let layout = home("[0.74/1]");
-	let rows: Vec<Option<&str>> = layout
-		.components
-		.iter()
-		.map(|component| component.title.as_deref())
-		.collect();
-	// Pinned repeats Latest Updates here, bulk discounts sell coin chapters, Editor's Choice
-	// repeats for the mobile layout, and Sync Local Library has no cards.
-	assert_eq!(
-		rows,
-		[
-			None,
-			Some("Latest Updates"),
-			Some("Trending"),
-			Some("Editor's Choice")
-		]
-	);
-	let values: Vec<&HomeComponentValue> = layout
-		.components
-		.iter()
-		.map(|component| &component.value)
-		.collect();
-	assert!(
-		matches!(values[0], HomeComponentValue::Scroller { entries, .. } if entries[0].title == "Featured")
-	);
-	let HomeComponentValue::MangaChapterList {
-		page_size, entries, ..
-	} = values[1]
-	else {
-		panic!("latest updates is a chapter list");
-	};
-	assert_eq!(*page_size, Some(5));
-	// The coin chapter needs a login, so the row shows the newest free one.
-	assert_eq!(entries[0].chapter.key, "/chapter/n-1");
-	// The cover in the series link, not the blurred 5px backdrop beside it
-	assert_eq!(
-		entries[0].manga.cover.as_deref(),
-		Some("https://img.test/new.avif&w=600")
-	);
-	assert!(
-		matches!(values[2], HomeComponentValue::Scroller { entries, .. } if entries[0].subtitle.is_none())
-	);
-	let HomeComponentValue::BigScroller { entries, .. } = values[3] else {
-		panic!("editor's choice is a big scroller");
-	};
-	assert_eq!(entries[0].key, "/series/pick/");
-	assert_eq!(
-		entries[0].description.as_deref(),
-		Some("A plain description.")
-	);
+fn chapters(key: &str) -> Vec<Chapter> {
+	source()
+		.get_manga_update(series(key), false, true)
+		.unwrap()
+		.chapters
+		.unwrap()
 }
 
-#[aidoku_test]
-fn review_banners_open_their_series() {
-	let layout = home("[2/1]");
-	let HomeComponentValue::ImageScroller {
-		links,
-		width,
-		height,
-		..
-	} = &layout.components[0].value
-	else {
-		panic!("a banner slider is an image scroller");
-	};
-	assert_eq!((*width, *height), (Some(400), Some(200)));
-	assert_eq!(
-		links[0].image_url.as_deref(),
-		Some("https://img.test/featured.avif")
-	);
-	assert!(
-		matches!(&links[0].value, Some(LinkValue::Manga(manga)) if manga.key == "/series/featured/" && manga.title == "Featured" && manga.cover.as_deref() == Some("https://img.test/featured.avif"))
-	);
+fn keys(result: &MangaPageResult) -> Vec<&str> {
+	result
+		.entries
+		.iter()
+		.map(|manga| manga.key.as_str())
+		.collect()
+}
+
+fn read(manga: &str, chapter: &str) -> Vec<PageContent> {
+	source()
+		.get_page_list(
+			series(manga),
+			Chapter {
+				key: chapter.into(),
+				..Default::default()
+			},
+		)
+		.unwrap()
+		.into_iter()
+		.map(|page| page.content)
+		.collect()
 }
 
 #[aidoku_test]
 fn review_filters_are_include_only() {
 	let filters = include_str!("../res/filters.json");
-	assert_eq!(filters.matches("\"canExclude\": false").count(), 3);
+	assert_eq!(filters.matches("\"canExclude\": false").count(), 1);
 	assert!(!filters.contains("\"canExclude\": true"));
+	assert!(filters.contains("\"isGenre\": true"));
 }
 
 #[aidoku_test]
-fn search_lists_the_catalogue_on_one_page() {
-	let all = search(None, vec![]);
-	assert!(all.entries.len() > 50);
-	assert!(!all.has_next_page);
-	assert!(all.entries.iter().all(|manga| {
-		manga.key.starts_with("/series/") && manga.cover.is_some() && manga.description.is_none()
+fn review_locked_chapters_are_off_by_default() {
+	let settings = include_str!("../res/settings.json");
+	assert!(settings.contains("\"key\": \"showLocked\""));
+	assert!(settings.contains("\"default\": false"));
+}
+
+#[aidoku_test]
+fn search_pages_through_the_catalogue() {
+	let first = search(None, vec![]);
+	assert!(first.has_next_page);
+	assert!(first.entries.len() > 10);
+	assert!(first.entries.iter().all(|manga| {
+		manga.key.starts_with('/') && manga.cover.is_some() && manga.description.is_none()
 	}));
+	let second = search_page(None, 2, vec![]);
+	assert!(!second.entries.is_empty());
+	assert!(keys(&second).iter().all(|key| !keys(&first).contains(key)));
 }
 
 #[aidoku_test]
 fn search_finds_a_title() {
 	let first = search(None, vec![]).entries.remove(0);
-	// Letters and digits only: the cards' titles carry quotes the query needn't.
 	let word = first
 		.title
 		.split(|c: char| !c.is_alphanumeric())
 		.max_by_key(|word| word.len())
 		.unwrap()
 		.to_lowercase();
-	let found = search(Some(&word), vec![]);
-	assert!(found.entries.iter().any(|manga| manga.key == first.key));
-	assert!(search(Some("zzqxwv"), vec![]).entries.is_empty());
-	let pasted = search(Some(&format!("{BASE_URL}{}", first.key)), vec![]);
-	assert_eq!(pasted.entries, [first]);
-}
-
-#[aidoku_test]
-fn genre_filter_needs_every_genre() {
-	let all = search(None, vec![]).entries.len();
-	let action = search(None, vec![multi("genre", &[GENRE], &[])]).entries;
-	assert!(!action.is_empty() && action.len() < all);
-	let tags = details(action[0].clone()).tags.unwrap();
-	assert!(tags.iter().any(|tag| tag.eq_ignore_ascii_case(GENRE)));
-	let both = search(None, vec![multi("genre", &[GENRE, "fantasy"], &[])]).entries;
-	assert!(!both.is_empty() && both.len() < action.len());
-	assert!(both.iter().all(|manga| action.contains(manga)));
-}
-
-#[aidoku_test]
-fn type_and_status_filters_narrow_results() {
-	let all = search(None, vec![]).entries.len();
-	let manga = search(None, vec![multi("type", &["manga"], &[])]).entries;
-	assert!(!manga.is_empty() && manga.len() < all);
-	assert_eq!(details(manga[0].clone()).viewer, Viewer::RightToLeft);
-	let completed = search(None, vec![multi("status", &["completed"], &[])]).entries;
-	assert!(!completed.is_empty() && completed.len() < all);
-	assert_eq!(details(completed[0].clone()).status, MangaStatus::Completed);
-}
-
-#[aidoku_test]
-fn details_chapters_and_pages_load() {
-	let first = search(None, vec![]).entries.remove(0);
-	let manga = source().get_manga_update(first, true, true).unwrap();
-	assert!(!manga.title.is_empty());
-	assert!(manga.cover.is_some());
-	// Some series have no synopsis on the site at all.
 	assert!(
-		manga
-			.description
-			.as_deref()
-			.is_none_or(|description| !description.is_empty())
-	);
-	assert!(manga.status != MangaStatus::Unknown);
-	assert!(manga.tags.as_ref().is_some_and(|tags| !tags.is_empty()));
-	let chapters = manga.chapters.clone().unwrap();
-	assert!(!chapters.is_empty());
-	assert!(
-		chapters
+		search(Some(&word), vec![])
+			.entries
 			.iter()
-			.all(|chapter| chapter.key.starts_with("/chapter/"))
+			.any(|manga| manga.key == first.key)
 	);
-	// The runner can't parse a date without a time, so "Aug 3, 2026" dates are checked in the app
-	// Newest and oldest chapters, read with only their keys as the app may pass them.
-	for chapter in [chapters.first(), chapters.last()].into_iter().flatten() {
-		let pages = source()
-			.get_page_list(
-				Manga {
-					key: manga.key.clone(),
-					..Default::default()
-				},
-				Chapter {
-					key: chapter.key.clone(),
-					..Default::default()
-				},
-			)
-			.unwrap();
+	let nothing = search(Some("zzqxwv"), vec![]);
+	assert!(nothing.entries.is_empty() && !nothing.has_next_page);
+	let pasted = search(Some(&format!("{BASE_URL}{}", first.key)), vec![]);
+	assert_eq!(keys(&pasted), [first.key.as_str()]);
+}
+
+#[aidoku_test]
+fn sorts_change_the_order() {
+	assert_ne!(
+		keys(&search(None, vec![sort(5)])),
+		keys(&search(None, vec![sort(6)]))
+	);
+	assert_ne!(
+		keys(&search(None, vec![sort(4)])),
+		keys(&search(None, vec![]))
+	);
+}
+
+#[aidoku_test]
+fn filters_narrow_results() {
+	let all = search(None, vec![]);
+	let tagged = search(None, vec![genres(&[GENRE])]);
+	assert!(!tagged.entries.is_empty());
+	assert_ne!(keys(&tagged), keys(&all));
+	// A tapped tag sends its name, which finds the same series
+	assert_eq!(
+		keys(&search(None, vec![select("genre", GENRE_NAME)])),
+		keys(&tagged)
+	);
+	let typed = search(None, vec![select("type", TYPE)]).entries;
+	assert!(!typed.is_empty());
+	assert_eq!(details(typed[0].clone()).viewer, Viewer::Webtoon);
+	let by_status = search(None, vec![select("status", STATUS)]).entries;
+	assert!(!by_status.is_empty());
+	assert_eq!(details(by_status[0].clone()).status, MangaStatus::Completed);
+	assert_eq!(keys(&search(None, vec![select("type", "")])), keys(&all));
+}
+
+#[aidoku_test]
+fn details_split_credits_and_read_the_labelled_layout() {
+	let manga = details(series(CREDITED));
+	assert!(!manga.title.is_empty() && manga.cover.is_some());
+	assert_eq!(
+		manga.authors.as_deref(),
+		Some(&["Park Jungyeol".into(), "wooden horse".into()][..])
+	);
+	assert_eq!(
+		manga.artists.as_deref(),
+		Some(&["Terapin Studio".into()][..])
+	);
+	assert_eq!(manga.status, MangaStatus::Ongoing);
+	assert!(manga.tags.is_some_and(|tags| !tags.is_empty()));
+}
+
+#[aidoku_test]
+fn locked_chapters_follow_the_setting() {
+	defaults_set("showLocked", DefaultValue::Bool(true));
+	// Each series locks only its newest chapter for a few days, so take one locked now
+	let locked = source()
+		.get_home()
+		.unwrap()
+		.components
+		.into_iter()
+		.find_map(|component| match component.value {
+			HomeComponentValue::MangaChapterList { entries, .. } => entries
+				.into_iter()
+				.find(|entry| entry.chapter.locked)
+				.map(|entry| entry.manga.key),
+			_ => None,
+		})
+		.unwrap();
+	let all = chapters(&locked);
+	defaults_set("showLocked", DefaultValue::Bool(false));
+	let free = chapters(&locked);
+	assert!(all.iter().any(|chapter| chapter.locked));
+	assert!(free.iter().all(|chapter| !chapter.locked));
+	assert_eq!(
+		free.len(),
+		all.iter().filter(|chapter| !chapter.locked).count()
+	);
+	// Every row carries an exact upload time
+	assert!(all.iter().all(|chapter| chapter.date_uploaded.is_some()));
+	assert!(all.iter().all(|chapter| chapter.key.starts_with(&locked)));
+}
+
+#[aidoku_test]
+fn chapters_read_with_only_their_keys() {
+	let free = chapters(COMIC);
+	for chapter in [free.first(), free.last()].into_iter().flatten() {
+		let pages = read(COMIC, &chapter.key);
 		assert!(!pages.is_empty());
-		assert!(pages.iter().all(
-			|page| matches!(&page.content, PageContent::Url(url, _) if url.starts_with("https://"))
-		));
+		assert!(
+			pages.iter().all(
+				|page| matches!(page, PageContent::Url(url, _) if url.starts_with("https://"))
+			)
+		);
 	}
 }
 
 #[aidoku_test]
-fn home_follows_the_site() {
+fn novel_chapters_load() {
+	let (manga, chapter) = search(None, vec![select("type", "novel")])
+		.entries
+		.into_iter()
+		.find_map(|manga| {
+			let chapter = chapters(&manga.key).pop()?;
+			Some((manga, chapter))
+		})
+		.unwrap();
+	assert_eq!(details(manga.clone()).viewer, Viewer::Unknown);
+	let pages = read(&manga.key, &chapter.key);
+	assert!(!pages.is_empty());
+	assert!(pages.iter().all(|page| match page {
+		PageContent::Url(url, _) => url.starts_with("https://"),
+		PageContent::Text(text) => !text.is_empty() && !text.contains("</"),
+		_ => false,
+	}));
+}
+
+fn shape(value: &HomeComponentValue) -> &'static str {
+	match value {
+		HomeComponentValue::BigScroller { .. } => "big",
+		HomeComponentValue::Scroller { .. } => "row",
+		HomeComponentValue::MangaChapterList { .. } => "latest",
+		_ => "other",
+	}
+}
+
+#[aidoku_test]
+fn review_home_layout() {
+	let sections: Vec<(&str, &str)> = GenzToon::new()
+		.params()
+		.home_rows
+		.iter()
+		.map(|(title, _, layout)| {
+			let layout = match layout {
+				Layout::Row => "row",
+				Layout::Big => "big",
+				Layout::Ranked(_) => "ranked",
+				Layout::Chapters => "latest",
+			};
+			(*title, layout)
+		})
+		.collect();
+	assert_eq!(sections, HOME);
+}
+
+#[aidoku_test]
+fn home_follows_the_order_asked_for() {
+	defaults_set("showLocked", DefaultValue::Bool(false));
 	let home = source().get_home().unwrap();
-	let HomeComponentValue::Scroller { entries, .. } = &home.components[0].value else {
-		panic!("the featured slider comes first");
-	};
-	assert!(home.components[0].title.is_none() && entries.len() >= 3);
-	let titles: Vec<&str> = home
+	let sections: Vec<(&str, &str)> = home
 		.components
 		.iter()
-		.filter_map(|component| component.title.as_deref())
+		.map(|component| (component.title.as_deref().unwrap(), shape(&component.value)))
 		.collect();
-	let position = |title: &str| titles.iter().position(|found| *found == title).unwrap();
-	assert!(position("Latest Updates") < position("Trending"));
-	assert!(position("Trending") < position("Recently Added"));
-	let mut unique = titles.clone();
-	unique.dedup();
-	assert_eq!(unique.len(), titles.len(), "rows repeat");
-	assert!(!titles.contains(&"Bulk Discounted Series"));
-	let row = |title: &str| &home.components[position(title) + 1].value;
-	assert!(!titles.contains(&"Pinned Series"), "pinned repeats latest");
-	let HomeComponentValue::BigScroller { entries: picks, .. } = row("Editor's Choice") else {
-		panic!("editor's choice is a big scroller");
-	};
-	let pick = &picks[0];
-	assert!(
-		pick.cover.is_some()
-			&& pick
-				.description
-				.as_deref()
-				.is_some_and(|text| !text.is_empty())
-	);
-	assert!(
-		search(None, vec![])
-			.entries
-			.iter()
-			.any(|manga| manga.key == pick.key)
-	);
-	let HomeComponentValue::MangaChapterList {
-		page_size, entries, ..
-	} = row("Latest Updates")
-	else {
-		panic!("latest updates is a chapter list");
-	};
-	assert_eq!(*page_size, Some(5));
-	let entry = &entries[0];
-	let chapters = source()
-		.get_manga_update(entry.manga.clone(), false, true)
-		.unwrap()
-		.chapters
-		.unwrap();
-	assert!(
-		chapters
-			.iter()
-			.any(|chapter| chapter.key == entry.chapter.key)
-	);
+	assert_eq!(sections, HOME);
+	for component in home.components {
+		let title = component.title.unwrap();
+		match component.value {
+			HomeComponentValue::BigScroller { entries, .. } => {
+				assert!(entries.len() > 1, "{title}");
+				for manga in &entries {
+					assert!(
+						manga.cover.is_some() && manga.description.is_some(),
+						"{title}"
+					);
+					// Some cards list no genres at all
+					let tags = manga.tags.as_deref().unwrap_or_default();
+					assert!(
+						tags.iter()
+							.all(|tag| tag.chars().next().is_some_and(|c| !c.is_lowercase())),
+						"{tags:?}"
+					);
+				}
+				assert!(
+					entries.iter().filter(|manga| manga.tags.is_some()).count() * 2 > entries.len(),
+					"{title}"
+				);
+				if title == "Newly Added Series" {
+					assert!(entries.iter().any(|manga| manga.authors.is_some()));
+				}
+			}
+			HomeComponentValue::Scroller { entries, .. } => {
+				assert!(!entries.is_empty(), "{title}");
+				if title == "Novels" {
+					assert!(entries.iter().all(|link| link.title.contains("Novel")));
+				}
+			}
+			HomeComponentValue::MangaChapterList { entries, .. } => {
+				assert!(entries.len() >= 6, "{title}");
+				// The runner cannot parse the ISO `datetime`, so dates are checked in the app
+				for entry in &entries {
+					let chapter = &entry.chapter;
+					assert!(
+						!chapter.locked
+							&& chapter.url.is_none()
+							&& chapter.key.starts_with(&entry.manga.key),
+						"{title}: {} {:?}",
+						entry.manga.key,
+						chapter.key
+					);
+				}
+				let novels = entries
+					.iter()
+					.filter(|entry| entry.manga.key.ends_with("-novel"))
+					.count();
+				if title == "Recently Updated Novels" {
+					assert_eq!(novels, entries.len());
+				} else {
+					assert_eq!(novels, 0);
+				}
+			}
+			_ => panic!("{title}"),
+		}
+	}
 }
 
 #[aidoku_test]
 fn deep_links_open_series_and_chapters() {
-	let first = search(None, vec![]).entries.remove(0);
-	let manga = source()
-		.get_manga_update(first.clone(), false, true)
-		.unwrap();
-	let chapter = manga.chapters.unwrap().remove(0);
+	let chapter = chapters(COMIC).remove(0);
 	assert_eq!(
 		source()
-			.handle_deep_link(format!("{BASE_URL}{}", first.key))
+			.handle_deep_link(format!("{BASE_URL}{COMIC}"))
 			.unwrap(),
-		Some(DeepLinkResult::Manga {
-			key: first.key.clone()
-		})
+		Some(DeepLinkResult::Manga { key: COMIC.into() })
 	);
 	assert_eq!(
 		source()
 			.handle_deep_link(format!("{BASE_URL}{}", chapter.key))
 			.unwrap(),
 		Some(DeepLinkResult::Chapter {
-			manga_key: first.key,
+			manga_key: COMIC.into(),
 			key: chapter.key
 		})
 	);
-	for path in ["/series/", "/series/?genre=action"] {
-		assert_eq!(
-			source()
-				.handle_deep_link(format!("{BASE_URL}{path}"))
-				.unwrap(),
-			None
-		);
-	}
+	assert_eq!(
+		source().handle_deep_link(format!("{BASE_URL}/")).unwrap(),
+		None
+	);
 }
 
 #[aidoku_test]
 fn an_unknown_series_fails() {
-	let manga = Manga {
-		key: "/series/zzqxwv-no-such-series/".into(),
-		..Default::default()
-	};
-	// The site redirects it to a not-found page.
 	assert!(
 		source()
-			.get_manga_update(manga.clone(), true, true)
+			.get_manga_update(series("/zzqxwv-no-such-series"), true, true)
 			.is_err()
 	);
-	assert!(source().get_manga_update(manga, false, true).is_err());
-}
-
-#[aidoku_test]
-fn novel_chapters_read_as_text() {
-	let (manga, chapter) = search(None, vec![multi("type", &["novel"], &[])])
-		.entries
-		.into_iter()
-		.find_map(|manga| {
-			let chapter = source()
-				.get_manga_update(manga.clone(), false, true)
-				.unwrap()
-				.chapters?
-				.pop()?;
-			Some((manga, chapter))
-		})
-		.unwrap();
-	// Read with only the keys, as the app may pass them
-	let pages = source()
-		.get_page_list(
-			Manga {
-				key: manga.key,
-				..Default::default()
-			},
-			Chapter {
-				key: chapter.key,
-				..Default::default()
-			},
-		)
-		.unwrap();
-	let [
-		Page {
-			content: PageContent::Text(text),
-			..
-		},
-	] = pages.as_slice()
-	else {
-		panic!("a novel chapter is one text page");
-	};
-	assert!(text.len() > 1000);
-	assert!(
-		text.match_indices('<')
-			.all(|(index, _)| text[..index].ends_with('\\'))
-	);
-	// A paragraph per line, so no one paragraph holds the chapter
-	assert!(text.split("\n\n").count() > 20);
 }

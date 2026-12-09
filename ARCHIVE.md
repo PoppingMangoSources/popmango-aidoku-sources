@@ -116,3 +116,15 @@ PR 940 (the Madara template update with thirteen sources, `7163bf7`) and PR 948 
 - `en.zinmanga`
 - `en.kenscans`
 - `en.renascans`
+
+## Keyoapp batch and MangaKatana
+
+PR 950 (the Keyoapp template update with six sources, `f099422`) and PR 956 (MangaKatana, `a2fb75a`) merged into canonical upstream on 2026-12-08. The complete fork snapshot is main `7b146223bce1457b83f32eb4ab895a20b36bea74`, including every source and template test. The Keyoapp template stays on main as well; the copy here is main's at that snapshot.
+
+- `en.artlapsa`
+- `en.genztoons`
+- `en.kitsunedawn`
+- `en.ritharscans`
+- `en.timelesstoons`
+- `en.writerscans`
+- `en.mangakatana`
