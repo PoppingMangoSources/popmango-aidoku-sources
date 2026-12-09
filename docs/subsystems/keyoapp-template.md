@@ -46,8 +46,18 @@ and left main after snapshot `81e42e5`. The complete template, consumers, tests 
 fixtures remain on [merged-sources](https://github.com/PoppingMangoSources/popmango-aidoku-sources/tree/merged-sources).
 The implementation details below describe that preserved snapshot; subsequent maintenance
 starts from the current upstream template/consumers and restores only the needed fork tests.
+The V2 and Livewire update merged as [950](https://github.com/Aidoku-Community/sources/pull/950)
+(`f099422`) with Art Lapsa, Genz Toons, Kitsune Dawn, Rithar Scans, Timeless Toons and Writer
+Scans; those six left main after snapshot `7b14622`, while `templates/keyoapp` stays on main for
+future consumers (owner's call, 2026-12-09).
 
-> ⚠️ No Keyoapp consumer remains on main, so its template and dedicated HTTP fixtures are
+> ⚠️ `merged-sources` holds one `templates/keyoapp` for all fourteen archived consumers, so
+> archiving a template update rebuilds the older ones against it. The 950 template reads coin
+> chapters from `data-ch-locked="1"`, and four older home fixtures (Asmotoon, Kaizen, Luna,
+> Siren) marked them only with a coin image until `2061723` added the attribute. Run every
+> archived consumer's `review_` tests before pushing a template copy there.
+
+> ⚠️ No Keyoapp consumer remains on main, so its consumers and dedicated HTTP fixtures are
 > archived together. The main test workflow retains the active MangaThemesia/Iken HTTP
 > suites. Portable public-API contracts remain on main and run against candidate worktrees;
 > CI calibrates contract edits against canonical upstream. See [[source-checks]] for the

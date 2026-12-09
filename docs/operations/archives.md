@@ -2,7 +2,7 @@
 title: Sources kept off main (merged-sources and dead-sources)
 type: operation
 created: 2026-11-20
-updated: 2026-12-08
+updated: 2026-12-09
 sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/tree/merged-sources
 verified_at: 1cd00a8d
@@ -15,7 +15,8 @@ MangaK, XCOMIC, Toonkotsu, KingOfShojo, RokariComics, Novel Archive and the seve
 sources merged in the November batch, plus both Keyoapp generations and their ten consumers, VineTheme with its five consumers, MangaBall,
 the MangaTaro template with MangaTaro, Rolia Scan and MKissa, VyManga, yaoi.me, Webnex, the
 Toonz template with Toonz, Toonx, LewdManhwa and WebtoonClub, OniSaga, Rinko Comics and
-Temple Scan, the thirteen Madara sources from #940, and Ken Scans and Rena Scans),
+Temple Scan, the thirteen Madara sources from #940, Ken Scans and Rena Scans, the six Keyoapp
+sources from #950 and MangaKatana),
 so they can be read and
 tested in one place.
 
@@ -54,14 +55,14 @@ and push gates reject incomplete preservation. Archive branches do not publish p
 | `en.ravenscans` | merged (#882) | `5882af8` | `merged-sources`; maintenance from upstream | catalogue rating and standard template wiring; MangaThemesia docs |
 | `en.asmotoon` | merged (#888) | `81e42e5` | `merged-sources`; maintenance from upstream | `docs/subsystems/keyoapp-template.md` |
 | `en.erisscans` | merged (#888) | `81e42e5` | `merged-sources`; maintenance from upstream | `docs/subsystems/keyoapp-template.md` |
-| `en.genztoons` | merged (#888); V2 move on `fix/keyoapp` | `81e42e5` | on `main` with the template while `fix/keyoapp` is tested | `docs/subsystems/keyoapp-template.md` |
+| `en.genztoons` | merged (#888, V2 in #950) | `7b14622` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[keyoapp-template]] |
 | `en.grimscans` | merged (#888) | `81e42e5` | `merged-sources`; maintenance from upstream | `docs/subsystems/keyoapp-template.md` |
 | `en.kaizenscan` | merged (#888) | `81e42e5` | `merged-sources`; maintenance from upstream | `docs/subsystems/keyoapp-template.md` |
 | `en.kewnscans` | merged (#888) | `81e42e5` | `merged-sources`; maintenance from upstream | `docs/subsystems/keyoapp-template.md` |
 | `en.lunatoons` | merged (#888) | `81e42e5` | `merged-sources`; maintenance from upstream | `docs/subsystems/keyoapp-template.md` |
 | `en.mistscans` | merged (#888) | `81e42e5` | `merged-sources`; maintenance from upstream | `docs/subsystems/keyoapp-template.md` |
 | `en.sirenscans` | merged (#888) | `81e42e5` | `merged-sources`; maintenance from upstream | `docs/subsystems/keyoapp-template.md` |
-| `en.timelesstoons` | merged (#888); V2 move on `fix/keyoapp` | `81e42e5` | on `main` with the template while `fix/keyoapp` is tested | `docs/subsystems/keyoapp-template.md` |
+| `en.timelesstoons` | merged (#888, V2 in #950) | `7b14622` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[keyoapp-template]] |
 | `en.hivescans` | merged (#900) | `56d5306` | `merged-sources`; maintenance from upstream | `docs/subsystems/iken-template.md` |
 | `en.nyxscans` | merged (#900) | `56d5306` | `merged-sources`; maintenance from upstream | `docs/subsystems/iken-template.md` |
 | `en.vortexscans` | merged (#900) | `56d5306` | `merged-sources`; maintenance from upstream | `docs/subsystems/iken-template.md` |
@@ -104,6 +105,11 @@ and push gates reject incomplete preservation. Archive branches do not publish p
 | `en.zinmanga` | merged (#940) | `bbc09e0` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[madara-template]] |
 | `en.kenscans` | merged (#948) | `bbc09e0` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[obsidian]], [[obsidian-kkantan-rows]] |
 | `en.renascans` | merged (#948) | `bbc09e0` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[obsidian]], [[obsidian-kkantan-rows]] |
+| `en.artlapsa` | merged (#950) | `7b14622` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[keyoapp-template]] |
+| `en.kitsunedawn` | merged (#950) | `7b14622` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[keyoapp-template]] |
+| `en.ritharscans` | merged (#950) | `7b14622` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[keyoapp-template]] |
+| `en.writerscans` | merged (#950) | `7b14622` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[keyoapp-template]] |
+| `en.mangakatana` | merged (#956) | `7b14622` | `merged-sources`; maintenance from upstream | section 3, [[mangakatana]] |
 
 A review round on an open branch restores the crate on `main` from its last copy
 (`git checkout <sha> -- sources/<id>` plus its README row), fixes and tests it there with a

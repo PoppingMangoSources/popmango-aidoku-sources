@@ -4,18 +4,22 @@ type: subsystem
 created: 2026-12-07
 updated: 2026-12-09
 sources:
-  - code: sources/en.mangakatana
-  - code: sources/en.mangakatana/src/lib.rs
-  - code: sources/en.mangakatana/src/helpers.rs
-  - code: sources/en.mangakatana/src/home.rs
-  - code: sources/en.mangakatana/src/settings.rs
-  - code: sources/en.mangakatana/src/test.rs
-  - code: sources/en.mangakatana/res/source.json
-  - code: sources/en.mangakatana/res/filters.json
-  - code: sources/en.mangakatana/res/settings.json
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/7b146223bce1457b83f32eb4ab895a20b36bea74/sources/en.mangakatana
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/7b146223bce1457b83f32eb4ab895a20b36bea74/sources/en.mangakatana/src/lib.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/7b146223bce1457b83f32eb4ab895a20b36bea74/sources/en.mangakatana/src/helpers.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/7b146223bce1457b83f32eb4ab895a20b36bea74/sources/en.mangakatana/src/home.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/7b146223bce1457b83f32eb4ab895a20b36bea74/sources/en.mangakatana/src/settings.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/7b146223bce1457b83f32eb4ab895a20b36bea74/sources/en.mangakatana/src/test.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/7b146223bce1457b83f32eb4ab895a20b36bea74/sources/en.mangakatana/res/source.json
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/7b146223bce1457b83f32eb4ab895a20b36bea74/sources/en.mangakatana/res/filters.json
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/7b146223bce1457b83f32eb4ab895a20b36bea74/sources/en.mangakatana/res/settings.json
   - ext: https://mangakatana.com
 verified_at: 5e7de78a
 ---
+
+MangaKatana merged upstream as [956](https://github.com/Aidoku-Community/sources/pull/956)
+(`a2fb75a`) and left main after snapshot `7b14622`; the crate and its tests are on
+`merged-sources`, and the paths below name files in that snapshot (see [[archives]]).
 
 MangaKatana (`mangakatana.com`) is a custom PHP/UIkit site with server-rendered HTML listings and
 inline JavaScript page arrays. The sandbox reaches it directly; chapter images require
