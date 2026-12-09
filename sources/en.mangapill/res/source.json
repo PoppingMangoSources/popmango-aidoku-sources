@@ -2,7 +2,7 @@
 	"info": {
 		"id": "en.mangapill",
 		"name": "MangaPill",
-		"version": 5,
+		"version": 6,
 		"url": "https://mangapill.com",
 		"minAppVersion": "0.7.1",
 		"contentRating": 1,
