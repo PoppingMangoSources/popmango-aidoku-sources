@@ -825,6 +825,12 @@
 	},
 	{
 		"type": "text",
+		"id": "author",
+		"title": "Author or Artist",
+		"placeholder": "Creator name"
+	},
+	{
+		"type": "text",
 		"id": "publisher",
 		"title": "Publisher",
 		"placeholder": "Publisher name"

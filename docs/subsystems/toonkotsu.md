@@ -25,8 +25,8 @@ gets Cloudflare 403 on every request, so the live tests in `src/test.rs` cannot 
   (`sources/en.toonkotsu/src/lib.rs`, `keys_from_url`).
 - **Browse** `/api/browse` returns 36 cards, `pages` and a 0-based `page`. Tags go by name
   (`tags`, `without`); MangaBaka detailed tags only by numeric id (`btags`, `bwithout`,
-  with `bweight` and `bspoil` only alongside `btags`). Author and group filters take site
-  slugs that cannot be derived from names, so the source has neither.
+  with `bweight` and `bspoil` only alongside `btags`). Author and artist search send `by`, the
+  creator's slug (`BrowseParams::creator` in `sources/en.toonkotsu/src/api.rs`).
 - **Home rows** use the requests the site's own rows use, checked by first titles against
   the live homepage: Top rated, Most read and Recently added are `/api/top?kind=rated|followed|new`
   (the `/rankings` pages render the same list); New and popular "right now" is browse
@@ -82,6 +82,21 @@ gets Cloudflare 403 on every request, so the live tests in `src/test.rs` cannot 
 > asked for Recently Added and Long and Finished as BigScrollers, dropped the second Top
 > Rated row and the Blocked Scanlation Groups setting, and wants settings to refresh
 > `listings` as well as `content` (`check-sources.py` notes it; kept on purpose).
+
+> ⚠️ `by` takes a slug and ignores a display name, returning the whole catalogue. Slugs keep
+> only ASCII letters and digits within each word and join words split on spaces or `-` with
+> `-` ("Man☆Gatarou" is `mangatarou`), checked against eight `/author/` links. `by` matches
+> artists too. A name with no ASCII letters has no slug and matches nothing; accented letters
+> are dropped, which no captured name confirmed.
+
+> ⚠️ `group` takes a group id (`kaynscans`), not a name, and matches every title the group
+> uploaded a chapter to: `group=kaynscans` returned 417 titles against 101 for
+> `publisher=Kayn Scans`. Publishers do not stand in for groups. The site's browse form has
+> no group filter.
+
+> ⚠️ The site's reader loads pages from `img.toonkotsu.com` and retries with `?r=1`, `?r=2`.
+> The source reads `toonkotsu.com`, which served SVG pages directly where the img host
+> redirected to a signed third-party CDN; raster pages redirect to that CDN on both hosts.
 
 ## Reference implementations
 

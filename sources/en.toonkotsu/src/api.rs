@@ -36,6 +36,7 @@ pub struct BrowseParams {
 	pub updated: Option<String>,
 	pub added: Option<String>,
 	pub letter: Option<String>,
+	pub author: Option<String>,
 	pub publisher: Option<String>,
 	pub sort: Option<String>,
 	pub ascending: bool,
@@ -60,9 +61,28 @@ impl BrowseParams {
 		}
 	}
 
-	/// A cleared type or rating matches nothing.
+	/// A cleared type or rating matches nothing, and so does a name with no slug.
 	pub fn matches_nothing(&self) -> bool {
-		self.origins.is_empty() || self.ratings.is_empty()
+		self.origins.is_empty()
+			|| self.ratings.is_empty()
+			|| self.creator().is_some_and(|slug| slug.is_empty())
+	}
+
+	/// The site finds creators by slug, keeping only letters and digits within each word:
+	/// "Man☆Gatarou" is `mangatarou`.
+	fn creator(&self) -> Option<String> {
+		self.author.as_ref().map(|name| {
+			name.split(|c: char| c.is_whitespace() || c == '-')
+				.map(|word| {
+					word.chars()
+						.filter(char::is_ascii_alphanumeric)
+						.collect::<String>()
+						.to_ascii_lowercase()
+				})
+				.filter(|word| !word.is_empty())
+				.collect::<Vec<_>>()
+				.join("-")
+		})
 	}
 
 	pub fn url(&self) -> String {
@@ -125,6 +145,7 @@ impl BrowseParams {
 			push("to", &to.to_string());
 		}
 		push("letter", self.letter.as_deref().unwrap_or_default());
+		push("by", &self.creator().unwrap_or_default());
 		push("publisher", self.publisher.as_deref().unwrap_or_default());
 		push("sort", self.sort.as_deref().unwrap_or_default());
 		if self.ascending {

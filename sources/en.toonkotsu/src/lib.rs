@@ -115,6 +115,7 @@ impl Source for Toonkotsu {
 					"excludedDetailedTags" => {
 						params.detailed_without.extend(detailed_tag_ids(&value))
 					}
+					"author" | "artist" if !value.trim().is_empty() => params.author = Some(value),
 					"publisher" => params.publisher = Some(value),
 					_ => {}
 				},

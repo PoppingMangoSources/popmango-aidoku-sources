@@ -61,6 +61,14 @@ fn settings() -> Vec<Value> {
 	serde_json::from_str(include_str!("../res/settings.json")).expect("settings.json")
 }
 
+fn filters() -> Vec<Value> {
+	serde_json::from_str(include_str!("../res/filters.json")).expect("filters.json")
+}
+
+fn source_json() -> Value {
+	serde_json::from_str(include_str!("../res/source.json")).expect("source.json")
+}
+
 fn setting(key: &str) -> Value {
 	settings()
 		.into_iter()
@@ -285,6 +293,41 @@ fn test_cleared_setting_matches_nothing() {
 	assert!(params.search().expect("empty page").entries.is_empty());
 }
 
+// Slugs from the site's own author links.
+#[aidoku_test]
+fn test_author_search_sends_the_site_slug() {
+	for (name, slug) in [
+		("Eiichirou Oda", "by=eiichirou-oda"),
+		("Man☆Gatarou", "by=mangatarou"),
+		("Sleepy-C", "by=sleepy-c"),
+		("Dong-Wook  Lee", "by=dong-wook-lee"),
+	] {
+		let params = BrowseParams {
+			author: Some(name.into()),
+			..BrowseParams::new(1)
+		};
+		let url = params.url();
+		assert!(url.contains(slug), "{name}: {url}");
+		assert!(!params.matches_nothing(), "{name}");
+	}
+	// The site ignores an empty `by` and lists everything, so a name without a slug finds nothing.
+	let params = BrowseParams {
+		author: Some("尾田栄一郎".into()),
+		..BrowseParams::new(1)
+	};
+	assert!(params.matches_nothing());
+	assert!(!params.url().contains("by="));
+}
+
+#[aidoku_test]
+fn review_author_and_artist_search() {
+	assert!(filters().iter().any(|filter| filter["id"] == "author"));
+	assert_eq!(
+		source_json()["config"]["supportsArtistSearch"],
+		Value::Bool(true)
+	);
+}
+
 const CHAPTERS: &str = r#"{
 	"chapters": [
 		{"id": "m~x~a~ch0001", "number": "1", "pages": 10, "groups": ["Alpha"]},
@@ -382,6 +425,22 @@ fn search(query: Option<&str>, page: i32, filters: Vec<FilterValue>) -> Vec<Mang
 		.get_search_manga_list(query.map(String::from), page, filters)
 		.expect("search")
 		.entries
+}
+
+// Man☆Gatarou only drew Slaughter! Heartful Company, so the slug covers artists too.
+#[aidoku_test]
+fn test_artist_search() {
+	let found = search(
+		None,
+		1,
+		vec![FilterValue::Text {
+			id: "artist".into(),
+			value: "Man☆Gatarou".into(),
+		}],
+	);
+	assert!(found.iter().any(|manga| manga.key == "wy0m4a8pw"));
+	assert!(found.iter().any(|manga| manga.key == "w16a1n2qm"));
+	assert!(found.len() < 36);
 }
 
 #[aidoku_test]
