@@ -204,12 +204,20 @@ def digest() -> None:
 SUBMISSION_BRANCH = re.compile(r"(?:feat|fix)/((?:[a-z]{2,3}|multi)\.[a-z0-9][a-z0-9.-]*)\Z")
 
 
-def submission_files(ref: str, source: str) -> dict:
-    """A source as pr-branch.sh submits it: no fork-only tests, and no version."""
+def submitted_version(ref: str, source: str) -> int:
+    return json.loads(git("show", f"{ref}:{source}/res/source.json"))["info"]["version"]
+
+
+def submission_files(ref: str, source: str, version: int) -> dict:
+    """A source as pr-branch.sh submits it at `version`: no fork-only tests, no version, and
+    a breakingChangeVersion above it lowered to it."""
     helpers = runpy.run_path(str(Path(__file__).resolve().parent / "submission-files.py"))
     files = helpers["without_tests"](helpers["snapshot_files"](ROOT, ref, source))
     metadata = json.loads(files.get("res/source.json") or b"{}")
     metadata.get("info", {}).pop("version", None)
+    config = metadata.get("config", {})
+    if config.get("breakingChangeVersion", 0) > version:
+        config["breakingChangeVersion"] = version
     files["res/source.json"] = json.dumps(metadata, sort_keys=True).encode()
     return files
 
@@ -228,12 +236,14 @@ def stale_submissions() -> list[str]:
         if not match or not git("ls-tree", "HEAD", "--", source).strip():
             continue
         try:
-            submitted = submission_files(f"refs/remotes/origin/{branch}", source)
+            ref = f"refs/remotes/origin/{branch}"
+            version = submitted_version(ref, source)
+            submitted = submission_files(ref, source, version)
             # Once merged upstream, later main changes go up as an --update, not into this branch.
             if git("ls-tree", "refs/remotes/upstream/main", "--", source).strip() and \
-                    submitted == submission_files("refs/remotes/upstream/main", source):
+                    submitted == submission_files("refs/remotes/upstream/main", source, version):
                 continue
-            if submitted == submission_files("HEAD", source):
+            if submitted == submission_files("HEAD", source, version):
                 continue
         except (subprocess.CalledProcessError, OSError, ValueError, KeyError):
             continue

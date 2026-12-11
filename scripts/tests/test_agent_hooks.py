@@ -134,6 +134,20 @@ class AgentHookTests(unittest.TestCase):
         git('add', '-A')
         git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'c')
         self.assertEqual(hooks.stale_submissions(), [])
+        # pr-branch.sh lowers a break above the submitted version to that version.
+        (source / 'res/source.json').write_text(
+            '{"info": {"id": "en.example", "version": 4}, "config": {"breakingChangeVersion": 3}}\n')
+        git('add', '-A')
+        git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'c2')
+        self.assertEqual(len(hooks.stale_submissions()), 1)
+        submitted = '{"info": {"id": "en.example", "version": 1}, "config": {"breakingChangeVersion": 1}}\n'
+        subprocess.run(['git', 'checkout', '-q', 'refs/remotes/origin/feat/en.example'], cwd=self.root, check=True)
+        (source / 'res/source.json').write_text(submitted)
+        git('add', '-A')
+        git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'branch')
+        git('update-ref', 'refs/remotes/origin/feat/en.example', 'HEAD')
+        git('checkout', '-q', '-')
+        self.assertEqual(hooks.stale_submissions(), [])
         (source / 'src/lib.rs').write_text('fn fixed() {}\n')
         git('add', '-A')
         git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'd')
