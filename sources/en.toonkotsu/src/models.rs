@@ -1,5 +1,6 @@
 use crate::{
 	api::{BASE_URL, CDN_URL},
+	rsc::Flight,
 	settings,
 };
 use aidoku::{
@@ -100,6 +101,15 @@ impl Shown {
 }
 
 impl Card {
+	/// A title page's own card refers elsewhere in the payload for its credits, so this takes the
+	/// copy that carries them.
+	pub fn on_page(flight: &Flight, key: &str) -> Option<Self> {
+		flight.find(|object| {
+			object.get("id").and_then(Value::as_str) == Some(key)
+				&& object.get("authors").is_some_and(Value::is_array)
+		})
+	}
+
 	fn title(&mut self) -> String {
 		match self.native.take() {
 			Some(native) if settings::native_titles() && !native.is_empty() => native,
@@ -272,19 +282,11 @@ pub struct ChapterList {
 
 impl ChapterList {
 	/// Newest first, one row per group and chapter as the site lists them. Deduplicating keeps
-	/// the upload the site shows for each number, or another group's once that one is blocked;
-	/// unnumbered chapters all stay.
-	pub fn into_chapters(self, blocked_groups: &[String], deduplicate: bool) -> Vec<Chapter> {
+	/// the upload the site shows for each number; unnumbered chapters all stay.
+	pub fn into_chapters(self, deduplicate: bool) -> Vec<Chapter> {
 		let mut kept: Vec<ChapterEntry> = Vec::new();
 		let mut slots: HashMap<String, usize> = HashMap::new();
 		for entry in self.chapters {
-			if entry
-				.groups
-				.iter()
-				.any(|group| blocked_groups.contains(&group.trim().to_lowercase()))
-			{
-				continue;
-			}
 			if !deduplicate || entry.number.is_none() {
 				kept.push(entry);
 				continue;
@@ -329,12 +331,6 @@ pub struct PublisherList {
 	pub publishers: Vec<Publisher>,
 }
 
-/// The title's page: its card beside related rows.
-#[derive(Deserialize)]
-pub struct MangaPage {
-	pub manga: Card,
-}
-
 #[derive(Deserialize)]
 pub struct Synopsis {
 	pub text: String,
@@ -357,9 +353,4 @@ pub struct DetailedTags {
 #[derive(Deserialize)]
 pub struct CoverEditions {
 	pub editions: Editions,
-}
-
-#[derive(Deserialize)]
-pub struct Rankings {
-	pub first: Vec<Card>,
 }

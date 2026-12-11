@@ -1,8 +1,7 @@
 use crate::{
 	Toonkotsu,
-	api::{BASE_URL, BrowseParams, TOP_PAGE_SIZE, json_request, parse},
-	models::{Card, CardList, LatestList, Rankings, Shown},
-	rsc::{self, Flight},
+	api::{BASE_URL, BrowseParams, json_request, parse},
+	models::{Card, CardList, LatestList, Shown},
 	settings,
 };
 use aidoku::{
@@ -25,20 +24,19 @@ pub enum Layout {
 }
 
 /// Home rows from the top.
-pub const SECTIONS: [(&str, Layout); 16] = [
+pub const SECTIONS: [(&str, Layout); 15] = [
 	("popular", Layout::Featured),
-	("toprated", Layout::Ranked(3)),
+	("rated", Layout::Ranked(3)),
 	("genre", Layout::Row),
 	("publisher", Layout::Row),
 	("best", Layout::Row),
 	("latest", Layout::Chapters),
 	("followed", Layout::Row),
 	("fresh", Layout::Row),
-	("added", Layout::Row),
-	("rated", Layout::Featured),
+	("added", Layout::Featured),
 	("completed", Layout::Row),
 	("short", Layout::Row),
-	("binge", Layout::Row),
+	("binge", Layout::Featured),
 	("views90", Layout::Ranked(4)),
 	("week", Layout::Row),
 	("gems", Layout::Row),
@@ -57,7 +55,7 @@ const ROTATING_GENRES: [&str; 15] = [
 	"Mystery",
 	"Horror",
 	"Sci-Fi",
-	"Slice of Life",
+	"Slice Of Life",
 	"Sports",
 	"Thriller",
 	"Reincarnation",
@@ -132,7 +130,7 @@ pub fn title(id: &str) -> String {
 		),
 		"fresh" => "New and Popular Right Now".into(),
 		"added" => "Recently Added".into(),
-		"toprated" | "rated" => "Top Rated of All Time".into(),
+		"rated" => "Top Rated of All Time".into(),
 		"completed" => "Finished and Loved".into(),
 		"short" => "Short Reads".into(),
 		"binge" => "Long and Finished".into(),
@@ -146,54 +144,46 @@ pub fn title(id: &str) -> String {
 /// filtered here.
 #[derive(Clone, Copy)]
 enum Feed {
-	Browse { page: i32 },
-	Cards { paged: bool },
+	/// Browse and rankings, which count their pages.
+	Paged {
+		page: i32,
+	},
+	/// A single page.
+	Cards,
 	Latest,
-	Rankings,
 }
 
 fn feed(id: &str, page: i32) -> Result<Option<(Feed, Request)>> {
 	let mut params = BrowseParams::sorted(page, "follows");
-	if params.matches_nothing() {
+	if params.matches_nothing() || (page > 1 && matches!(id, "popular" | "views90")) {
 		return Ok(None);
 	}
-	let api = |path: String, paged: bool| -> Result<Option<(Feed, Request)>> {
-		Ok(Some((
-			Feed::Cards { paged },
-			json_request(format!("{BASE_URL}{path}"))?,
-		)))
+	let api = |feed: Feed, path: String| -> Result<Option<(Feed, Request)>> {
+		Ok(Some((feed, json_request(format!("{BASE_URL}{path}"))?)))
 	};
-	let top = |kind: &str| api(format!("/api/top?kind={kind}&origin=all&page={page}"), true);
-	// Lists without paging have only the one page.
-	if page > 1 && matches!(id, "popular" | "fresh" | "views90") {
-		return Ok(None);
-	}
+	// The site counts pages from 0.
+	let top = |kind: &str| {
+		api(
+			Feed::Paged { page },
+			format!("/api/top?kind={kind}&origin=all&page={}", page - 1),
+		)
+	};
 	match id {
 		"popular" => {
 			return api(
+				Feed::Cards,
 				format!("/api/home/popular?period={}", settings::popular_period()),
-				false,
 			);
 		}
-		"fresh" => return api("/api/home/popular?period=month".into(), false),
+		"rated" => return top("rated"),
 		"added" => return top("new"),
-		"toprated" | "rated" => return top("rated"),
 		"followed" => match settings::most_read_period().as_str() {
 			"all" => return top("followed"),
 			period => params.year = Some(year(period)),
 		},
-		"latest" => {
-			return Ok(Some((
-				Feed::Latest,
-				json_request(format!("{BASE_URL}/api/latest?page={page}"))?,
-			)));
-		}
-		"views90" => {
-			return Ok(Some((
-				Feed::Rankings,
-				rsc::request("/rankings?kind=views90")?,
-			)));
-		}
+		"latest" => return api(Feed::Latest, format!("/api/latest?page={}", page - 1)),
+		"views90" => return api(Feed::Cards, "/api/most-viewed?days=90".into()),
+		"fresh" => params.added = Some("30".into()),
 		"genre" => params.tags = vec![genre()],
 		"publisher" => params.publisher = Some(publisher()),
 		"best" => {
@@ -224,21 +214,17 @@ fn feed(id: &str, page: i32) -> Result<Option<(Feed, Request)>> {
 		}
 		_ => bail!("Unknown listing"),
 	}
-	Ok(Some((Feed::Browse { page }, json_request(params.url())?)))
+	Ok(Some((Feed::Paged { page }, json_request(params.url())?)))
 }
 
 fn cards(feed: Feed, response: Response) -> Result<(Vec<Card>, bool)> {
 	Ok(match feed {
-		Feed::Browse { page } => {
+		Feed::Paged { page } => {
 			let list: CardList = parse(response)?;
 			let has_next_page = list.pages.is_some_and(|pages| page < pages);
 			(list.items, has_next_page)
 		}
-		Feed::Cards { paged } => {
-			let items = parse::<CardList>(response)?.items;
-			let has_next_page = paged && items.len() == TOP_PAGE_SIZE;
-			(items, has_next_page)
-		}
+		Feed::Cards => (parse::<CardList>(response)?.items, false),
 		Feed::Latest => {
 			let items: Vec<Card> = parse::<LatestList>(response)?
 				.items
@@ -248,15 +234,6 @@ fn cards(feed: Feed, response: Response) -> Result<(Vec<Card>, bool)> {
 			let has_next_page = !items.is_empty();
 			(items, has_next_page)
 		}
-		Feed::Rankings => (
-			Flight::new(response)?
-				.find::<Rankings>(|object| {
-					object.contains_key("kinds") && object.contains_key("first")
-				})
-				.ok_or_else(|| error!("Toonkotsu did not return this ranking"))?
-				.first,
-			false,
-		),
 	})
 }
 

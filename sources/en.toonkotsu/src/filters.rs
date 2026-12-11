@@ -54,7 +54,7 @@ fn multi_select(
 		title: String::from(title).into(),
 		values: values.into_iter().map(Into::into).collect(),
 		titles: titles.map(|titles| titles.into_iter().map(Into::into).collect()),
-		refreshes: Some(vec!["content".into()]),
+		refreshes: Some(vec!["content".into(), "listings".into()]),
 		..Default::default()
 	}
 	.into()
@@ -100,13 +100,17 @@ impl DynamicSettings for Toonkotsu {
 			);
 		}
 		if let Some(PublisherList { publishers }) = publishers {
+			// The site lists some publishers twice.
+			let mut names = publishers
+				.into_iter()
+				.map(|publisher| publisher.name)
+				.collect::<Vec<_>>();
+			names.sort_unstable_by(|a, b| a.to_lowercase().cmp(&b.to_lowercase()).then(a.cmp(b)));
+			names.dedup();
 			items.push(multi_select(
 				"blockedPublishers".into(),
 				"Blocked Publishers",
-				publishers
-					.into_iter()
-					.map(|publisher| publisher.name)
-					.collect(),
+				names,
 				None,
 			));
 		}

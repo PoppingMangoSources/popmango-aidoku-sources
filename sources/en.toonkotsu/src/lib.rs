@@ -19,7 +19,7 @@ use aidoku::{
 };
 use api::{BASE_URL, BrowseParams, json_request, parse};
 use filters::{detailed_tag_ids, shows_rated};
-use models::{Card, CardList, ChapterList, CoverEditions, DetailedTags, MangaPage, Synopsis};
+use models::{Card, CardList, ChapterList, CoverEditions, DetailedTags, Synopsis};
 use rsc::Flight;
 
 /// Browse sorts in `filters.json` order.
@@ -144,14 +144,8 @@ impl Source for Toonkotsu {
 		if needs_details {
 			let flight = Flight::new(rsc::request(&format!("/manga/{}", manga.key))?.send()?)?;
 			// The site answers a missing title with its error page.
-			let card = flight
-				.find::<MangaPage>(|object| {
-					["manga", "collections", "groups"]
-						.iter()
-						.all(|key| object.contains_key(*key))
-				})
-				.ok_or_else(|| error!("Toonkotsu did not return this title"))?
-				.manga;
+			let card = Card::on_page(&flight, &manga.key)
+				.ok_or_else(|| error!("Toonkotsu did not return this title"))?;
 			let editions = flight.find::<CoverEditions>(|object| {
 				object.get("mangaId").and_then(|id| id.as_str()) == Some(manga.key.as_str())
 					&& object
@@ -191,10 +185,7 @@ impl Source for Toonkotsu {
 		if needs_chapters {
 			let list: ChapterList =
 				parse(json_request(format!("{BASE_URL}/api/chapters/{}", manga.key))?.send()?)?;
-			manga.chapters = Some(list.into_chapters(
-				&settings::blocked_groups(),
-				settings::deduplicate_chapters(),
-			));
+			manga.chapters = Some(list.into_chapters(settings::deduplicate_chapters()));
 		}
 		Ok(manga)
 	}

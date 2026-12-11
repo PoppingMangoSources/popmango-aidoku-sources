@@ -5,6 +5,7 @@ use crate::{
 	home::{Layout, SECTIONS, title},
 	keys_from_url,
 	models::{Card, ChapterList, Shown},
+	rsc::Flight,
 };
 use aidoku::{
 	ContentRating, DeepLinkHandler, DeepLinkResult, FilterValue, Manga, MangaStatus, Source,
@@ -38,10 +39,10 @@ fn strings(values: &[&str]) -> Vec<String> {
 	values.iter().map(|value| String::from(*value)).collect()
 }
 
-fn chapters(json: &str, blocked: &[&str], deduplicate: bool) -> Vec<String> {
+fn chapters(json: &str, deduplicate: bool) -> Vec<String> {
 	serde_json::from_str::<ChapterList>(json)
 		.expect("chapter list")
-		.into_chapters(&strings(blocked), deduplicate)
+		.into_chapters(deduplicate)
 		.into_iter()
 		.map(|chapter| chapter.key)
 		.collect()
@@ -91,11 +92,10 @@ fn review_home_rows_follow_the_requested_order_and_layouts() {
 			("Latest Titles".into(), Layout::Chapters),
 			("Most Read of All Time".into(), Layout::Row),
 			("New and Popular Right Now".into(), Layout::Row),
-			("Recently Added".into(), Layout::Row),
-			("Top Rated of All Time".into(), Layout::Featured),
+			("Recently Added".into(), Layout::Featured),
 			("Finished and Loved".into(), Layout::Row),
 			("Short Reads".into(), Layout::Row),
-			("Long and Finished".into(), Layout::Row),
+			("Long and Finished".into(), Layout::Featured),
 			("Most Viewed in 90 Days".into(), Layout::Ranked(4)),
 			("Updated This Week".into(), Layout::Row),
 			("Little Known, Well Rated".into(), Layout::Row),
@@ -298,9 +298,53 @@ const CHAPTERS: &str = r#"{
 }"#;
 
 #[aidoku_test]
+fn review_no_blocked_group_setting() {
+	assert!(
+		settings()
+			.iter()
+			.flat_map(|group| group["items"].as_array().cloned().unwrap_or_default())
+			.all(|item| item["key"] != "blockedGroups")
+	);
+}
+
+#[aidoku_test]
+fn review_settings_refresh_listings() {
+	for key in ["contentRatings", "origins", "popularPeriod", "homeSections"] {
+		let refreshes = &setting(key)["refreshes"];
+		assert!(
+			refreshes
+				.as_array()
+				.is_some_and(|values| values.contains(&"listings".into())),
+			"{key}"
+		);
+	}
+}
+
+// Trimmed from a captured title page: its own card points at the full copy for credits.
+const TITLE_PAGE: &str = r#"0:{"P":null}
+5:"$Sreact.fragment"
+9:{"manga":{"id":"wd84ze5xk","title":"Gamecock","authors":"$a:props:manga:authors","artists":"$a:props:manga:artists","tagNames":["Action"],"editions":"$21:2:props:editions"},"collections":[],"groups":[]}
+a:["$","div",null,{"manga":{"id":"wd84ze5xk","title":"Gamecock","authors":["Akio Tanaka","Izou Hashimoto"],"artists":["Akio Tanaka"],"tagNames":["Action"],"suggestive":"$undefined","adult":"$undefined"}}]
+b:{"manga":{"id":"wgsg26j9k","title":"Glaucos","authors":["Akio Tanaka"],"artists":[]}}"#;
+
+#[aidoku_test]
+fn test_title_page_takes_the_card_with_credits() {
+	let flight = Flight::from(TITLE_PAGE);
+	let manga = Card::on_page(&flight, "wd84ze5xk")
+		.expect("the title's card")
+		.into_full_manga(None, Vec::new());
+	assert_eq!(manga.title, "Gamecock");
+	assert_eq!(
+		manga.authors,
+		Some(strings(&["Akio Tanaka", "Izou Hashimoto"]))
+	);
+	assert!(Card::on_page(&flight, "w0missing").is_none());
+}
+
+#[aidoku_test]
 fn test_chapters_newest_first() {
 	assert_eq!(
-		chapters(CHAPTERS, &[], false),
+		chapters(CHAPTERS, false),
 		strings(&[
 			"m~x~b~extra",
 			"m~x~a~extra",
@@ -315,16 +359,8 @@ fn test_chapters_newest_first() {
 #[aidoku_test]
 fn test_deduplicate_keeps_the_listed_upload() {
 	assert_eq!(
-		chapters(CHAPTERS, &[], true),
+		chapters(CHAPTERS, true),
 		strings(&["m~x~b~extra", "m~x~a~extra", "m~x~a~ch0002", "m~x~a~ch0001"])
-	);
-}
-
-#[aidoku_test]
-fn test_blocked_group_hands_over_to_another() {
-	assert_eq!(
-		chapters(CHAPTERS, &["alpha"], true),
-		strings(&["m~x~b~extra", "m~x~b~ch0002", "m~x~b~ch0001"])
 	);
 }
 
@@ -334,9 +370,9 @@ fn test_numbers_reset_per_volume() {
 		{"id": "m~v1~1", "volume": "1", "number": "1", "groups": []},
 		{"id": "m~v2~1", "volume": "2", "number": 1, "groups": []}
 	], "numbersReset": true}"#;
-	assert_eq!(chapters(json, &[], true), strings(&["m~v2~1", "m~v1~1"]));
+	assert_eq!(chapters(json, true), strings(&["m~v2~1", "m~v1~1"]));
 	let json = json.replace("true}", "false}");
-	assert_eq!(chapters(&json, &[], true), strings(&["m~v1~1"]));
+	assert_eq!(chapters(&json, true), strings(&["m~v1~1"]));
 }
 
 // Live: these read toonkotsu.com and fail where it blocks the network.
@@ -390,6 +426,12 @@ fn test_details_and_chapters() {
 		.next()
 		.expect("a result");
 	let manga = source.get_manga_update(manga, true, true).expect("details");
+	assert!(
+		manga
+			.authors
+			.as_ref()
+			.is_some_and(|authors| !authors.is_empty())
+	);
 	assert!(manga.description.is_some());
 	assert!(manga.tags.as_ref().is_some_and(|tags| !tags.is_empty()));
 	let chapter = manga

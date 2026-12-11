@@ -11,7 +11,7 @@ sources:
   - code: sources/en.toonkotsu/src/reader.rs
   - code: sources/en.toonkotsu/src/filters.rs
   - ext: https://github.com/Aidoku-Community/sources/tree/main/sources/en.toonkotsu
-verified_at: 120048e
+verified_at: 1ddf823
 ---
 
 Toonkotsu rebuilt its site in December 2026 (a Next.js app over a JSON API). The old
@@ -27,11 +27,19 @@ gets Cloudflare 403 on every request, so the live tests in `src/test.rs` cannot 
   (`tags`, `without`); MangaBaka detailed tags only by numeric id (`btags`, `bwithout`,
   with `bweight` and `bspoil` only alongside `btags`). Author and group filters take site
   slugs that cannot be derived from names, so the source has neither.
-- **Home feeds** that are not browse (`/api/home/popular`, `/api/top`, `/api/latest`, the
-  `/rankings?kind=views90` server component) ignore ratings, types and blocked tags, so
-  `Shown` filters their cards locally (`sources/en.toonkotsu/src/models.rs`).
+- **Home rows** use the requests the site's own rows use, checked by first titles against
+  the live homepage: Top rated, Most read and Recently added are `/api/top?kind=rated|followed|new`
+  (the `/rankings` pages render the same list); New and popular "right now" is browse
+  `added=30&sort=follows`; Most viewed in 90 days is `/api/most-viewed?days=90`; the genre and
+  platform spotlights are browse `tags=`/`publisher=` with `sort=follows`, from the lists the
+  site's row selectors offer (`sources/en.toonkotsu/src/home.rs`). Updated this week and
+  Little known, well rated are browse presets from the site's For You page.
+- **Home feeds** that are not browse (`/api/home/popular`, `/api/top`, `/api/latest`,
+  `/api/most-viewed`) ignore ratings, types and blocked tags, so `Shown` filters their cards
+  locally (`sources/en.toonkotsu/src/models.rs`).
 - **Details** come from the `/manga/{id}` server component (`RSC: 1`), searched by keys
-  rather than position (`sources/en.toonkotsu/src/rsc.rs`). Chapters are
+  rather than position (`sources/en.toonkotsu/src/rsc.rs`, `Card::on_page` in
+  `sources/en.toonkotsu/src/models.rs`). Chapters are
   `/api/chapters/{id}`, oldest first; an `alt` entry is another group's upload of a
   chapter the site lists once.
 - **Pages** are `/api/page/{chapter id}/data/{index}`. Tall pages arrive as SVG made of
@@ -53,8 +61,27 @@ gets Cloudflare 403 on every request, so the live tests in `src/test.rs` cannot 
 > `process_page_image` as raw bytes; only responses whose content type names svg are
 > stitched, everything else passes through.
 
+> ⚠️ Every paged endpoint counts from 0: `/api/browse`, `/api/top` and `/api/latest` all take
+> `page = aidoku page - 1`. Sending the app's page as is skipped the first page of every
+> ranking (Top Rated opened on its 51st title) and the newest Latest batch.
+
+> ⚠️ On a title page the `{manga, collections, groups}` object writes `authors`, `artists` and
+> `editions` as `"$row:path"` references to a fuller copy of the same card elsewhere in the
+> payload. Decoding that object failed every title ("did not return this title");
+> `Card::on_page` takes the copy whose id matches and whose `authors` is an array. The
+> `/rankings` pages' `first` lists use the same references, so rows read JSON endpoints instead.
+
+> ⚠️ `/api/top` only knows `rated`, `followed` and `new`; `views90`, `month` and the other
+> rankings kinds answer 400.
+
+> ⚠️ `/api/publishers` lists some names twice; the Blocked Publishers multi-select sorts and
+> dedups them, since repeated values break a settings list.
+
 > ⚠️ "Looked at lately" on the site is the reader's own history, so the home row in that
-> slot is Top Rated of All Time (ranked) instead, at the owner's request.
+> slot is Top Rated of All Time (ranked) instead, at the owner's request. The owner also
+> asked for Recently Added and Long and Finished as BigScrollers, dropped the second Top
+> Rated row and the Blocked Scanlation Groups setting, and wants settings to refresh
+> `listings` as well as `content` (`check-sources.py` notes it; kept on purpose).
 
 ## Reference implementations
 

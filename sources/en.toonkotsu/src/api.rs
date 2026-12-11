@@ -13,8 +13,6 @@ use serde::de::DeserializeOwned;
 
 pub const BASE_URL: &str = "https://toonkotsu.com";
 pub const CDN_URL: &str = "https://img.toonkotsu.com";
-/// Rankings come fifty to a page and say nothing of a next one.
-pub const TOP_PAGE_SIZE: usize = 50;
 
 #[derive(Default)]
 pub struct BrowseParams {

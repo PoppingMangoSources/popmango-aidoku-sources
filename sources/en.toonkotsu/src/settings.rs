@@ -88,13 +88,3 @@ pub fn blocked_detailed_tags() -> Vec<String> {
 pub fn blocked_publishers() -> Vec<String> {
 	defaults_get::<Vec<String>>("blockedPublishers").unwrap_or_default()
 }
-
-/// Group names aren't case-sensitive.
-pub fn blocked_groups() -> Vec<String> {
-	defaults_get::<Vec<String>>("blockedGroups")
-		.unwrap_or_default()
-		.iter()
-		.map(|name| name.trim().to_lowercase())
-		.filter(|name| !name.is_empty())
-		.collect()
-}

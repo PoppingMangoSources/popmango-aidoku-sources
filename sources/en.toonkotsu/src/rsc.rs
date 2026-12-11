@@ -20,13 +20,7 @@ pub struct Flight(Vec<Value>);
 
 impl Flight {
 	pub fn new(response: Response) -> Result<Self> {
-		Ok(Self(
-			ok(response)?
-				.get_string()?
-				.lines()
-				.filter_map(|line| serde_json::from_str(line.split_once(':')?.1).ok())
-				.collect(),
-		))
+		Ok(ok(response)?.get_string()?.as_str().into())
 	}
 
 	/// The first object `matches` accepts.
@@ -49,5 +43,16 @@ impl Flight {
 			.iter()
 			.find_map(|row| search(row, &matches))
 			.and_then(|value| T::deserialize(value).ok())
+	}
+}
+
+impl From<&str> for Flight {
+	fn from(payload: &str) -> Self {
+		Self(
+			payload
+				.lines()
+				.filter_map(|line| serde_json::from_str(line.split_once(':')?.1).ok())
+				.collect(),
+		)
 	}
 }
