@@ -186,7 +186,10 @@ impl Source for Toonkotsu {
 		if needs_chapters {
 			let list: ChapterList =
 				parse(json_request(format!("{BASE_URL}/api/chapters/{}", manga.key))?.send()?)?;
-			manga.chapters = Some(list.into_chapters(settings::deduplicate_chapters()));
+			manga.chapters = Some(list.into_chapters(
+				&settings::blocked_groups(),
+				settings::deduplicate_chapters(),
+			));
 		}
 		Ok(manga)
 	}

@@ -1,4 +1,4 @@
-use crate::{baka::KINDS, filters::TAG_GROUPS};
+use crate::{baka::KINDS, filters::TAG_GROUPS, models::group_key};
 use aidoku::{
 	alloc::{String, Vec, format},
 	imports::defaults::defaults_get,
@@ -40,7 +40,6 @@ pub fn popular_period() -> String {
 	defaults_get::<String>("popularPeriod").unwrap_or_else(|| "week".into())
 }
 
-/// `None` rotates through the day's pick.
 pub fn genre_spotlight() -> Option<String> {
 	defaults_get::<String>("genreSpotlight").filter(|genre| genre != "rotate")
 }
@@ -82,6 +81,15 @@ pub fn blocked_detailed_tags() -> Vec<String> {
 		.iter()
 		.filter_map(|kind| defaults_get::<Vec<String>>(&blocked_detailed_tags_key(kind.id)))
 		.flatten()
+		.collect()
+}
+
+pub fn blocked_groups() -> Vec<String> {
+	defaults_get::<Vec<String>>("blockedGroups")
+		.unwrap_or_default()
+		.iter()
+		.map(|name| group_key(name))
+		.filter(|name| !name.is_empty())
 		.collect()
 }
 

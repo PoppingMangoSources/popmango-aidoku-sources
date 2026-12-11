@@ -28,7 +28,6 @@ pub fn pages(manga_key: &str, chapter_key: &str) -> Result<Vec<Page>> {
 		.collect())
 }
 
-/// The attributes of each `<name …>` tag.
 fn tags<'a>(svg: &'a str, name: &'a str) -> impl Iterator<Item = &'a str> {
 	svg.split('<').skip(1).filter_map(move |tag| {
 		let attributes = tag.strip_prefix(name)?;

@@ -10,6 +10,7 @@ sources:
   - code: sources/en.toonkotsu/src/models.rs
   - code: sources/en.toonkotsu/src/reader.rs
   - code: sources/en.toonkotsu/src/filters.rs
+  - code: sources/en.toonkotsu/scripts/update_tags.py
   - ext: https://github.com/Aidoku-Community/sources/tree/main/sources/en.toonkotsu
 verified_at: 1ddf823
 ---
@@ -23,6 +24,12 @@ gets Cloudflare 403 on every request, so the live tests in `src/test.rs` cannot 
 - **Keys** are the site's manga ids (`/manga/{id}`). Chapter ids start with the manga id
   and a `~` (`/read/{id}~...`), so a chapter url deep-links on its own
   (`sources/en.toonkotsu/src/lib.rs`, `keys_from_url`).
+- **Tags** are static lists refreshed by `sources/en.toonkotsu/scripts/update_tags.py`: the
+  tag filters in `filters.json` from `/api/tags`, and `src/baka.rs` (about 2,000 detailed
+  tags with ids and ratings) from the 19 `/tags/{id}-{slug}` kind pages. The site has no
+  endpoint for detailed tags, so fetching them at runtime would cost 19 page requests; a
+  site with one JSON endpoint for them (merged `en.atsumaru`, `/explore/availableFilters`)
+  fetches them in `DynamicSettings` instead.
 - **Browse** `/api/browse` returns 36 cards, `pages` and a 0-based `page`. Tags go by name
   (`tags`, `without`); MangaBaka detailed tags only by numeric id (`btags`, `bwithout`,
   with `bweight` and `bspoil` only alongside `btags`). Author and artist search send `by`, the
@@ -82,8 +89,20 @@ gets Cloudflare 403 on every request, so the live tests in `src/test.rs` cannot 
 > ⚠️ "Looked at lately" on the site is the reader's own history, so the home row in that
 > slot is Top Rated of All Time (ranked) instead, at the owner's request. The owner also
 > asked for Recently Added and Long and Finished as BigScrollers, dropped the second Top
-> Rated row and the Blocked Scanlation Groups setting, and wants settings to refresh
-> `listings` as well as `content` (`check-sources.py` notes it; kept on purpose).
+> Rated row, and wants settings to refresh `listings` as well as `content`
+> (`check-sources.py` notes it; kept on purpose).
+
+> ⚠️ Blocked Scanlation Groups follows the site's own rule (`ChapterEntry::blocked_by` in
+> `models.rs`): a chapter goes only when every group on it is blocked, and a joint
+> `"A & B"` credit counts when it splits into blocked names. Names match without case and
+> without `(Official)` or the `✓` the source shows. Blocking runs before deduplication, so a
+> blocked listed upload gives way to another group's. It can't be a search filter: `group`
+> takes ids that `/api/groups` (names and counts only) doesn't give, and the site has no
+> exclude parameter for it.
+
+> ⚠️ The site's reader preloads pages ahead (1, 2 or 4 at a time) and opens the next chapter
+> by itself; both are reader settings the app owns. It asks only for `data` pages and falls
+> back to `data-saver` after two failed retries, which the source doesn't do.
 
 > ⚠️ `by` takes a slug and ignores a display name, returning the whole catalogue. Slugs keep
 > only ASCII letters and digits within each word and join words split on spaces or `-` with

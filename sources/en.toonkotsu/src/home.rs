@@ -23,7 +23,6 @@ pub enum Layout {
 	Row,
 }
 
-/// Home rows from the top.
 pub const SECTIONS: [(&str, Layout); 15] = [
 	("popular", Layout::Featured),
 	("rated", Layout::Ranked(3)),
@@ -96,7 +95,6 @@ fn this_year() -> i64 {
 	1970 + current_date().div_euclid(31_556_952)
 }
 
-/// `this` and `last` count back from the current year.
 fn year(choice: &str) -> String {
 	match choice {
 		"this" => this_year().to_string(),
@@ -144,11 +142,7 @@ pub fn title(id: &str) -> String {
 /// filtered here.
 #[derive(Clone, Copy)]
 enum Feed {
-	/// Browse and rankings, which count their pages.
-	Paged {
-		page: i32,
-	},
-	/// A single page.
+	Paged { page: i32 },
 	Cards,
 	Latest,
 }
@@ -266,12 +260,17 @@ fn fill(
 		kind: ListingKind::Default,
 	});
 	if layout == Layout::Chapters {
+		let blocked = settings::blocked_groups();
 		let entries = parse::<LatestList>(response)?
 			.items
 			.into_iter()
 			.filter(|item| shown.allows(&item.manga))
 			.filter_map(|item| {
-				let chapter = Chapter::from(item.chapters.into_iter().next()?);
+				let chapter = Chapter::from(
+					item.chapters
+						.into_iter()
+						.find(|entry| !entry.blocked_by(&blocked))?,
+				);
 				Some(MangaWithChapter {
 					manga: item.manga.into(),
 					chapter: Chapter {

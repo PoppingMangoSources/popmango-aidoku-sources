@@ -23,7 +23,6 @@ impl Flight {
 		Ok(ok(response)?.get_string()?.as_str().into())
 	}
 
-	/// The first object `matches` accepts.
 	pub fn find<T: DeserializeOwned>(
 		&self,
 		matches: impl Fn(&Map<String, Value>) -> bool,

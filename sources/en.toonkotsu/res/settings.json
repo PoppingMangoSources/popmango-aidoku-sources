@@ -120,8 +120,20 @@
 	{
 		"type": "group",
 		"title": "Chapters",
-		"footer": "Deduplicating keeps the upload the site lists for each chapter.",
+		"footer": "A chapter is hidden when every group on it is blocked. Deduplicating keeps the upload the site lists for each chapter, or another group's when that one is blocked.",
 		"items": [
+			{
+				"type": "editable-list",
+				"key": "blockedGroups",
+				"title": "Blocked Scanlation Groups",
+				"placeholder": "Group name",
+				"lineLimit": 1,
+				"default": [],
+				"refreshes": [
+					"content",
+					"listings"
+				]
+			},
 			{
 				"type": "switch",
 				"key": "deduplicateChapters",

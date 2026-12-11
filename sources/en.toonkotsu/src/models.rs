@@ -5,7 +5,7 @@ use crate::{
 };
 use aidoku::{
 	Chapter, ContentRating, HashMap, Manga, MangaStatus, Viewer,
-	alloc::{String, Vec, format},
+	alloc::{String, Vec, format, vec},
 	imports::std::parse_date_with_options,
 };
 use serde::{Deserialize, Deserializer, de::DeserializeOwned};
@@ -139,7 +139,6 @@ impl Card {
 		}
 	}
 
-	/// The card with everything it carries, for featured rows and details.
 	pub fn into_full_manga(
 		mut self,
 		editions: Option<&Editions>,
@@ -234,7 +233,36 @@ pub struct ChapterEntry {
 	pub alt: bool,
 }
 
+/// Blocked names match without case, and without the official suffix the app shows as a tick.
+pub fn group_key(name: &str) -> String {
+	let name = name.trim().to_lowercase();
+	let name = name
+		.strip_suffix("(official)")
+		.or_else(|| name.strip_suffix('✓'))
+		.unwrap_or(&name);
+	name.trim().into()
+}
+
 impl ChapterEntry {
+	/// As on the site: hidden only when every credit is blocked, and a joint "A & B" credit
+	/// counts when it splits into blocked names.
+	pub fn blocked_by(&self, blocked: &[String]) -> bool {
+		!blocked.is_empty()
+			&& !self.groups.is_empty()
+			&& self.groups.iter().all(|group| {
+				let parts: Vec<&str> = group.split(" & ").collect();
+				let mut splits = vec![true];
+				for end in 1..=parts.len() {
+					let split = (0..end).any(|start| {
+						splits[start]
+							&& blocked.contains(&group_key(&parts[start..end].join(" & ")))
+					});
+					splits.push(split);
+				}
+				splits[parts.len()]
+			})
+	}
+
 	/// Official numbering can restart each volume.
 	fn slot(&self, numbers_reset: bool) -> String {
 		if numbers_reset {
@@ -292,11 +320,15 @@ pub struct ChapterList {
 
 impl ChapterList {
 	/// Newest first, one row per group and chapter as the site lists them. Deduplicating keeps
-	/// the upload the site shows for each number; unnumbered chapters all stay.
-	pub fn into_chapters(self, deduplicate: bool) -> Vec<Chapter> {
+	/// the upload the site shows for each number, or another group's when that one is
+	/// blocked; unnumbered chapters all stay.
+	pub fn into_chapters(self, blocked: &[String], deduplicate: bool) -> Vec<Chapter> {
 		let mut kept: Vec<ChapterEntry> = Vec::new();
 		let mut slots: HashMap<String, usize> = HashMap::new();
 		for entry in self.chapters {
+			if entry.blocked_by(blocked) {
+				continue;
+			}
 			if !deduplicate || entry.number.is_none() {
 				kept.push(entry);
 				continue;

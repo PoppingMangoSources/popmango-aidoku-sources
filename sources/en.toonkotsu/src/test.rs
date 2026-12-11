@@ -1,10 +1,10 @@
 use crate::{
-	Toonkotsu,
+	SORTS, Toonkotsu,
 	api::BrowseParams,
 	filters::{detailed_tag_ids, shows_rated},
 	home::{Layout, SECTIONS, title},
 	keys_from_url,
-	models::{Card, ChapterList, Shown},
+	models::{Card, ChapterList, Shown, group_key},
 	rsc::Flight,
 };
 use aidoku::{
@@ -40,9 +40,14 @@ fn strings(values: &[&str]) -> Vec<String> {
 }
 
 fn chapters(json: &str, deduplicate: bool) -> Vec<String> {
+	blocked_chapters(json, &[], deduplicate)
+}
+
+fn blocked_chapters(json: &str, blocked: &[&str], deduplicate: bool) -> Vec<String> {
+	let blocked: Vec<String> = blocked.iter().map(|name| group_key(name)).collect();
 	serde_json::from_str::<ChapterList>(json)
 		.expect("chapter list")
-		.into_chapters(deduplicate)
+		.into_chapters(&blocked, deduplicate)
 		.into_iter()
 		.map(|chapter| chapter.key)
 		.collect()
@@ -93,6 +98,35 @@ fn test_only_typed_values_are_encoded() {
 	assert!(url.contains("tags=Slice"), "{url}");
 }
 
+// Best Match leads so a typed search defaults to relevance, as the site's search does.
+#[aidoku_test]
+fn review_sorts_follow_the_site() {
+	let sort = filters()
+		.into_iter()
+		.find(|filter| filter["type"] == "sort")
+		.expect("sort filter");
+	let names: Vec<&str> = sort["options"]
+		.as_array()
+		.expect("sort options")
+		.iter()
+		.filter_map(Value::as_str)
+		.collect();
+	let pairs: Vec<(&str, &str)> = names.into_iter().zip(SORTS).collect();
+	assert_eq!(
+		pairs,
+		vec![
+			("Best Match", "relevance"),
+			("Most Read", "follows"),
+			("Top Rated", "rating"),
+			("Latest Chapter", "updated"),
+			("Recently Added", "added"),
+			("Title", "title"),
+			("Year", "year"),
+		]
+	);
+	assert_eq!(sort["canAscend"], true);
+}
+
 #[aidoku_test]
 fn review_official_groups_are_ticked() {
 	let scanlators: Vec<Vec<String>> = serde_json::from_str::<ChapterList>(
@@ -102,7 +136,7 @@ fn review_official_groups_are_ticked() {
 		]}"#,
 	)
 	.expect("chapter list")
-	.into_chapters(false)
+	.into_chapters(&[], false)
 	.into_iter()
 	.map(|chapter| chapter.scanlators.unwrap_or_default())
 	.collect();
@@ -376,18 +410,58 @@ const CHAPTERS: &str = r#"{
 }"#;
 
 #[aidoku_test]
-fn review_no_blocked_group_setting() {
-	assert!(
-		settings()
-			.iter()
-			.flat_map(|group| group["items"].as_array().cloned().unwrap_or_default())
-			.all(|item| item["key"] != "blockedGroups")
+fn review_blocked_groups_setting() {
+	let item = setting("blockedGroups");
+	assert_eq!(item["type"], "editable-list");
+	assert_eq!(item["title"], "Blocked Scanlation Groups");
+	let chapters_group = settings()
+		.into_iter()
+		.find(|group| group["title"] == "Chapters")
+		.expect("Chapters group");
+	assert_eq!(chapters_group["items"][0]["key"], "blockedGroups");
+}
+
+#[aidoku_test]
+fn test_blocked_groups_leave_out_their_uploads() {
+	assert_eq!(
+		blocked_chapters(CHAPTERS, &[" ALPHA "], false),
+		strings(&["m~x~b~extra", "m~x~b~ch0002", "m~x~b~ch0001"])
+	);
+	// The listed upload is blocked, so deduplicating keeps the other group's.
+	assert_eq!(
+		blocked_chapters(CHAPTERS, &["Alpha"], true),
+		strings(&["m~x~b~extra", "m~x~b~ch0002", "m~x~b~ch0001"])
+	);
+}
+
+#[aidoku_test]
+fn test_blocked_groups_match_the_site() {
+	let json = r#"{"chapters": [
+		{"id": "c1", "number": "1", "groups": ["Alpha & Beta"]},
+		{"id": "c2", "number": "2", "groups": ["Alpha", "Gamma"]},
+		{"id": "c3", "number": "3", "groups": ["Webtoon (Official)"]},
+		{"id": "c4", "number": "4", "groups": []},
+		{"id": "c5", "number": "5", "groups": ["Alpha & Gamma"]}
+	]}"#;
+	assert_eq!(
+		blocked_chapters(json, &["alpha", "beta", "Webtoon ✓"], false),
+		strings(&["c5", "c4", "c2"])
+	);
+	assert_eq!(
+		blocked_chapters(json, &["Webtoon"], false),
+		strings(&["c5", "c4", "c2", "c1"])
 	);
 }
 
 #[aidoku_test]
 fn review_settings_refresh_listings() {
-	for key in ["contentRatings", "origins", "popularPeriod", "homeSections"] {
+	for key in [
+		"contentRatings",
+		"origins",
+		"popularPeriod",
+		"homeSections",
+		"blockedGroups",
+	] {
 		let refreshes = &setting(key)["refreshes"];
 		assert!(
 			refreshes
