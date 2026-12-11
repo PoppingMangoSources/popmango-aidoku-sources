@@ -12,7 +12,7 @@ sources:
   - code: sources/en.toonkotsu/src/filters.rs
   - code: sources/en.toonkotsu/scripts/update_tags.py
   - ext: https://github.com/Aidoku-Community/sources/tree/main/sources/en.toonkotsu
-verified_at: 1ddf823
+verified_at: e05938f
 ---
 
 Toonkotsu rebuilt its site in December 2026 (a Next.js app over a JSON API). The old
