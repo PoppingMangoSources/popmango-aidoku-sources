@@ -1,0 +1,42 @@
+{
+	"info": {
+		"id": "en.toonkotsu",
+		"name": "Toonkotsu",
+		"version": 42,
+		"url": "https://toonkotsu.com",
+		"contentRating": 1,
+		"minAppVersion": "0.9.0",
+		"languages": [
+			"en"
+		]
+	},
+	"listings": [
+		{
+			"id": "popular",
+			"name": "Most Popular"
+		},
+		{
+			"id": "latest",
+			"name": "Latest Titles"
+		},
+		{
+			"id": "followed",
+			"name": "Most Read"
+		},
+		{
+			"id": "rated",
+			"name": "Top Rated"
+		},
+		{
+			"id": "added",
+			"name": "Recently Added"
+		},
+		{
+			"id": "views90",
+			"name": "Most Viewed in 90 Days"
+		}
+	],
+	"config": {
+		"breakingChangeVersion": 41
+	}
+}

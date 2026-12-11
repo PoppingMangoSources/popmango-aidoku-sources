@@ -1,0 +1,430 @@
+use crate::{
+	Toonkotsu,
+	api::BrowseParams,
+	filters::{detailed_tag_ids, shows_rated},
+	home::{Layout, SECTIONS, title},
+	keys_from_url,
+	models::{Card, ChapterList, Shown},
+};
+use aidoku::{
+	ContentRating, DeepLinkHandler, DeepLinkResult, FilterValue, Manga, MangaStatus, Source,
+	Viewer,
+	alloc::{String, Vec, vec},
+};
+use aidoku_test::aidoku_test;
+use serde_json::Value;
+
+const CARD: &str = r#"{
+	"id": "w1kotsu",
+	"title": "The Tower Climber",
+	"cover": "cover.webp",
+	"status": "completed",
+	"authors": ["Author One"],
+	"artists": ["Author One", "Artist Two"],
+	"originalLanguage": "ko",
+	"publisher": "Tapas",
+	"tagNames": ["fantasy", "Action", "Longstrip"],
+	"adult": "$undefined",
+	"suggestive": true,
+	"native": "탑 등반가",
+	"editions": "$5:props:editions"
+}"#;
+
+fn card(json: &str) -> Card {
+	serde_json::from_str(json).expect("card")
+}
+
+fn strings(values: &[&str]) -> Vec<String> {
+	values.iter().map(|value| String::from(*value)).collect()
+}
+
+fn chapters(json: &str, blocked: &[&str], deduplicate: bool) -> Vec<String> {
+	serde_json::from_str::<ChapterList>(json)
+		.expect("chapter list")
+		.into_chapters(&strings(blocked), deduplicate)
+		.into_iter()
+		.map(|chapter| chapter.key)
+		.collect()
+}
+
+fn shown(ratings: &[&str]) -> Shown {
+	Shown {
+		ratings: strings(ratings),
+		origins: strings(&["ja", "ko", "zh", "en"]),
+		tags: Vec::new(),
+		publishers: Vec::new(),
+	}
+}
+
+fn settings() -> Vec<Value> {
+	serde_json::from_str(include_str!("../res/settings.json")).expect("settings.json")
+}
+
+fn setting(key: &str) -> Value {
+	settings()
+		.into_iter()
+		.flat_map(|group| group["items"].as_array().cloned().unwrap_or_default())
+		.find(|item| item["key"] == key)
+		.expect("setting")
+}
+
+#[aidoku_test]
+fn review_home_rows_follow_the_requested_order_and_layouts() {
+	let rows: Vec<(String, Layout)> = SECTIONS
+		.iter()
+		.map(|(id, layout)| (title(id), *layout))
+		.collect();
+	let genre = rows[2].0.clone();
+	let publisher = rows[3].0.clone();
+	let best = rows[4].0.clone();
+	assert!(genre.starts_with("Most Popular "), "{genre}");
+	assert!(publisher.starts_with("Most Popular on "), "{publisher}");
+	assert!(best.starts_with("The Best of 20"), "{best}");
+	assert_eq!(
+		rows,
+		vec![
+			("Most Popular This Week".into(), Layout::Featured),
+			("Top Rated of All Time".into(), Layout::Ranked(3)),
+			(genre, Layout::Row),
+			(publisher, Layout::Row),
+			(best, Layout::Row),
+			("Latest Titles".into(), Layout::Chapters),
+			("Most Read of All Time".into(), Layout::Row),
+			("New and Popular Right Now".into(), Layout::Row),
+			("Recently Added".into(), Layout::Row),
+			("Top Rated of All Time".into(), Layout::Featured),
+			("Finished and Loved".into(), Layout::Row),
+			("Short Reads".into(), Layout::Row),
+			("Long and Finished".into(), Layout::Row),
+			("Most Viewed in 90 Days".into(), Layout::Ranked(4)),
+			("Updated This Week".into(), Layout::Row),
+			("Little Known, Well Rated".into(), Layout::Row),
+		]
+	);
+}
+
+#[aidoku_test]
+fn review_home_setting_lists_every_row_in_order() {
+	let values: Vec<String> = setting("homeSections")["values"]
+		.as_array()
+		.expect("values")
+		.iter()
+		.filter_map(|value| value.as_str().map(String::from))
+		.collect();
+	let ids: Vec<String> = SECTIONS.iter().map(|(id, _)| String::from(*id)).collect();
+	assert_eq!(values, ids);
+	assert_eq!(setting("homeSections")["default"], Value::from(values));
+}
+
+#[aidoku_test]
+fn review_adult_ratings_are_opt_in() {
+	assert_eq!(
+		setting("contentRatings")["default"],
+		serde_json::json!(["safe", "suggestive"])
+	);
+	assert_eq!(setting("popularPeriod")["default"], "week");
+}
+
+#[aidoku_test]
+fn test_links() {
+	assert_eq!(
+		keys_from_url("https://toonkotsu.com/manga/w1kotsu?tab=chapters"),
+		Some(("w1kotsu".into(), None))
+	);
+	assert_eq!(
+		keys_from_url("https://toonkotsu.com/read/w1kotsu~x~group~ch0012"),
+		Some(("w1kotsu".into(), Some("w1kotsu~x~group~ch0012".into())))
+	);
+	assert_eq!(keys_from_url("https://toonkotsu.com/manga/"), None);
+	assert_eq!(
+		keys_from_url("https://toonkotsu.com/read/no-separator"),
+		None
+	);
+	assert_eq!(keys_from_url("https://toonkotsu.com/latest"), None);
+}
+
+#[aidoku_test]
+fn test_card_is_compact() {
+	let manga = card(CARD).into_manga();
+	assert_eq!(manga.key, "w1kotsu");
+	assert_eq!(manga.title, "The Tower Climber");
+	assert_eq!(
+		manga.cover.as_deref(),
+		Some("https://img.toonkotsu.com/api/cover/w1kotsu/cover.webp?s=512")
+	);
+	assert_eq!(manga.content_rating, ContentRating::Suggestive);
+	assert!(manga.authors.is_none() && manga.tags.is_none() && manga.description.is_none());
+}
+
+#[aidoku_test]
+fn test_full_card() {
+	let manga = card(CARD).into_full_manga(None, strings(&["Tower", "action"]));
+	assert_eq!(manga.viewer, Viewer::Webtoon);
+	assert_eq!(manga.status, MangaStatus::Completed);
+	assert_eq!(manga.authors, Some(strings(&["Author One"])));
+	assert_eq!(manga.artists, Some(strings(&["Artist Two"])));
+	assert_eq!(
+		manga.tags,
+		Some(strings(&["Action", "fantasy", "Longstrip", "Tower"]))
+	);
+}
+
+#[aidoku_test]
+fn test_edition_cover() {
+	let editions = serde_json::from_str(r#"{"e": "2", "o": "1"}"#).expect("editions");
+	let manga = card(CARD).into_full_manga(Some(&editions), Vec::new());
+	assert_eq!(
+		manga.cover.as_deref(),
+		Some("https://img.toonkotsu.com/api/cover/w1kotsu/ed-e-2.webp?s=512")
+	);
+}
+
+#[aidoku_test]
+fn test_viewer_follows_origin() {
+	let viewer = |origin: &str| {
+		card(
+			&CARD
+				.replace("\"ko\"", origin)
+				.replace(", \"Longstrip\"", ""),
+		)
+		.into_full_manga(None, Vec::new())
+		.viewer
+	};
+	assert_eq!(viewer("\"ja\""), Viewer::RightToLeft);
+	assert_eq!(viewer("\"en\""), Viewer::LeftToRight);
+	assert_eq!(viewer("\"zh\""), Viewer::Webtoon);
+	assert_eq!(viewer("null"), Viewer::Unknown);
+}
+
+#[aidoku_test]
+fn test_ratings_hide_cards() {
+	let safe = card(&CARD.replace("\"suggestive\": true", "\"suggestive\": false"));
+	let suggestive = card(CARD);
+	let adult = card(&CARD.replace("\"adult\": \"$undefined\"", "\"adult\": true"));
+	for (ratings, expected) in [
+		(&["safe"][..], [true, false, false]),
+		(&["suggestive"][..], [false, true, false]),
+		(&["erotica"][..], [false, false, true]),
+		(&["pornographic"][..], [false, false, true]),
+		(&[][..], [false, false, false]),
+	] {
+		let shown = shown(ratings);
+		assert_eq!(
+			[
+				shown.allows(&safe),
+				shown.allows(&suggestive),
+				shown.allows(&adult)
+			],
+			expected,
+			"{ratings:?}"
+		);
+	}
+	assert_eq!(adult.into_manga().content_rating, ContentRating::NSFW);
+}
+
+#[aidoku_test]
+fn test_settings_hide_cards() {
+	let card = card(CARD);
+	let mut shown = shown(&["safe", "suggestive"]);
+	assert!(shown.allows(&card));
+	shown.origins = strings(&["ja"]);
+	assert!(!shown.allows(&card));
+	shown.origins = strings(&["ko"]);
+	shown.tags = strings(&["Action"]);
+	assert!(!shown.allows(&card));
+	shown.tags.clear();
+	shown.publishers = strings(&["Tapas"]);
+	assert!(!shown.allows(&card));
+}
+
+#[aidoku_test]
+fn test_rated_tags_follow_the_site() {
+	let ratings = |values: &[&str]| strings(values);
+	assert!(shows_rated(0, &ratings(&["safe"])));
+	assert!(!shows_rated(1, &ratings(&["safe"])));
+	assert!(shows_rated(1, &ratings(&["safe", "suggestive"])));
+	assert!(!shows_rated(2, &ratings(&["safe", "suggestive"])));
+	assert!(!shows_rated(2, &ratings(&["erotica"])));
+	assert!(shows_rated(2, &ratings(&["suggestive", "pornographic"])));
+}
+
+#[aidoku_test]
+fn test_typed_detailed_tags() {
+	assert_eq!(
+		detailed_tag_ids(" abortion, Not a tag ,,ABUSE"),
+		strings(&["1063", "1079"])
+	);
+	assert!(detailed_tag_ids("").is_empty());
+}
+
+#[aidoku_test]
+fn test_search_overrides_blocked_tags() {
+	let params = BrowseParams {
+		tags: strings(&["action"]),
+		without: strings(&["Action", "Horror"]),
+		detailed_tags: strings(&["1063"]),
+		detailed_without: strings(&["1063", "1079"]),
+		origins: strings(&["ja", "ko", "zh", "en"]),
+		ratings: strings(&["safe"]),
+		..Default::default()
+	};
+	let url = params.url();
+	assert!(url.contains("without=Horror&"), "{url}");
+	assert!(url.contains("bwithout=1079&"), "{url}");
+	assert!(!url.contains("origin="), "{url}");
+	assert!(url.contains("rating=safe"), "{url}");
+}
+
+#[aidoku_test]
+fn test_cleared_setting_matches_nothing() {
+	let params = BrowseParams {
+		ratings: Vec::new(),
+		..BrowseParams::new(1)
+	};
+	assert!(params.matches_nothing());
+	assert!(params.search().expect("empty page").entries.is_empty());
+}
+
+const CHAPTERS: &str = r#"{
+	"chapters": [
+		{"id": "m~x~a~ch0001", "number": "1", "pages": 10, "groups": ["Alpha"]},
+		{"id": "m~x~b~ch0001", "number": "1", "pages": 10, "groups": ["Beta"], "alt": true},
+		{"id": "m~x~b~ch0002", "number": "2", "pages": 10, "groups": ["Beta"], "alt": true},
+		{"id": "m~x~a~ch0002", "number": "2", "pages": 10, "groups": ["Alpha"]},
+		{"id": "m~x~a~extra", "number": null, "pages": 2, "groups": ["Alpha"]},
+		{"id": "m~x~b~extra", "number": null, "pages": 2, "groups": ["Beta"]}
+	],
+	"numbersReset": false
+}"#;
+
+#[aidoku_test]
+fn test_chapters_newest_first() {
+	assert_eq!(
+		chapters(CHAPTERS, &[], false),
+		strings(&[
+			"m~x~b~extra",
+			"m~x~a~extra",
+			"m~x~a~ch0002",
+			"m~x~b~ch0002",
+			"m~x~b~ch0001",
+			"m~x~a~ch0001",
+		])
+	);
+}
+
+#[aidoku_test]
+fn test_deduplicate_keeps_the_listed_upload() {
+	assert_eq!(
+		chapters(CHAPTERS, &[], true),
+		strings(&["m~x~b~extra", "m~x~a~extra", "m~x~a~ch0002", "m~x~a~ch0001"])
+	);
+}
+
+#[aidoku_test]
+fn test_blocked_group_hands_over_to_another() {
+	assert_eq!(
+		chapters(CHAPTERS, &["alpha"], true),
+		strings(&["m~x~b~extra", "m~x~b~ch0002", "m~x~b~ch0001"])
+	);
+}
+
+#[aidoku_test]
+fn test_numbers_reset_per_volume() {
+	let json = r#"{"chapters": [
+		{"id": "m~v1~1", "volume": "1", "number": "1", "groups": []},
+		{"id": "m~v2~1", "volume": "2", "number": 1, "groups": []}
+	], "numbersReset": true}"#;
+	assert_eq!(chapters(json, &[], true), strings(&["m~v2~1", "m~v1~1"]));
+	let json = json.replace("true}", "false}");
+	assert_eq!(chapters(&json, &[], true), strings(&["m~v1~1"]));
+}
+
+// Live: these read toonkotsu.com and fail where it blocks the network.
+
+fn search(query: Option<&str>, page: i32, filters: Vec<FilterValue>) -> Vec<Manga> {
+	Toonkotsu::new()
+		.get_search_manga_list(query.map(String::from), page, filters)
+		.expect("search")
+		.entries
+}
+
+#[aidoku_test]
+fn test_browse_pages() {
+	let first = search(None, 1, Vec::new());
+	let second = search(None, 2, Vec::new());
+	assert_eq!(first.len(), 36);
+	assert!(
+		second
+			.iter()
+			.all(|manga| first.iter().all(|seen| seen.key != manga.key))
+	);
+}
+
+#[aidoku_test]
+fn test_each_rating_on_its_own() {
+	for rating in ["safe", "suggestive", "erotica", "pornographic"] {
+		let filter = FilterValue::MultiSelect {
+			id: "rating".into(),
+			included: vec![rating.into()],
+			excluded: Vec::new(),
+		};
+		let expected = match rating {
+			"safe" => ContentRating::Safe,
+			"suggestive" => ContentRating::Suggestive,
+			_ => ContentRating::NSFW,
+		};
+		let results = search(None, 1, vec![filter]);
+		assert!(!results.is_empty(), "{rating}");
+		assert!(
+			results.iter().all(|manga| manga.content_rating == expected),
+			"{rating}"
+		);
+	}
+}
+
+#[aidoku_test]
+fn test_details_and_chapters() {
+	let source = Toonkotsu::new();
+	let manga = search(Some("solo leveling"), 1, Vec::new())
+		.into_iter()
+		.next()
+		.expect("a result");
+	let manga = source.get_manga_update(manga, true, true).expect("details");
+	assert!(manga.description.is_some());
+	assert!(manga.tags.as_ref().is_some_and(|tags| !tags.is_empty()));
+	let chapter = manga
+		.chapters
+		.as_ref()
+		.and_then(|chapters| chapters.first())
+		.expect("a chapter")
+		.clone();
+	let pages = source.get_page_list(manga, chapter).expect("pages");
+	assert!(!pages.is_empty());
+}
+
+#[aidoku_test]
+fn test_unknown_title() {
+	let manga = Manga {
+		key: "w0missing".into(),
+		..Default::default()
+	};
+	assert!(
+		Toonkotsu::new()
+			.get_manga_update(manga, true, false)
+			.is_err()
+	);
+}
+
+#[aidoku_test]
+fn test_pasted_link() {
+	let manga = search(None, 1, Vec::new())
+		.into_iter()
+		.next()
+		.expect("a title");
+	let url = manga.url.clone().expect("url");
+	assert_eq!(search(Some(&url), 1, Vec::new())[0].key, manga.key);
+	assert!(matches!(
+		Toonkotsu::new().handle_deep_link(url),
+		Ok(Some(DeepLinkResult::Manga { key })) if key == manga.key
+	));
+}

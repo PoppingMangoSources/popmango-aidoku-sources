@@ -38,7 +38,7 @@ and push gates reject incomplete preservation. Archive branches do not publish p
 | Source | State | Last copy on `main` | Branch | What it taught |
 |---|---|---|---|---|
 | `multi.kagane` | merged (#827) | `99c3658`, never had tests | from `upstream/main` | sections 3 and 14 |
-| `en.toonkotsu` | merged (#815, #821) | `15762be`; tests last at `ff9e199` | from `upstream/main` | sections 3 and 11 |
+| `en.toonkotsu` | merged (#815, #821); back on `main` for the site rework | `15762be`; tests last at `ff9e199` | `fix/en.toonkotsu` | sections 3 and 11 |
 | `en.atsumaru` | merged (#843) | `43255ad` | from `upstream/main` | sections 3 and 16 |
 | `multi.xcomic` | merged (#735, #738, #762, #771, #853) | `b86969e` | from `upstream/main` | sections 3 and 10 |
 | `en.mangak` | merged (#850) | `171e770` | from `upstream/main` | section 3, `docs/subsystems/mangak-template.md` |

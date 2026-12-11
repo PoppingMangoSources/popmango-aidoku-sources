@@ -61,7 +61,7 @@ _(none yet)_
 - [[madara-template]] -- the Madara template: home rows in page order, the sort parameter, GET paging over load-more, locked and text chapters, and the Zin/Zaza clones
 - [[webnex]] -- WebNex's streamed shelves, browse parameters that alias, chapter and year presets, section visibility and the plain-request reader (archived)
 - [[xcomic]] -- XCOMIC's GraphQL API, editions, feeds and filters (upstream only)
-- [[toonkotsu]] -- Toonkotsu's JSON API, ratings, web view reader and read limits (upstream only)
+- [[toonkotsu]] -- Toonkotsu's reworked site: browse API, server-component details, SVG page stitching
 - [[kagane]] -- Kagane's mirrors, chapter index, ratings and search body (upstream only)
 - [[atsumaru]] -- Atsumaru's Typesense search, feeds, ratings, deduplication and novel keys (upstream only)
 - [[mangapill]] -- MangaPill's legacy v3 continuity, unpaged listings, combined search, viewer mapping and Group N chapter labels
