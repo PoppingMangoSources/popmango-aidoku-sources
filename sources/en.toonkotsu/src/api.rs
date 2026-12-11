@@ -58,7 +58,6 @@ impl BrowseParams {
 		}
 	}
 
-	/// A cleared type or rating matches nothing, and so does a name with no slug.
 	pub fn matches_nothing(&self) -> bool {
 		self.origins.is_empty()
 			|| self.ratings.is_empty()
@@ -93,7 +92,6 @@ impl BrowseParams {
 			_ => query.push_encoded(name, Some(value)),
 		};
 		push("q", self.query.as_deref().unwrap_or_default());
-		// A tag the search asks for overrides the same tag blocked in settings.
 		let unless_asked = |without: &[String], asked: &[String]| {
 			without
 				.iter()
@@ -121,7 +119,6 @@ impl BrowseParams {
 		}
 		push("status", &self.statuses.join(","));
 		push("demographic", &self.demographics.join(","));
-		// Every type is the same as none, while no rating means every rating.
 		if self.origins.len() < 4 {
 			push("origin", &self.origins.join(","));
 		}
@@ -164,7 +161,6 @@ impl BrowseParams {
 		self.page_of(json_request(self.url())?.send()?)
 	}
 
-	/// Browse filters for everything else itself; a search for a blocked publisher shows it.
 	pub fn page_of(&self, response: Response) -> Result<MangaPageResult> {
 		let list: CardList = parse(response)?;
 		let blocked = settings::blocked_publishers();

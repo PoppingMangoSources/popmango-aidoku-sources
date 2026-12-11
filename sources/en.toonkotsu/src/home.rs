@@ -344,7 +344,6 @@ impl Home for Toonkotsu {
 				.collect(),
 		}));
 
-		// Returning the final layout removes failed-section placeholders.
 		let mut error = None;
 		let components = sections
 			.into_iter()

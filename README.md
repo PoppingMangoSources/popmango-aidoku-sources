@@ -61,7 +61,7 @@ These are Aidoku sources for sites that aren't in [Aidoku Community sources](htt
 </tr>
 <tr>
 <td align="center" width="50%"><img src="sources/multi.swarm/res/icon.png" width="64"/><br/><b>Swarm</b><br/><sub><a href="https://swarm.ws">swarm.ws</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/multi.swarm-v12.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/multi.swarm-v12.aix">.aix (v12)</a></sub></td>
-<td align="center" width="50%"><img src="sources/en.toonkotsu/res/icon.png" width="64"/><br/><b>Toonkotsu</b><br/><sub><a href="https://toonkotsu.com">toonkotsu.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.toonkotsu-v46.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.toonkotsu-v46.aix">.aix (v46)</a></sub></td>
+<td align="center" width="50%"><img src="sources/en.toonkotsu/res/icon.png" width="64"/><br/><b>Toonkotsu</b><br/><sub><a href="https://toonkotsu.com">toonkotsu.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.toonkotsu-v47.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.toonkotsu-v47.aix">.aix (v47)</a></sub></td>
 </tr>
 </table>
 

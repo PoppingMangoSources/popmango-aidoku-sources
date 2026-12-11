@@ -22,7 +22,6 @@ use filters::{detailed_tag_ids, shows_rated};
 use models::{Card, CardList, ChapterList, CoverEditions, DetailedTags, Synopsis};
 use rsc::Flight;
 
-/// Browse sorts in `filters.json` order.
 const SORTS: [&str; 7] = [
 	"relevance",
 	"follows",

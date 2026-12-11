@@ -233,7 +233,6 @@ pub struct ChapterEntry {
 	pub alt: bool,
 }
 
-/// Blocked names match without case, and without the official suffix the app shows as a tick.
 pub fn group_key(name: &str) -> String {
 	let name = name.trim().to_lowercase();
 	let name = name

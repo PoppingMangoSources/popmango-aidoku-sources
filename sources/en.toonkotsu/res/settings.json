@@ -175,7 +175,7 @@
 			{
 				"type": "select",
 				"key": "genreSpotlight",
-				"title": "Most Popular by Genre",
+				"title": "Genre (Most Popular)",
 				"values": [
 					"rotate",
 					"Action",
@@ -321,7 +321,7 @@
 			{
 				"type": "select",
 				"key": "publisherSpotlight",
-				"title": "Most Popular by Publisher",
+				"title": "Publishers (Most Popular)",
 				"values": [
 					"rotate",
 					"Tapas",

@@ -26,7 +26,6 @@ pub fn shows_rated(rated: u8, ratings: &[String]) -> bool {
 		&& (rated < 1 || allows("suggestive"))
 }
 
-/// Detailed tag ids for typed names; a name the site doesn't know is skipped.
 pub fn detailed_tag_ids(names: &str) -> Vec<String> {
 	names
 		.split(',')
