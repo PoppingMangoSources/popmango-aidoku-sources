@@ -1,6 +1,6 @@
 use crate::{baka::KINDS, filters::TAG_GROUPS, models::group_key};
 use aidoku::{
-	alloc::{String, Vec, format},
+	alloc::{String, Vec, format, vec},
 	imports::defaults::defaults_get,
 };
 
@@ -12,8 +12,16 @@ fn stored_list(key: &str, default: &[&str]) -> Vec<String> {
 		.unwrap_or_else(|| default.iter().map(|value| (*value).into()).collect())
 }
 
+/// The setting folds the site's erotica and pornographic ratings into one adult choice.
 pub fn content_ratings() -> Vec<String> {
 	stored_list("contentRatings", &DEFAULT_RATINGS)
+		.into_iter()
+		.flat_map(|rating| match rating.as_str() {
+			"adult" => vec!["erotica".into(), "pornographic".into()],
+			"safe" | "suggestive" => vec![rating],
+			_ => Vec::new(),
+		})
+		.collect()
 }
 
 pub fn origins() -> Vec<String> {

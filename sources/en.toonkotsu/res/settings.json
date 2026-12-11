@@ -11,14 +11,12 @@
 				"values": [
 					"safe",
 					"suggestive",
-					"erotica",
-					"pornographic"
+					"adult"
 				],
 				"titles": [
 					"Safe",
 					"Suggestive",
-					"Erotica",
-					"Pornographic"
+					"Adult (Erotica & Pornographic)"
 				],
 				"default": [
 					"safe",
@@ -541,9 +539,9 @@
 					"publisher",
 					"best",
 					"latest",
-					"followed",
-					"fresh",
 					"added",
+					"fresh",
+					"followed",
 					"completed",
 					"short",
 					"binge",
@@ -558,9 +556,9 @@
 					"Most Popular by Publisher",
 					"The Best of the Year",
 					"Latest Titles",
-					"Most Read",
-					"New and Popular Right Now",
 					"Recently Added",
+					"New and Popular Right Now",
+					"Most Read",
 					"Finished and Loved",
 					"Short Reads",
 					"Long and Finished",
@@ -575,9 +573,9 @@
 					"publisher",
 					"best",
 					"latest",
-					"followed",
-					"fresh",
 					"added",
+					"fresh",
+					"followed",
 					"completed",
 					"short",
 					"binge",

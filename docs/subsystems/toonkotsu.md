@@ -88,9 +88,14 @@ gets Cloudflare 403 on every request, so the live tests in `src/test.rs` cannot 
 
 > ⚠️ "Looked at lately" on the site is the reader's own history, so the home row in that
 > slot is Top Rated of All Time (ranked) instead, at the owner's request. The owner also
-> asked for Recently Added and Long and Finished as BigScrollers, dropped the second Top
-> Rated row, and wants settings to refresh `listings` as well as `content`
-> (`check-sources.py` notes it; kept on purpose).
+> asked for Most Read and Long and Finished as BigScrollers, with Most Read swapped into
+> Recently Added's slot, dropped the second Top Rated row, and wants settings to refresh
+> `listings` as well as `content` (`check-sources.py` notes it; kept on purpose).
+
+> ⚠️ The Content Ratings setting offers Safe, Suggestive and Adult (Erotica & Pornographic),
+> at the owner's request; `settings::content_ratings` expands `adult` into the site's two ids
+> and drops any other stored value, so a selection from before the change can't leave adult
+> titles showing while Adult reads unchecked. The Content Rating filter keeps all four.
 
 > ⚠️ Blocked Scanlation Groups follows the site's own rule (`ChapterEntry::blocked_by` in
 > `models.rs`): a chapter goes only when every group on it is blocked, and a joint

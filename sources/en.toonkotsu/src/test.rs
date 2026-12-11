@@ -6,11 +6,13 @@ use crate::{
 	keys_from_url,
 	models::{Card, ChapterList, Shown, group_key},
 	rsc::Flight,
+	settings::content_ratings,
 };
 use aidoku::{
 	ContentRating, DeepLinkHandler, DeepLinkResult, FilterValue, Manga, MangaStatus, Source,
 	Viewer,
 	alloc::{String, Vec, vec},
+	imports::defaults::{DefaultValue, defaults_set},
 };
 use aidoku_test::aidoku_test;
 use serde_json::Value;
@@ -167,9 +169,9 @@ fn review_home_rows_follow_the_requested_order_and_layouts() {
 			(publisher, Layout::Row),
 			(best, Layout::Row),
 			("Latest Titles".into(), Layout::Chapters),
-			("Most Read of All Time".into(), Layout::Row),
+			("Recently Added".into(), Layout::Row),
 			("New and Popular Right Now".into(), Layout::Row),
-			("Recently Added".into(), Layout::Featured),
+			("Most Read of All Time".into(), Layout::Featured),
 			("Finished and Loved".into(), Layout::Row),
 			("Short Reads".into(), Layout::Row),
 			("Long and Finished".into(), Layout::Featured),
@@ -199,6 +201,20 @@ fn review_adult_ratings_are_opt_in() {
 		setting("contentRatings")["default"],
 		serde_json::json!(["safe", "suggestive"])
 	);
+	assert_eq!(
+		setting("contentRatings")["titles"],
+		serde_json::json!(["Safe", "Suggestive", "Adult (Erotica & Pornographic)"])
+	);
+	defaults_set(
+		"contentRatings",
+		DefaultValue::StringArray(vec!["safe".into(), "adult".into()]),
+	);
+	assert_eq!(content_ratings(), ["safe", "erotica", "pornographic"]);
+	defaults_set(
+		"contentRatings",
+		DefaultValue::StringArray(vec!["safe".into(), "erotica".into()]),
+	);
+	assert_eq!(content_ratings(), ["safe"]);
 	assert_eq!(setting("popularPeriod")["default"], "week");
 }
 
