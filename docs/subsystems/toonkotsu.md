@@ -41,7 +41,9 @@ gets Cloudflare 403 on every request, so the live tests in `src/test.rs` cannot 
   rather than position (`sources/en.toonkotsu/src/rsc.rs`, `Card::on_page` in
   `sources/en.toonkotsu/src/models.rs`). Chapters are
   `/api/chapters/{id}`, oldest first; an `alt` entry is another group's upload of a
-  chapter the site lists once.
+  chapter the site lists once. Official uploads come as groups named `"<Publisher> (Official)"`,
+  which the site's own code strips; the source shows them as `"<Publisher> ✓"`, as merged
+  Kagane ticks official sources (`From<ChapterEntry> for Chapter` in `models.rs`).
 - **Pages** are `/api/page/{chapter id}/data/{index}`. Tall pages arrive as SVG made of
   base64 slices plus `<use>` copies, stitched on a canvas in
   `sources/en.toonkotsu/src/reader.rs`.

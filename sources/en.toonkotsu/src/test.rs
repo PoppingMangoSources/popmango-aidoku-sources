@@ -78,6 +78,41 @@ fn setting(key: &str) -> Value {
 }
 
 #[aidoku_test]
+fn test_only_typed_values_are_encoded() {
+	let url = BrowseParams {
+		tags: strings(&["Slice of Life"]),
+		statuses: strings(&["ongoing", "completed"]),
+		ratings: strings(&["safe", "suggestive"]),
+		origins: strings(&["ko"]),
+		..Default::default()
+	}
+	.url();
+	assert!(url.contains("status=ongoing,completed"), "{url}");
+	assert!(url.contains("rating=safe,suggestive"), "{url}");
+	assert!(!url.contains("Slice of Life"), "{url}");
+	assert!(url.contains("tags=Slice"), "{url}");
+}
+
+#[aidoku_test]
+fn review_official_groups_are_ticked() {
+	let scanlators: Vec<Vec<String>> = serde_json::from_str::<ChapterList>(
+		r#"{"chapters": [
+			{"id": "w1~ch1", "number": "1", "groups": [" Asura Scans ", ""]},
+			{"id": "w1~ch2", "number": "2", "groups": ["Webtoon (Official)"]}
+		]}"#,
+	)
+	.expect("chapter list")
+	.into_chapters(false)
+	.into_iter()
+	.map(|chapter| chapter.scanlators.unwrap_or_default())
+	.collect();
+	assert_eq!(
+		scanlators,
+		vec![strings(&["Webtoon ✓"]), strings(&["Asura Scans"])]
+	);
+}
+
+#[aidoku_test]
 fn review_home_rows_follow_the_requested_order_and_layouts() {
 	let rows: Vec<(String, Layout)> = SECTIONS
 		.iter()
@@ -153,7 +188,7 @@ fn test_links() {
 
 #[aidoku_test]
 fn test_card_is_compact() {
-	let manga = card(CARD).into_manga();
+	let manga = Manga::from(card(CARD));
 	assert_eq!(manga.key, "w1kotsu");
 	assert_eq!(manga.title, "The Tower Climber");
 	assert_eq!(
@@ -227,7 +262,7 @@ fn test_ratings_hide_cards() {
 			"{ratings:?}"
 		);
 	}
-	assert_eq!(adult.into_manga().content_rating, ContentRating::NSFW);
+	assert_eq!(Manga::from(adult).content_rating, ContentRating::NSFW);
 }
 
 #[aidoku_test]

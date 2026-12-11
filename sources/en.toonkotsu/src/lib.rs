@@ -64,7 +64,7 @@ impl Source for Toonkotsu {
 			&& !list.items.is_empty()
 		{
 			return Ok(MangaPageResult {
-				entries: list.items.into_iter().map(Card::into_manga).collect(),
+				entries: list.items.into_iter().map(Into::into).collect(),
 				has_next_page: false,
 			});
 		}

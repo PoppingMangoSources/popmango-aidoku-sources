@@ -1,7 +1,4 @@
-use crate::{
-	models::{Card, CardList},
-	settings,
-};
+use crate::{models::CardList, settings};
 use aidoku::{
 	MangaPageResult, Result,
 	alloc::{String, Vec, format, string::ToString},
@@ -87,10 +84,13 @@ impl BrowseParams {
 
 	pub fn url(&self) -> String {
 		let mut query = QueryParameters::new();
-		let mut push = |name: &str, value: &str| {
-			if !value.is_empty() {
-				query.push(name, Some(value));
+		// Only typed text and tag names need encoding; the rest are ids, numbers and slugs.
+		let mut push = |name: &str, value: &str| match value {
+			"" => {}
+			_ if ["q", "tags", "without", "publisher"].contains(&name) => {
+				query.push(name, Some(value))
 			}
+			_ => query.push_encoded(name, Some(value)),
 		};
 		push("q", self.query.as_deref().unwrap_or_default());
 		// A tag the search asks for overrides the same tag blocked in settings.
@@ -178,7 +178,7 @@ impl BrowseParams {
 						self.publisher.as_ref() == Some(publisher) || !blocked.contains(publisher)
 					})
 				})
-				.map(Card::into_manga)
+				.map(Into::into)
 				.collect(),
 		})
 	}

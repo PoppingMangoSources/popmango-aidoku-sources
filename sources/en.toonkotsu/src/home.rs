@@ -6,7 +6,7 @@ use crate::{
 };
 use aidoku::{
 	Chapter, Home, HomeComponent, HomeComponentValue, HomeLayout, HomePartialResult, Link, Listing,
-	ListingKind, MangaPageResult, MangaWithChapter, Result,
+	ListingKind, Manga, MangaPageResult, MangaWithChapter, Result,
 	alloc::{String, Vec, format, string::ToString, vec},
 	imports::{
 		net::{Request, Response},
@@ -247,7 +247,7 @@ pub fn listing_page(id: &str, page: i32) -> Result<MangaPageResult> {
 		entries: items
 			.into_iter()
 			.filter(|card| shown.allows(card))
-			.map(Card::into_manga)
+			.map(Into::into)
 			.collect(),
 		has_next_page,
 	})
@@ -271,9 +271,9 @@ fn fill(
 			.into_iter()
 			.filter(|item| shown.allows(&item.manga))
 			.filter_map(|item| {
-				let chapter = item.chapters.into_iter().next()?.into_chapter();
+				let chapter = Chapter::from(item.chapters.into_iter().next()?);
 				Some(MangaWithChapter {
-					manga: item.manga.into_manga(),
+					manga: item.manga.into(),
 					chapter: Chapter {
 						url: None,
 						..chapter
@@ -299,7 +299,7 @@ fn fill(
 			auto_scroll_interval: Some(8.0),
 		});
 	}
-	let entries: Vec<Link> = items.map(|card| card.into_manga().into()).collect();
+	let entries: Vec<Link> = items.map(|card| Manga::from(card).into()).collect();
 	Ok(match layout {
 		Layout::Ranked(page_size) => HomeComponentValue::MangaList {
 			ranking: true,

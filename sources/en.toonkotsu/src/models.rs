@@ -5,7 +5,7 @@ use crate::{
 };
 use aidoku::{
 	Chapter, ContentRating, HashMap, Manga, MangaStatus, Viewer,
-	alloc::{String, Vec, format, string::ToString},
+	alloc::{String, Vec, format},
 	imports::std::parse_date_with_options,
 };
 use serde::{Deserialize, Deserializer, de::DeserializeOwned};
@@ -139,17 +139,6 @@ impl Card {
 		}
 	}
 
-	pub fn into_manga(mut self) -> Manga {
-		Manga {
-			title: self.title(),
-			cover: self.cover(None),
-			url: Some(format!("{BASE_URL}/manga/{}", self.id)),
-			content_rating: self.content_rating(),
-			key: self.id,
-			..Default::default()
-		}
-	}
-
 	/// The card with everything it carries, for featured rows and details.
 	pub fn into_full_manga(
 		mut self,
@@ -189,6 +178,19 @@ impl Card {
 			viewer,
 			authors: (!self.authors.is_empty()).then_some(self.authors),
 			key: self.id,
+			..Default::default()
+		}
+	}
+}
+
+impl From<Card> for Manga {
+	fn from(mut card: Card) -> Self {
+		Manga {
+			title: card.title(),
+			cover: card.cover(None),
+			url: Some(format!("{BASE_URL}/manga/{}", card.id)),
+			content_rating: card.content_rating(),
+			key: card.id,
 			..Default::default()
 		}
 	}
@@ -235,26 +237,34 @@ pub struct ChapterEntry {
 impl ChapterEntry {
 	/// Official numbering can restart each volume.
 	fn slot(&self, numbers_reset: bool) -> String {
-		match numbers_reset {
-			true => format!("{:?}|{:?}", self.volume, self.number),
-			false => format!("{:?}", self.number),
+		if numbers_reset {
+			format!("{:?}|{:?}", self.volume, self.number)
+		} else {
+			format!("{:?}", self.number)
 		}
 	}
+}
 
-	pub fn into_chapter(self) -> Chapter {
-		let scanlators: Vec<String> = self
+impl From<ChapterEntry> for Chapter {
+	fn from(entry: ChapterEntry) -> Self {
+		let scanlators: Vec<String> = entry
 			.groups
 			.into_iter()
-			.map(|group| group.trim().to_string())
-			.filter(|group| !group.is_empty())
+			.filter_map(|group| {
+				let group = group.trim();
+				match group.strip_suffix(" (Official)") {
+					Some(name) => Some(format!("{} ✓", name.trim())),
+					None => (!group.is_empty()).then(|| group.into()),
+				}
+			})
 			.collect();
 		Chapter {
-			url: Some(format!("{BASE_URL}/read/{}", self.id)),
-			key: self.id,
-			title: self.title.filter(|title| !title.trim().is_empty()),
-			chapter_number: self.number,
-			volume_number: self.volume,
-			date_uploaded: self.date.as_deref().and_then(|date| {
+			url: Some(format!("{BASE_URL}/read/{}", entry.id)),
+			key: entry.id,
+			title: entry.title.filter(|title| !title.trim().is_empty()),
+			chapter_number: entry.number,
+			volume_number: entry.volume,
+			date_uploaded: entry.date.as_deref().and_then(|date| {
 				parse_date_with_options(date, "yyyy-MM-dd'T'HH:mm:ss.SSSXXX", "en_US_POSIX", "UTC")
 					.or_else(|| {
 						parse_date_with_options(
@@ -303,10 +313,7 @@ impl ChapterList {
 				}
 			}
 		}
-		kept.into_iter()
-			.rev()
-			.map(ChapterEntry::into_chapter)
-			.collect()
+		kept.into_iter().rev().map(Into::into).collect()
 	}
 }
 
