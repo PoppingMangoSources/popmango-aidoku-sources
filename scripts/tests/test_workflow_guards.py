@@ -120,6 +120,15 @@ class ScopeTests(unittest.TestCase):
         self.commit('unnecessary bump')
         self.assertTrue(any('version 2' in e for e in self.inspect()))
 
+    def test_fork_breaking_version_starts_at_the_submission(self):
+        self.base = self.git('rev-parse', 'HEAD')
+        path = self.source / 'res/source.json'
+        for breaking, fails in [(41, True), (2, False)]:
+            path.write_text(json.dumps({'info': {'id': 'en.example', 'version': 2},
+                                        'config': {'breakingChangeVersion': breaking}}) + '\n')
+            self.commit(f'breaking {breaking}')
+            self.assertEqual(any('breakingChangeVersion 41' in e for e in self.inspect()), fails)
+
     def test_squash_merged_branch_is_not_a_pending_update(self):
         head = self.git('rev-parse', 'HEAD')
         self.git('checkout', '-qb', 'upstream-squash', self.base)

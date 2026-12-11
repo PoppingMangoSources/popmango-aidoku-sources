@@ -121,6 +121,10 @@ for path, data in prepared.items():
 path = source / "res/source.json"
 data = json.loads(path.read_text())
 data["info"]["version"] = version
+# The fork numbers versions higher; a break newer than upstream's copy starts at this version.
+config = data.get("config", {})
+if config.get("breakingChangeVersion", 0) > version:
+    config["breakingChangeVersion"] = version
 path.write_text(json.dumps(data, indent="\t", ensure_ascii=False) + "\n")
 PY
 git -C "$work" add -A -- "$source"
@@ -141,9 +145,13 @@ root, snapshot, work, source, tooling = sys.argv[1:]
 helpers = runpy.run_path(tooling + "/scripts/submission-files.py")
 expected = helpers["without_tests"](helpers["snapshot_files"](root, snapshot, source))
 actual = helpers["snapshot_files"](work, "HEAD", source)
+version = json.loads(actual["res/source.json"])["info"]["version"]
 for files in (expected, actual):
     metadata = json.loads(files["res/source.json"])
     metadata["info"].pop("version")
+    config = metadata.get("config", {})
+    if config.get("breakingChangeVersion", 0) > version:
+        config["breakingChangeVersion"] = version
     files["res/source.json"] = metadata
 assert expected == actual, "source files drifted beyond version and fork-only tests"
 expected_modes = helpers["snapshot_modes"](root, snapshot, source)

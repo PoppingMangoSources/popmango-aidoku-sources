@@ -203,7 +203,12 @@ def inspect(repo, base, head, source, branch=None):
             if version != previous or not unbumped_change(repo, base, head, consumer, paths):
                 errors.add(f"{consumer} changes with the template, so it must use version {previous + 1}, found {version}")
     metadata_path = prefix + "res/source.json"
-    metadata = json.loads(git(repo, "show", head + ":" + metadata_path))["info"]
+    submitted = json.loads(git(repo, "show", head + ":" + metadata_path))
+    metadata = submitted["info"]
+    breaking = submitted.get("config", {}).get("breakingChangeVersion")
+    if type(breaking) is int and type(metadata.get("version")) is int and breaking > metadata["version"]:
+        errors.add(f"breakingChangeVersion {breaking} is above version {metadata['version']}; "
+                   "a fork break starts at the submission version")
     if metadata.get("id") != source:
         errors.add("source.json id does not match the submission source")
     version = metadata.get("version")
