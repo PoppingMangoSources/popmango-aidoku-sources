@@ -148,6 +148,19 @@ class AgentHookTests(unittest.TestCase):
         git('update-ref', 'refs/remotes/origin/feat/en.example', 'HEAD')
         git('checkout', '-q', '-')
         self.assertEqual(hooks.stale_submissions(), [])
+        # An update keeps upstream's break when the fork's is older, below the submitted version.
+        (source / 'res/source.json').write_text(
+            '{"info": {"id": "en.example", "version": 51}, "config": {"breakingChangeVersion": 41}}\n')
+        git('add', '-A')
+        git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'c3')
+        subprocess.run(['git', 'checkout', '-q', 'refs/remotes/origin/feat/en.example'], cwd=self.root, check=True)
+        (source / 'res/source.json').write_text(
+            '{"info": {"id": "en.example", "version": 4}, "config": {"breakingChangeVersion": 3}}\n')
+        git('add', '-A')
+        git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'update')
+        git('update-ref', 'refs/remotes/origin/feat/en.example', 'HEAD')
+        git('checkout', '-q', '-')
+        self.assertEqual(hooks.stale_submissions(), [])
         (source / 'src/lib.rs').write_text('fn fixed() {}\n')
         git('add', '-A')
         git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'd')

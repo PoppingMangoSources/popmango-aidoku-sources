@@ -208,16 +208,17 @@ def submitted_version(ref: str, source: str) -> int:
     return json.loads(git("show", f"{ref}:{source}/res/source.json"))["info"]["version"]
 
 
-def submission_files(ref: str, source: str, version: int) -> dict:
+def submission_files(ref: str, source: str, version: int, breaking: int | None = None) -> dict:
     """A source as pr-branch.sh submits it at `version`: no fork-only tests, no version, and
-    a breakingChangeVersion above it lowered to it."""
+    a breakingChangeVersion above it lowered to it, or to `breaking`, the submission's own,
+    since an update keeps upstream's when the fork's break is already upstream."""
     helpers = runpy.run_path(str(Path(__file__).resolve().parent / "submission-files.py"))
     files = helpers["without_tests"](helpers["snapshot_files"](ROOT, ref, source))
     metadata = json.loads(files.get("res/source.json") or b"{}")
     metadata.get("info", {}).pop("version", None)
     config = metadata.get("config", {})
     if config.get("breakingChangeVersion", 0) > version:
-        config["breakingChangeVersion"] = version
+        config["breakingChangeVersion"] = breaking or version
     files["res/source.json"] = json.dumps(metadata, sort_keys=True).encode()
     return files
 
@@ -239,11 +240,13 @@ def stale_submissions() -> list[str]:
             ref = f"refs/remotes/origin/{branch}"
             version = submitted_version(ref, source)
             submitted = submission_files(ref, source, version)
+            breaking = json.loads(git("show", f"{ref}:{source}/res/source.json")).get(
+                "config", {}).get("breakingChangeVersion")
             # Once merged upstream, later main changes go up as an --update, not into this branch.
             if git("ls-tree", "refs/remotes/upstream/main", "--", source).strip() and \
-                    submitted == submission_files("refs/remotes/upstream/main", source, version):
+                    submitted == submission_files("refs/remotes/upstream/main", source, version, breaking):
                 continue
-            if submitted == submission_files("HEAD", source, version):
+            if submitted == submission_files("HEAD", source, version, breaking):
                 continue
         except (subprocess.CalledProcessError, OSError, ValueError, KeyError):
             continue
