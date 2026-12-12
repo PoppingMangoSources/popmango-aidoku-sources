@@ -5,13 +5,14 @@ use crate::{
 	home::{Layout, SECTIONS, title},
 	keys_from_url,
 	models::{Card, ChapterList, Shown, group_key},
+	reader::{is_svg, retry},
 	rsc::Flight,
 	settings::content_ratings,
 };
 use aidoku::{
 	ContentRating, DeepLinkHandler, DeepLinkResult, FilterValue, Manga, MangaStatus, PageContent,
 	Source, Viewer,
-	alloc::{String, Vec, vec},
+	alloc::{String, Vec, format, vec},
 	imports::{
 		defaults::{DefaultValue, defaults_set},
 		net::Request,
@@ -736,6 +737,44 @@ fn test_slices_are_avif_for_any_accept() {
 			.all(|(_, kinds)| kinds.as_deref() == Some(&[String::from("avif")][..])),
 		"{url}: {formats:?}"
 	);
+}
+
+// A page from the app's disk cache comes without headers, so a tall one is told by its bytes.
+#[aidoku_test]
+fn test_tall_pages_are_told_by_their_bytes() {
+	assert!(is_svg(b"<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>"));
+	assert!(is_svg(b"\n  <?xml version=\"1.0\"?><svg></svg>"));
+	assert!(!is_svg(b"RIFF\x00\x00\x00\x00WEBPVP8 "));
+	assert!(!is_svg(b""));
+}
+
+// The site's reader asks again with `r` when its CDN fails; the site then serves the page itself.
+#[aidoku_test]
+fn test_retry_skips_the_cdn() {
+	let source = Toonkotsu::new();
+	let manga = search(Some("overgeared"), 1, Vec::new())
+		.into_iter()
+		.next()
+		.expect("a result");
+	let manga = source
+		.get_manga_update(manga, false, true)
+		.expect("chapters");
+	let chapter = manga.chapters.clone().expect("chapters")[0].clone();
+	let url = source
+		.get_page_list(manga, chapter)
+		.expect("pages")
+		.into_iter()
+		.find_map(|page| match page.content {
+			PageContent::Url(url, _) => Some(url),
+			_ => None,
+		})
+		.expect("a page");
+	let plain = Request::get(&url).expect("request").data().expect("page");
+	if !is_svg(&plain) {
+		assert!(retry(&url).expect("page").width() > 0.0, "{url}");
+	}
+	let missing = url.rsplit_once('/').expect("index").0;
+	assert!(retry(&format!("{missing}/99999")).is_err());
 }
 
 #[aidoku_test]

@@ -57,10 +57,13 @@ gets Cloudflare 403 on every request, so the live tests in `src/test.rs` cannot 
 
 > ⚠️ The slices are AVIF whatever the request's `Accept` says (`test_slices_are_avif_for_any_accept`,
 > run in CI on 2026-12-12 against Overgeared ch.150), so a header cannot ask for an easier format.
-> On a device, sliced pages sometimes show black areas until Reload. The app's canvas ignores
-> a slice it fails to decode or draw (`newImage`/`drawImage` in AidokuRunner's
-> `Imports/Canvas.swift`; aidoku-rs `Canvas::draw_image` returns nothing), and the black page is
-> cached. The cause on the device is unverified.
+> On a device, sliced pages showed black until Reload, most often on reopening a chapter or
+> starting it partway. A page read back from Nuke's disk cache has no `URLResponse`
+> (`decodeCachedData` in Nuke's `TaskLoadImage.swift` passes none), so `process_page_image` got
+> no `content-type`, passed the SVG through undecoded, and the empty image was then kept in the
+> memory cache. Pages are now told by their bytes (`is_svg` in `reader.rs`) when the header is
+> missing. The app's canvas also ignores a slice it fails to decode or draw (`newImage`/`drawImage`
+> in AidokuRunner's `Imports/Canvas.swift`), so a bad slice would still leave a gap.
 
 > ⚠️ Cards flag only `adult` (erotica and pornographic alike) or `suggestive`, and the
 > server writes unset flags as `"$undefined"` and shared values as `"$..."` references.
@@ -74,8 +77,9 @@ gets Cloudflare 403 on every request, so the live tests in `src/test.rs` cannot 
 > (`BrowseParams::url`); sending both makes the site return nothing.
 
 > ⚠️ With a page processor registered the app skips image decoding, so SVG pages reach
-> `process_page_image` as raw bytes; only responses whose content type names svg are
-> stitched, everything else passes through.
+> `process_page_image` as raw bytes. The app decodes what it can before the call
+> (`PageInterceptorProcessor.processAsync`), so a page it could not decode has no width;
+> only that and a content type naming svg are read as bytes, everything else passes through.
 
 > ⚠️ Every paged endpoint counts from 0: `/api/browse`, `/api/top` and `/api/latest` all take
 > `page = aidoku page - 1`. Sending the app's page as is skipped the first page of every
@@ -140,6 +144,13 @@ gets Cloudflare 403 on every request, so the live tests in `src/test.rs` cannot 
 > ⚠️ The site's reader loads pages from `img.toonkotsu.com` and retries with `?r=1`, `?r=2`.
 > The source reads `toonkotsu.com`, which served SVG pages directly where the img host
 > redirected to a signed third-party CDN; raster pages redirect to that CDN on both hosts.
+> Some networks cannot reach that CDN at all. `toonkotsu.com/...?r=1` is served by
+> `img.toonkotsu.com` without the CDN (checked 2026-12-13); `img.toonkotsu.com/...?r=1`
+> still redirected to it without the reader's cookie. A page that fails to load reaches
+> `process_page_image` as a 404 placeholder, in the reader and in downloads alike, and
+> `reader::retry` asks for it again with `r=1`; after one such success, `reader::page_url`
+> asks every later page with `r=1` from the start, so each does not first wait out the CDN.
+> A Paperback reader on a VPN confirmed `?r=1` loads the pages where the CDN failed.
 
 ## Reference implementations
 

@@ -2,7 +2,7 @@
 	"info": {
 		"id": "en.toonkotsu",
 		"name": "Toonkotsu",
-		"version": 50,
+		"version": 51,
 		"url": "https://toonkotsu.com",
 		"contentRating": 1,
 		"minAppVersion": "0.9.0",
