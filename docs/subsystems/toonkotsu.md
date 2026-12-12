@@ -55,6 +55,13 @@ gets Cloudflare 403 on every request, so the live tests in `src/test.rs` cannot 
   base64 slices plus `<use>` copies, stitched on a canvas in
   `sources/en.toonkotsu/src/reader.rs`.
 
+> ⚠️ The slices are AVIF whatever the request's `Accept` says (`test_slices_are_avif_for_any_accept`,
+> run in CI on 2026-12-12 against Overgeared ch.150), so a header cannot ask for an easier format.
+> On a device, sliced pages sometimes show black areas until Reload. The app's canvas ignores
+> a slice it fails to decode or draw (`newImage`/`drawImage` in AidokuRunner's
+> `Imports/Canvas.swift`; aidoku-rs `Canvas::draw_image` returns nothing), and the black page is
+> cached. The cause on the device is unverified.
+
 > ⚠️ Cards flag only `adult` (erotica and pornographic alike) or `suggestive`, and the
 > server writes unset flags as `"$undefined"` and shared values as `"$..."` references.
 > `present` in `models.rs` reads both as missing; a plain `Option<bool>` fails the card.

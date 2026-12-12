@@ -695,9 +695,9 @@ fn slice_formats(url: &str, accept: &str) -> Option<Vec<String>> {
 	Some(formats)
 }
 
-// Sliced pages carry AVIF slices for a browser; the reader decodes each slice on the canvas.
+// Slices are AVIF whatever the request accepts, so the canvas has to decode AVIF.
 #[aidoku_test]
-fn test_sliced_page_formats() {
+fn test_slices_are_avif_for_any_accept() {
 	let source = Toonkotsu::new();
 	let manga = search(Some("overgeared"), 1, Vec::new())
 		.into_iter()
@@ -731,9 +731,9 @@ fn test_sliced_page_formats() {
 	.map(|accept| (accept, slice_formats(&url, accept)))
 	.collect();
 	assert!(
-		formats[1..].iter().all(|(_, kinds)| !kinds
-			.as_ref()
-			.is_some_and(|kinds| kinds.iter().any(|kind| kind == "avif"))),
+		formats
+			.iter()
+			.all(|(_, kinds)| kinds.as_deref() == Some(&[String::from("avif")][..])),
 		"{url}: {formats:?}"
 	);
 }
