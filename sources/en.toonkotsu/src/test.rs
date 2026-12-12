@@ -2,7 +2,7 @@ use crate::{
 	SORTS, Toonkotsu,
 	api::BrowseParams,
 	filters::{detailed_tag_ids, shows_rated},
-	home::{Layout, SECTIONS, title},
+	home::{Layout, ROTATING_PUBLISHERS, SECTIONS, title},
 	keys_from_url,
 	models::{Card, ChapterList, Shown, group_key},
 	reader::{is_svg, retry},
@@ -197,6 +197,30 @@ fn review_home_setting_lists_every_row_in_order() {
 	let ids: Vec<String> = SECTIONS.iter().map(|(id, _)| String::from(*id)).collect();
 	assert_eq!(values, ids);
 	assert_eq!(setting("homeSections")["default"], Value::from(values));
+}
+
+#[aidoku_test]
+fn review_publisher_rotation_adds_the_requested_five() {
+	assert_eq!(
+		ROTATING_PUBLISHERS[15..],
+		[
+			"Yen Press",
+			"Tappytoon",
+			"TOKYOPOP",
+			"K MANGA",
+			"J-Novel Club"
+		]
+	);
+	let values = setting("publisherSpotlight")["values"].clone();
+	for publisher in ROTATING_PUBLISHERS {
+		assert!(
+			values
+				.as_array()
+				.expect("values")
+				.contains(&Value::from(publisher)),
+			"{publisher} is not a publisherSpotlight value"
+		);
+	}
 }
 
 #[aidoku_test]

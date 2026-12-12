@@ -60,7 +60,7 @@ const ROTATING_GENRES: [&str; 15] = [
 	"Reincarnation",
 ];
 
-const ROTATING_PUBLISHERS: [&str; 15] = [
+pub const ROTATING_PUBLISHERS: [&str; 20] = [
 	"Tapas",
 	"INKR Comics",
 	"Webtoon",
@@ -76,6 +76,11 @@ const ROTATING_PUBLISHERS: [&str; 15] = [
 	"VIZ Media",
 	"Toomics",
 	"Seven Seas Entertainment",
+	"Yen Press",
+	"Tappytoon",
+	"TOKYOPOP",
+	"K MANGA",
+	"J-Novel Club",
 ];
 
 fn todays<'a>(choices: &[&'a str]) -> &'a str {
