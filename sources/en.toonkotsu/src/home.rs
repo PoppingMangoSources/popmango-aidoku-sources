@@ -42,7 +42,7 @@ pub const SECTIONS: [(&str, Layout); 15] = [
 ];
 
 /// Rows that rotate pick from these, a day at a time.
-const ROTATING_GENRES: [&str; 15] = [
+pub const ROTATING_GENRES: [&str; 18] = [
 	"Action",
 	"Revenge",
 	"Romance",
@@ -58,6 +58,9 @@ const ROTATING_GENRES: [&str; 15] = [
 	"Sports",
 	"Thriller",
 	"Reincarnation",
+	"Psychological",
+	"Villainess",
+	"Historical",
 ];
 
 pub const ROTATING_PUBLISHERS: [&str; 20] = [

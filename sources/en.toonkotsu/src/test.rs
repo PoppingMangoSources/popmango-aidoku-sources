@@ -2,7 +2,7 @@ use crate::{
 	SORTS, Toonkotsu,
 	api::BrowseParams,
 	filters::{detailed_tag_ids, shows_rated},
-	home::{Layout, ROTATING_PUBLISHERS, SECTIONS, title},
+	home::{Layout, ROTATING_GENRES, ROTATING_PUBLISHERS, SECTIONS, title},
 	keys_from_url,
 	models::{Card, ChapterList, Shown, group_key},
 	reader::{is_svg, retry},
@@ -219,6 +219,24 @@ fn review_publisher_rotation_adds_the_requested_five() {
 				.expect("values")
 				.contains(&Value::from(publisher)),
 			"{publisher} is not a publisherSpotlight value"
+		);
+	}
+}
+
+#[aidoku_test]
+fn review_genre_rotation_adds_the_requested_three() {
+	assert_eq!(
+		ROTATING_GENRES[15..],
+		["Psychological", "Villainess", "Historical"]
+	);
+	let values = setting("genreSpotlight")["values"].clone();
+	for genre in ROTATING_GENRES {
+		assert!(
+			values
+				.as_array()
+				.expect("values")
+				.contains(&Value::from(genre)),
+			"{genre} is not a genreSpotlight value"
 		);
 	}
 }
