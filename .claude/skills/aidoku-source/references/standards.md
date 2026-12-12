@@ -705,6 +705,14 @@ is in `docs/operations/obsidian-kkantan-rows.md`.
 | Reusing `manga.title` when the detail title selector fails could append ` (Novel)` twice ("if the title element selection fails and it reuses the existing title, this could potentially add the `(Novel)` suffix twice", #940) | Make title-suffix helpers idempotent (`!title.ends_with("(Novel)")`) before appending `" (Novel)"` so fallback titles or repeated detail updates never double-label a series. `check-sources.py` notes appending ` (Novel)` without an `ends_with` check nearby. | N |
 | `base64 = { version = "0.22.1" }`, `serde = { version = "1.0.188" }` and `serde_json = { version = "1.0.105" }` in `en.cocomic/Cargo.toml` ("I would exclude the patch versions personally, but it's not a strict requirement.", #940; also #878) | Crates.io dependencies in `Cargo.toml` specify `major.minor` (or `major`) without patch versions (`"0.22"`, `"1.0"`). `check-sources.py` notes three-part versions on non-git/non-path dependencies. | N |
 
+### From #967 (`en.toonkotsu` rework, December 12)
+
+| What was flagged | The rule | |
+|---|---|---|
+| `fn cover(&self, ..)` cloning `self.cover` while its sibling `title(&mut self)` takes its field ("it seems like this function could also take `&mut self` like the `title` function and avoid this clone", #967) | A helper called while a struct is being converted into another takes `&mut self` and moves fields out with `Option::take` or `core::mem::take`; clone only what is read again afterwards. Confirms the #909 row. | R |
+| Chapter dates parsed only as ISO timestamps ("it looks like it also can return simple dates like `2026-08-16`, so a fallback for those might be necessary", #967) | Tally every date shape across several titles' responses, older ones included, before choosing patterns, and try one `parse_date_with_options` pattern per shape. The test runner can't parse a date-only or quoted-literal pattern (`testing.md`), so check those in the app. | R |
+| Adult detailed tags hidden when Suggestive is off even with adult ratings on ("if this is the same behavior as the site we can probably keep it, but it seems odd to me", #967) | When a visibility rule looks odd but copies the site, keep it and answer with the site's own code (`(rated < 2 \|\| showAdult) && (rated < 1 \|\| !hideSuggestive)`). | R |
+
 ### From the MangaPill and MangaKatana audit (2026-12-07)
 
 | What was flagged | The rule | |
