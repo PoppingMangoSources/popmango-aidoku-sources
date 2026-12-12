@@ -98,17 +98,26 @@ case $mode in
         fi
         version=$(python3 -c 'import runpy,sys; print(runpy.run_path(sys.argv[1])["initial_upstream_version"](sys.argv[2]))' "$tooling/scripts/check-upstream-scope.py" "$id") ;;
     update)
-        version=$(git show "upstream/main:$source/res/source.json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["info"]["version"] + 1)') ;;
+        version=$(git show "upstream/main:$source/res/source.json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["info"]["version"] + 1)')
+        # A fork break set before upstream last merged this source is already in upstream's copy.
+        fork_break=$(git show "$snapshot:$source/res/source.json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("config", {}).get("breakingChangeVersion", ""))')
+        if [ -n "$fork_break" ]; then
+            set_at=$(git log -1 --format=%ct -S"\"breakingChangeVersion\": $fork_break" "$snapshot" -- "$source/res/source.json")
+            merged_at=$(git log -1 --format=%ct upstream/main -- "$source")
+            if [ -n "$set_at" ] && [ "$set_at" -le "$merged_at" ]; then
+                keep_break=$(git show "upstream/main:$source/res/source.json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("config", {}).get("breakingChangeVersion", ""))')
+            fi
+        fi ;;
     fix)
         version=$(git show "$lease:$source/res/source.json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["info"]["version"])') ;;
 esac
 rm -rf "$work/$source"
 git archive "$snapshot" "$source" | tar -x -C "$work"
 # Tests stay on main: they call the live site, and the submission is the source alone.
-python3 - "$work/$source" "$version" "$tooling" <<'PY'
+python3 - "$work/$source" "$version" "$tooling" "${keep_break:-}" <<'PY'
 import json, runpy, sys
 from pathlib import Path
-source, version, tooling = Path(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
+source, version, tooling, keep_break = Path(sys.argv[1]), int(sys.argv[2]), sys.argv[3], sys.argv[4]
 without_tests = runpy.run_path(tooling + "/scripts/submission-files.py")["without_tests"]
 files = {str(path.relative_to(source)): str(path.readlink()).encode() if path.is_symlink() else path.read_bytes()
          for path in source.rglob("*") if path.is_file() or path.is_symlink()}
@@ -123,7 +132,9 @@ data = json.loads(path.read_text())
 data["info"]["version"] = version
 # The fork numbers versions higher; a break newer than upstream's copy starts at this version.
 config = data.get("config", {})
-if config.get("breakingChangeVersion", 0) > version:
+if keep_break:
+    config["breakingChangeVersion"] = int(keep_break)
+elif config.get("breakingChangeVersion", 0) > version:
     config["breakingChangeVersion"] = version
 path.write_text(json.dumps(data, indent="\t", ensure_ascii=False) + "\n")
 PY
@@ -139,9 +150,9 @@ git -C "$work" -c commit.gpgsign=false commit -q --no-gpg-sign "${message[@]}"
 python3 "$tooling/scripts/check-upstream-scope.py" --repo "$work" --source "$id" --branch "$branch"
 python3 "$tooling/scripts/check-sources.py" --repo "$work" --upstream "$id"
 "$tooling/scripts/verify-source.sh" "$work/$source"
-python3 - "$root" "$snapshot" "$work" "$source" "$tooling" <<'PY'
+python3 - "$root" "$snapshot" "$work" "$source" "$tooling" "${keep_break:-}" <<'PY'
 import json, runpy, sys
-root, snapshot, work, source, tooling = sys.argv[1:]
+root, snapshot, work, source, tooling, keep_break = sys.argv[1:]
 helpers = runpy.run_path(tooling + "/scripts/submission-files.py")
 expected = helpers["without_tests"](helpers["snapshot_files"](root, snapshot, source))
 actual = helpers["snapshot_files"](work, "HEAD", source)
@@ -150,7 +161,9 @@ for files in (expected, actual):
     metadata = json.loads(files["res/source.json"])
     metadata["info"].pop("version")
     config = metadata.get("config", {})
-    if config.get("breakingChangeVersion", 0) > version:
+    if keep_break:
+        config["breakingChangeVersion"] = int(keep_break)
+    elif config.get("breakingChangeVersion", 0) > version:
         config["breakingChangeVersion"] = version
     files["res/source.json"] = metadata
 assert expected == actual, "source files drifted beyond version and fork-only tests"
