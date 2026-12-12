@@ -9,10 +9,13 @@ use crate::{
 	settings::content_ratings,
 };
 use aidoku::{
-	ContentRating, DeepLinkHandler, DeepLinkResult, FilterValue, Manga, MangaStatus, Source,
-	Viewer,
+	ContentRating, DeepLinkHandler, DeepLinkResult, FilterValue, Manga, MangaStatus, PageContent,
+	Source, Viewer,
 	alloc::{String, Vec, vec},
-	imports::defaults::{DefaultValue, defaults_set},
+	imports::{
+		defaults::{DefaultValue, defaults_set},
+		net::Request,
+	},
 };
 use aidoku_test::aidoku_test;
 use serde_json::Value;
@@ -666,6 +669,73 @@ fn test_details_and_chapters() {
 		.clone();
 	let pages = source.get_page_list(manga, chapter).expect("pages");
 	assert!(!pages.is_empty());
+}
+
+fn slice_formats(url: &str, accept: &str) -> Option<Vec<String>> {
+	let response = Request::get(url)
+		.expect("request")
+		.header("Referer", "https://toonkotsu.com/")
+		.header("Accept", accept)
+		.send()
+		.expect("page");
+	if !response
+		.get_header("content-type")
+		.is_some_and(|kind| kind.contains("svg"))
+	{
+		return None;
+	}
+	let svg = response.get_string().expect("svg");
+	let mut formats: Vec<String> = svg
+		.split("data:image/")
+		.skip(1)
+		.filter_map(|rest| rest.split(';').next().map(String::from))
+		.collect();
+	formats.sort_unstable();
+	formats.dedup();
+	Some(formats)
+}
+
+// Sliced pages carry AVIF slices for a browser; the reader decodes each slice on the canvas.
+#[aidoku_test]
+fn test_sliced_page_formats() {
+	let source = Toonkotsu::new();
+	let manga = search(Some("overgeared"), 1, Vec::new())
+		.into_iter()
+		.next()
+		.expect("a result");
+	let manga = source
+		.get_manga_update(manga, false, true)
+		.expect("chapters");
+	let chapters = manga.chapters.clone().expect("chapters");
+	let url = chapters
+		.into_iter()
+		.filter(|chapter| chapter.chapter_number == Some(150.0))
+		.flat_map(|chapter| {
+			source
+				.get_page_list(manga.clone(), chapter)
+				.unwrap_or_default()
+		})
+		.filter_map(|page| match page.content {
+			PageContent::Url(url, _) => Some(url),
+			_ => None,
+		})
+		.find(|url| slice_formats(url, "image/avif,image/webp,*/*").is_some())
+		.expect("a sliced page in chapter 150");
+	let formats: Vec<_> = [
+		"image/avif,image/webp,*/*",
+		"image/webp,image/*",
+		"image/jpeg,image/png",
+		"*/*",
+	]
+	.into_iter()
+	.map(|accept| (accept, slice_formats(&url, accept)))
+	.collect();
+	assert!(
+		formats[1..].iter().all(|(_, kinds)| !kinds
+			.as_ref()
+			.is_some_and(|kinds| kinds.iter().any(|kind| kind == "avif"))),
+		"{url}: {formats:?}"
+	);
 }
 
 #[aidoku_test]
