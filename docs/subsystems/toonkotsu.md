@@ -92,6 +92,16 @@ gets Cloudflare 403 on every request, so the live tests in `src/test.rs` cannot 
 > Recently Added's slot, dropped the second Top Rated row, and wants settings to refresh
 > `listings` as well as `content` (`check-sources.py` notes it; kept on purpose).
 
+> ⚠️ A server component text row is `id:T<hex byte length>,<text>` with no newline after it,
+> so the next row starts on the same line. Splitting the payload on newlines dropped that row
+> (84 of 265 rows on one title page), which could lose the English edition cover;
+> `Flight::from` in `rsc.rs` skips text rows by their byte length instead.
+
+> ⚠️ `/api/chapters/{id}` gives some chapters a `thumb` value. The image is
+> `/api/chapter-thumb/{chapter id}?w=160&v=<hash>`, where `v` is the site's djb2 hash of the
+> thumb in base 36; matching it keeps requests on the site's cached copies. A chapter
+> without `thumb` has no image (the site draws an empty frame).
+
 > ⚠️ The Content Ratings setting offers Safe, Suggestive and Adult (Erotica & Pornographic),
 > at the owner's request; `settings::content_ratings` expands `adult` into the site's two ids
 > and drops any other stored value, so a selection from before the change can't leave adult

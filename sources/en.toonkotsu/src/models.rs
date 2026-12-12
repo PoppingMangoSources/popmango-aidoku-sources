@@ -228,6 +228,7 @@ pub struct ChapterEntry {
 	date: Option<String>,
 	#[serde(default)]
 	pub groups: Vec<String>,
+	thumb: Option<String>,
 	/// Another group's upload of a chapter the site lists once.
 	#[serde(default)]
 	pub alt: bool,
@@ -272,6 +273,18 @@ impl ChapterEntry {
 	}
 }
 
+fn base36(mut value: u32) -> String {
+	let mut digits = Vec::new();
+	loop {
+		digits.push(char::from_digit(value % 36, 36).unwrap_or('0'));
+		value /= 36;
+		if value == 0 {
+			break;
+		}
+	}
+	digits.into_iter().rev().collect()
+}
+
 impl From<ChapterEntry> for Chapter {
 	fn from(entry: ChapterEntry) -> Self {
 		let scanlators: Vec<String> = entry
@@ -285,6 +298,17 @@ impl From<ChapterEntry> for Chapter {
 				}
 			})
 			.collect();
+		// The site's own thumbnail url, versioned by a djb2 hash of the thumb in base 36.
+		let thumbnail = entry.thumb.map(|thumb| {
+			let hash = thumb.bytes().fold(5381u32, |hash, byte| {
+				(hash << 5).wrapping_add(hash).wrapping_add(byte.into())
+			});
+			format!(
+				"{BASE_URL}/api/chapter-thumb/{}?w=160&v={}",
+				entry.id,
+				base36(hash)
+			)
+		});
 		Chapter {
 			url: Some(format!("{BASE_URL}/read/{}", entry.id)),
 			key: entry.id,
@@ -303,6 +327,7 @@ impl From<ChapterEntry> for Chapter {
 					})
 			}),
 			scanlators: (!scanlators.is_empty()).then_some(scanlators),
+			thumbnail,
 			..Default::default()
 		}
 	}

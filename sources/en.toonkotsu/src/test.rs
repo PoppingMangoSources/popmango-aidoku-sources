@@ -543,6 +543,46 @@ fn test_numbers_reset_per_volume() {
 	assert_eq!(chapters(&json, true), strings(&["m~v1~1"]));
 }
 
+#[aidoku_test]
+fn test_row_after_a_text_row_is_read() {
+	// "Ünï" is 5 bytes, so the length counts bytes, and the next row starts on the same line.
+	let flight = Flight::from("1:T5,Ünï2:{\"edition\":\"e\"}\n3:{\"edition\":\"o\"}\n");
+	let editions: Vec<String> = ["e", "o"]
+		.into_iter()
+		.filter_map(|edition| {
+			flight.find::<Value>(|object| object.get("edition") == Some(&Value::from(edition)))
+		})
+		.map(|value| value["edition"].as_str().unwrap_or_default().into())
+		.collect();
+	assert_eq!(editions, strings(&["e", "o"]));
+}
+
+#[aidoku_test]
+fn test_chapter_thumbnails_use_the_site_url() {
+	let json = r#"{"chapters": [
+		{"id": "w6m366f8w~x~psvqpqjzvizw~ch0000", "number": "0", "groups": [],
+			"thumb": "x:fea8f609c98fdac84140761648b4c0d28f06b0e7"},
+		{"id": "w6m366f8w~x~dfnqw3h7i6qy~ch0001", "number": "1", "groups": []}
+	]}"#;
+	let thumbnails: Vec<Option<String>> = serde_json::from_str::<ChapterList>(json)
+		.expect("chapter list")
+		.into_chapters(&[], false)
+		.into_iter()
+		.map(|chapter| chapter.thumbnail)
+		.collect();
+	// The `v` value is the site's own hash of the thumb, computed by its code.
+	assert_eq!(
+		thumbnails,
+		vec![
+			None,
+			Some(
+				"https://toonkotsu.com/api/chapter-thumb/w6m366f8w~x~psvqpqjzvizw~ch0000?w=160&v=1th9z4k"
+					.into()
+			),
+		]
+	);
+}
+
 // Live: these read toonkotsu.com and fail where it blocks the network.
 
 fn search(query: Option<&str>, page: i32, filters: Vec<FilterValue>) -> Vec<Manga> {

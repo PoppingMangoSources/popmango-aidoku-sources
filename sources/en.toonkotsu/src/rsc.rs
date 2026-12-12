@@ -47,11 +47,23 @@ impl Flight {
 
 impl From<&str> for Flight {
 	fn from(payload: &str) -> Self {
-		Self(
-			payload
-				.lines()
-				.filter_map(|line| serde_json::from_str(line.split_once(':')?.1).ok())
-				.collect(),
-		)
+		let mut rows = Vec::new();
+		let mut remaining = payload;
+		while let Some((_, row)) = remaining.split_once(':') {
+			// A text row gives its length in bytes and ends without a newline, so the next row
+			// starts straight after it.
+			if let Some((length, text)) = row.strip_prefix('T').and_then(|raw| raw.split_once(','))
+				&& let Some(rest) = usize::from_str_radix(length, 16)
+					.ok()
+					.and_then(|length| text.get(length..))
+			{
+				remaining = rest.trim_start_matches('\n');
+				continue;
+			}
+			let (line, rest) = row.split_once('\n').unwrap_or((row, ""));
+			rows.extend(serde_json::from_str(line).ok());
+			remaining = rest;
+		}
+		Self(rows)
 	}
 }
