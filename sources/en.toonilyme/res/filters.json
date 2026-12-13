@@ -176,11 +176,15 @@
 	{
 		"type": "check",
 		"id": "is_uncensored",
-		"title": "Uncensored"
+		"title": "Censorship",
+		"name": "Uncensored Only",
+		"hideFromHeader": true
 	},
 	{
 		"type": "check",
 		"id": "is_raw",
-		"title": "Raw"
+		"title": "Translation",
+		"name": "Raw Only",
+		"hideFromHeader": true
 	}
 ]
