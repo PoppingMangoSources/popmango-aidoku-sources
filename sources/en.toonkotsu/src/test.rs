@@ -1,11 +1,11 @@
 use crate::{
 	SORTS, Toonkotsu,
-	api::BrowseParams,
+	api::{BrowseParams, CDN_URL},
 	filters::{detailed_tag_ids, shows_rated},
 	home::{Layout, ROTATING_GENRES, ROTATING_PUBLISHERS, SECTIONS, title},
 	keys_from_url,
 	models::{Card, ChapterList, Shown, group_key},
-	reader::{is_svg, retry},
+	reader::{is_svg, page_url, retry},
 	rsc::Flight,
 	settings::content_ratings,
 };
@@ -817,6 +817,11 @@ fn test_retry_skips_the_cdn() {
 	}
 	let missing = url.rsplit_once('/').expect("index").0;
 	assert!(retry(&format!("{missing}/99999")).is_err());
+	// A retry that reached the site sends later pages there, but never covers.
+	let _ = retry(&url);
+	assert!(page_url(url.clone()).ends_with("r=1"), "{url}");
+	let cover = format!("{CDN_URL}/api/cover/x/cover.webp?s=512");
+	assert_eq!(page_url(cover.clone()), cover);
 }
 
 #[aidoku_test]
