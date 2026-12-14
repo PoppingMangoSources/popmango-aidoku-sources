@@ -109,7 +109,9 @@ case $mode in
             fi
         fi ;;
     fix)
-        version=$(git show "$lease:$source/res/source.json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["info"]["version"])') ;;
+        # A review fix keeps the version and break the branch already submitted.
+        version=$(git show "$lease:$source/res/source.json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["info"]["version"])')
+        keep_break=$(git show "$lease:$source/res/source.json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("config", {}).get("breakingChangeVersion", ""))') ;;
 esac
 rm -rf "$work/$source"
 git archive "$snapshot" "$source" | tar -x -C "$work"
