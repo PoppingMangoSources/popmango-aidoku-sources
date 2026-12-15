@@ -48,7 +48,7 @@ fn live_details() {
 		.get_manga_update(
 			&params,
 			Manga {
-				key: "/title/a-hard-scrub-until-you-quiver/".into(),
+				key: "/title/solo-max-level-newbie/".into(),
 				..Default::default()
 			},
 			true,
@@ -57,5 +57,6 @@ fn live_details() {
 		.unwrap();
 	assert!(!series.title.is_empty() && series.cover.is_some());
 	let chapters = series.chapters.unwrap();
-	assert!(!chapters.is_empty());
+	assert!(chapters.len() >= 290);
+	assert!(chapters.iter().any(|c| c.key.ends_with("/chapter-0/")));
 }
