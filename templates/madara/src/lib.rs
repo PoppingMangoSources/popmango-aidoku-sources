@@ -18,6 +18,7 @@ mod models;
 pub mod settings;
 #[cfg(test)]
 mod test;
+pub mod web;
 
 pub use imp::Impl;
 
