@@ -282,23 +282,35 @@ const RENDER_PAGE: &str = r#"async index => {
 	const pages = document.querySelectorAll('.mdxr-reader-page, .reading-content .page-break');
 	const page = pages.length ? pages[index] : document.querySelectorAll('img.wp-manga-chapter-img')[index];
 	if (!page) return '';
-	page.scrollIntoView({block: 'center'});
-	window.dispatchEvent(new Event('scroll'));
-	for (let i = 0; i < 80; i++) {
-		const image = page.matches('img') ? page : page.querySelector('img.wp-manga-chapter-img');
-		if (image?.naturalWidth > 1 && /^(https:|data:image\/)/.test(image.currentSrc)) return image.currentSrc;
-		const canvas = page.matches('canvas') ? page : page.querySelector('canvas');
-		if (canvas?.width > 1 && canvas.height > 1 && !(canvas.width === 300 && canvas.height === 150)) return canvas.toDataURL('image/jpeg', 0.95);
-		if (image?.naturalWidth > 1 && image.currentSrc.startsWith('blob:')) {
-			const copy = document.createElement('canvas');
-			copy.width = image.naturalWidth;
-			copy.height = image.naturalHeight;
-			copy.getContext('2d').drawImage(image, 0, 0);
-			return copy.toDataURL('image/jpeg', 0.95);
+	const target = page.matches('img[data-mdx-reader-page]') ? page : page.querySelector('img[data-mdx-reader-page]');
+	if (target) target.dispatchEvent(new Event('mdxr:page-focus', { bubbles: true }));
+	for (let i = 0; i < 300; i++) {
+		const retry = document.querySelector('.mdx-image-verification--active .mdx-image-verification__card > button');
+		if (retry && !retry.hidden) {
+			const msg = document.querySelector('#mdx-verification-message')?.textContent?.trim();
+			throw new Error(msg || 'Chapter verification failed on MadaraDex');
 		}
-		await new Promise(resolve => setTimeout(resolve, 150));
+		const image = page.matches('img') ? page : page.querySelector('img.wp-manga-chapter-img');
+		const src = image?.currentSrc || image?.getAttribute('src') || '';
+		if (/^(https:|data:image\/)/.test(src)) return src;
+		if (src.startsWith('blob:')) {
+			const blob = window.__aidokuBlobs?.get(src) || await (await fetch(src)).blob();
+			window.__aidokuBlobs?.delete(src);
+			return await new Promise((resolve, reject) => {
+				const reader = new FileReader();
+				reader.onload = () => resolve(String(reader.result || ''));
+				reader.onerror = () => reject(new Error('Failed to read page image'));
+				reader.readAsDataURL(blob);
+			});
+		}
+		const canvas = page.matches('canvas') ? page : page.querySelector('canvas');
+		if (canvas?.width > 1 && canvas.height > 1 && !(canvas.width === 300 && canvas.height === 150)) {
+			return canvas.toDataURL('image/jpeg', 0.9);
+		}
+		await new Promise(resolve => setTimeout(resolve, 60));
 	}
-	return '';
+	const msg = document.querySelector('#mdx-verification-message')?.textContent?.trim() || '';
+	throw new Error(msg ? `Verification did not complete: ${msg}` : `Page ${index + 1} did not load`);
 }"#;
 
 #[cfg(test)]

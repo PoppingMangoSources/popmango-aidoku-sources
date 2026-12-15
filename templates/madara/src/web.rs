@@ -20,15 +20,84 @@ struct ChapterView {
 impl ChapterView {
 	fn open(url: &str, request: Request) -> Result<Self> {
 		let view = WebView::new();
-		// Aidoku's offscreen WKWebView has a zero frame; give lazy readers a mobile viewport.
+		// Aidoku's offscreen WKWebView has a zero frame and no window; give lazy readers a viewport,
+		// timer-backed rAF, eager intersection callbacks, and MadaraDex's age cookie and decrypted blobs.
 		let mut script = WebViewUserScript::new(
 			r#"(() => {
-				if (window.innerWidth === 0) {
+				const offscreen = window.innerWidth === 0;
+				if (offscreen) {
 					Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
-					Object.defineProperty(window, 'innerHeight', { value: 844, configurable: true });
+					Object.defineProperty(window, 'innerHeight', { value: 100000, configurable: true });
+					window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 16);
+					window.cancelAnimationFrame = id => clearTimeout(id);
+					window.IntersectionObserver = class {
+						constructor(cb, opts = {}) {
+							this._cb = cb;
+							this._queue = [];
+							this._active = new Set();
+							this._timer = 0;
+							this.root = opts.root ?? null;
+							this.rootMargin = opts.rootMargin ?? '0px';
+							this.thresholds = Array.isArray(opts.threshold) ? opts.threshold : [opts.threshold ?? 0];
+						}
+						_flush() {
+							this._timer = 0;
+							const batch = [];
+							while (this._queue.length && batch.length < 4) {
+								const target = this._queue.shift();
+								if (!this._active.has(target)) continue;
+								const rect = new DOMRect(0, 0, 390, 600);
+								batch.push({
+									time: performance.now(),
+									target,
+									isIntersecting: true,
+									intersectionRatio: 1,
+									boundingClientRect: rect,
+									intersectionRect: rect,
+									rootBounds: new DOMRect(0, 0, 390, 100000),
+								});
+							}
+							if (batch.length) this._cb(batch, this);
+							if (this._queue.length) this._timer = setTimeout(() => this._flush(), 40);
+						}
+						observe(target) {
+							this._active.add(target);
+							this._queue.push(target);
+							if (!this._timer) this._timer = setTimeout(() => this._flush(), 0);
+						}
+						unobserve(target) { this._active.delete(target); }
+						disconnect() {
+							this._active.clear();
+							this._queue.length = 0;
+							if (this._timer) clearTimeout(this._timer);
+							this._timer = 0;
+						}
+						takeRecords() { return []; }
+					};
 				}
 				if (document.visibilityState !== 'visible') {
 					Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+					Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+				}
+				const blobs = (window.__aidokuBlobs = new Map());
+				const origCreate = URL.createObjectURL.bind(URL);
+				URL.createObjectURL = obj => {
+					const blobUrl = origCreate(obj);
+					if (obj instanceof Blob) blobs.set(blobUrl, obj);
+					return blobUrl;
+				};
+				if (location.hostname.endsWith('madaradex.org')) {
+					try {
+						document.cookie = 'mdxr_age_v1=1; Path=/; Max-Age=31536000; SameSite=Lax; Secure';
+					} catch (_) {}
+					const origRect = Element.prototype.getBoundingClientRect;
+					Element.prototype.getBoundingClientRect = function() {
+						const r = origRect.call(this);
+						if ((r.width === 0 || r.height === 0) && this.hasAttribute?.('data-mdx-reader-page')) {
+							return new DOMRect(0, 0, 390, 600);
+						}
+						return r;
+					};
 				}
 			})()"#
 				.into(),
@@ -38,37 +107,53 @@ impl ChapterView {
 		view.add_user_script(script)?;
 		view.load(request.header("Cache-Control", "no-cache"))?;
 		let mut previous = 0;
-		for _ in 0..15 {
-			sleep(1);
+		for attempt in 0..170 {
+			if attempt >= 150 {
+				sleep(1);
+			}
 			// A navigation can finish before the site installs the chapter or redirects to the reader.
 			let Ok(value) = view.eval(
 				r#"(() => {
-					document.querySelector('[data-mdxr-age-accept]')?.click();
-					if (document.documentElement.classList.contains('mdxr-age-required')) return 'age';
+					if (document.documentElement.classList.contains('mdxr-age-required')) {
+						document.querySelector('[data-mdxr-age-accept]')?.click();
+						document.documentElement.classList.remove('mdxr-age-required');
+						document.documentElement.classList.add('mdxr-age-accepted');
+						document.dispatchEvent(new Event('mdxr:age-accepted'));
+					}
 					if (document.readyState === 'loading') return '0';
 					const pages = document.querySelectorAll('.mdxr-reader-page, .reading-content .page-break');
-					return String(pages.length || document.querySelectorAll('canvas.mrm-v10-canvas, img.wp-manga-chapter-img').length);
+					const count = pages.length || document.querySelectorAll('canvas.mrm-v10-canvas, img.wp-manga-chapter-img').length;
+					return document.readyState === 'complete' ? `done:${count}` : String(count);
 				})()"#,
 			) else {
 				continue;
 			};
-			if value == "age" {
-				bail!("Complete the site's age confirmation in Web View, then reopen the chapter.");
+			if let Some(done) = value.strip_prefix("done:") {
+				let count = done.parse::<usize>().unwrap_or_default();
+				if count > 0 {
+					return Ok(Self {
+						url: url.into(),
+						view,
+						count,
+						render_id: Cell::new(0),
+					});
+				}
+			} else {
+				let count = value.parse::<usize>().unwrap_or_default();
+				if count > 0 && count == previous && attempt >= 150 {
+					return Ok(Self {
+						url: url.into(),
+						view,
+						count,
+						render_id: Cell::new(0),
+					});
+				}
+				previous = count;
 			}
-			let count = value.parse::<usize>().unwrap_or_default();
-			if count > 0 && count == previous {
-				return Ok(Self {
-					url: url.into(),
-					view,
-					count,
-					render_id: Cell::new(0),
-				});
-			}
-			previous = count;
 		}
 		let title = view.eval("document.title").unwrap_or_default();
 		bail!(
-			"Reader did not become ready within 15 seconds. Page: {title}. Check the chapter in Web View."
+			"Reader did not become ready within 20 seconds. Page: {title}. Check the chapter in Web View."
 		)
 	}
 
@@ -94,7 +179,7 @@ impl ChapterView {
 				return value;
 			}})()"
 		);
-		for attempt in 0..20 {
+		for attempt in 0..225 {
 			let result = self.view.eval(&poll)?;
 			if result != "__pending__" {
 				if let Some(err) = result.strip_prefix("error: ") {
@@ -102,7 +187,8 @@ impl ChapterView {
 				}
 				return Ok(result);
 			}
-			if attempt >= 5 {
+			// Poll quickly first so pre-rendered and fast pages return without a 1s sleep.
+			if attempt >= 200 {
 				sleep(1);
 			}
 		}
