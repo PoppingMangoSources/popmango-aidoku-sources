@@ -1,20 +1,41 @@
 use aidoku::{
 	Page, PageContent, PageContext, Result,
 	alloc::{String, Vec, string::ToString},
-	imports::{js::WebView, net::Request, std::sleep},
+	imports::{
+		js::{WebView, WebViewUserScript},
+		net::Request,
+		std::sleep,
+	},
 	prelude::*,
 };
-use core::cell::RefCell;
+use core::cell::{Cell, RefCell};
 
 struct ChapterView {
 	url: String,
 	view: WebView,
 	count: usize,
+	render_id: Cell<usize>,
 }
 
 impl ChapterView {
 	fn open(url: &str, request: Request) -> Result<Self> {
 		let view = WebView::new();
+		// Aidoku's offscreen WKWebView has a zero frame; give lazy readers a mobile viewport.
+		let mut script = WebViewUserScript::new(
+			r#"(() => {
+				if (window.innerWidth === 0) {
+					Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
+					Object.defineProperty(window, 'innerHeight', { value: 844, configurable: true });
+				}
+				if (document.visibilityState !== 'visible') {
+					Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+				}
+			})()"#
+				.into(),
+		);
+		script.at_document_end = false;
+		script.for_main_frame_only = true;
+		view.add_user_script(script)?;
 		view.load(request.header("Cache-Control", "no-cache"))?;
 		let mut previous = 0;
 		for _ in 0..15 {
@@ -40,6 +61,7 @@ impl ChapterView {
 					url: url.into(),
 					view,
 					count,
+					render_id: Cell::new(0),
 				});
 			}
 			previous = count;
@@ -48,6 +70,43 @@ impl ChapterView {
 		bail!(
 			"Reader did not become ready within 15 seconds. Page: {title}. Check the chapter in Web View."
 		)
+	}
+
+	// WebView::eval cannot return a Promise and eval_async fails in AidokuRunner; store on window and poll.
+	fn eval_promise(&self, expr: &str) -> Result<String> {
+		let id = self.render_id.get() + 1;
+		self.render_id.set(id);
+		let key = format!("__AIDOKU_PAGE_{id}__");
+		self.view.eval(&format!(
+			"(() => {{
+				Promise.resolve()
+					.then(() => {expr})
+					.then(v => {{ window['{key}'] = typeof v === 'string' ? v : ''; }})
+					.catch(e => {{ window['{key}'] = 'error: ' + (e?.message ?? e); }});
+				return 'started';
+			}})()"
+		))?;
+		let poll = format!(
+			"(() => {{
+				const value = window['{key}'];
+				if (typeof value !== 'string') return '__pending__';
+				delete window['{key}'];
+				return value;
+			}})()"
+		);
+		for attempt in 0..20 {
+			let result = self.view.eval(&poll)?;
+			if result != "__pending__" {
+				if let Some(err) = result.strip_prefix("error: ") {
+					bail!("{err}");
+				}
+				return Ok(result);
+			}
+			if attempt >= 5 {
+				sleep(1);
+			}
+		}
+		bail!("Timed out rendering page")
 	}
 }
 
@@ -112,7 +171,7 @@ impl WebReader {
 			bail!("Invalid chapter URL");
 		}
 		let src = self.with_chapter(chapter, open, |session| {
-			Ok(session.view.eval_async(&format!("({render})({index})"))?)
+			session.eval_promise(&format!("({render})({index})"))
 		})?;
 		if src.starts_with("data:image/") {
 			Ok(Request::get(src)?)

@@ -245,6 +245,7 @@ const RENDER_PAGE: &str = r#"async index => {
 	const page = wrappers.length ? wrappers[index] : document.querySelectorAll('canvas.mrm-v10-canvas, img.wp-manga-chapter-img')[index];
 	if (!page) return '';
 	page.scrollIntoView({block: 'center'});
+	window.dispatchEvent(new Event('scroll'));
 	const wait = () => new Promise(resolve => setTimeout(resolve, 150));
 	for (let i = 0; i < 80; i++) {
 		const image = page.matches('img,canvas') ? page : page.querySelector('canvas, img.wp-manga-chapter-img');

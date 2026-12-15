@@ -279,13 +279,15 @@ register_source!(
 );
 
 const RENDER_PAGE: &str = r#"async index => {
-	const page = document.querySelectorAll('.mdxr-reader-page')[index];
+	const pages = document.querySelectorAll('.mdxr-reader-page, .reading-content .page-break');
+	const page = pages.length ? pages[index] : document.querySelectorAll('img.wp-manga-chapter-img')[index];
 	if (!page) return '';
 	page.scrollIntoView({block: 'center'});
+	window.dispatchEvent(new Event('scroll'));
 	for (let i = 0; i < 80; i++) {
-		const image = page.querySelector('img.wp-manga-chapter-img');
+		const image = page.matches('img') ? page : page.querySelector('img.wp-manga-chapter-img');
 		if (image?.naturalWidth > 1 && /^(https:|data:image\/)/.test(image.currentSrc)) return image.currentSrc;
-		const canvas = page.querySelector('canvas');
+		const canvas = page.matches('canvas') ? page : page.querySelector('canvas');
 		if (canvas?.width > 1 && canvas.height > 1 && !(canvas.width === 300 && canvas.height === 150)) return canvas.toDataURL('image/jpeg', 0.95);
 		if (image?.naturalWidth > 1 && image.currentSrc.startsWith('blob:')) {
 			const copy = document.createElement('canvas');
