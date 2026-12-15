@@ -2,8 +2,8 @@
 use aidoku::{
 	Chapter, FilterValue, HomeComponent, HomeComponentValue, HomeLayout, Manga, MangaPageResult,
 	Page, PageContext, Result, Source, Viewer,
-	alloc::{String, Vec},
-	imports::net::Request,
+	alloc::{String, Vec, collections::BTreeSet},
+	imports::{net::Request, std::send_partial_result},
 	prelude::*,
 };
 use madara::{Impl, Madara, Params, helpers, home, web::WebReader};
@@ -18,6 +18,62 @@ struct MadaraDex {
 impl Impl for MadaraDex {
 	fn new() -> Self {
 		Self::default()
+	}
+
+	fn get_manga_update(
+		&self,
+		params: &Params,
+		mut manga: Manga,
+		needs_details: bool,
+		needs_chapters: bool,
+	) -> Result<Manga> {
+		let url = format!("{}{}", params.base_url, manga.key);
+		let mut html =
+			helpers::checked(self.send_request(params, Request::get(&url)?)?)?.get_html()?;
+		if needs_details {
+			self.apply_manga_details(params, &mut manga, &html, &url);
+		}
+		if !needs_chapters {
+			return Ok(manga);
+		}
+
+		let mut chapters = Vec::new();
+		let mut seen = BTreeSet::new();
+		let show_locked = madara::settings::show_locked();
+		loop {
+			if html.select_first("#mdxr-chapters").is_none() {
+				bail!("MadaraDex did not return the chapter list");
+			}
+			let before = seen.len();
+			for row in html
+				.select(&params.chapter_selector)
+				.ok_or(error!("Invalid chapter selector"))?
+			{
+				let chapter = self
+					.parse_chapter_element(params, row)
+					.ok_or(error!("Incomplete MadaraDex chapter"))?;
+				if seen.insert(chapter.key.clone()) && (show_locked || !chapter.locked) {
+					chapters.push(chapter);
+				}
+			}
+			let next = html
+				.select_first(".mdxr-chapter-toolbar a[rel=next]")
+				.and_then(|a| a.attr("abs:href"));
+			if seen.len() == before && (before > 0 || next.is_some()) {
+				bail!("MadaraDex returned an empty or repeated chapter page");
+			}
+			let Some(next) = next else { break };
+			let next = next.split('#').next().unwrap_or_default();
+			if !next.starts_with(&url) || !next.contains("mdxr_chapter_page=") {
+				bail!("Invalid MadaraDex chapter page");
+			}
+			if needs_details && before == 0 {
+				send_partial_result(&manga);
+			}
+			html = helpers::checked(self.send_request(params, Request::get(next)?)?)?.get_html()?;
+		}
+		manga.chapters = Some(chapters);
+		Ok(manga)
 	}
 
 	fn get_page_list(&self, params: &Params, _manga: Manga, chapter: Chapter) -> Result<Vec<Page>> {
