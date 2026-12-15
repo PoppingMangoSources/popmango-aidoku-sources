@@ -132,6 +132,18 @@ class CardRuleTests(unittest.TestCase):
         )
         self.assertTrue(any('full details' in failure for failure in self.cards(text)))
 
+    def test_pasted_link_only_returns_the_compacted_result(self):
+        text = (
+            "fn get_search_manga_list(&self) -> Result<MangaPageResult> {\n"
+            "    if let Ok(manga) = self.get_manga_update(m, true, false) {\n"
+            "        return Ok(MangaPageResult { entries: vec![compact(manga)], has_next_page: false });\n"
+            "    }\n}\n"
+        )
+        self.assertEqual(self.cards(text), [])
+        for other in ["manga", "compact(other)", "compact(manga), other"]:
+            checks.failures.clear()
+            self.assertTrue(any("full details" in f for f in self.cards(text.replace("compact(manga)", other))))
+
     def multi_language(self, base_json):
         path = self.source / 'res/source.json'
         path.parent.mkdir(parents=True, exist_ok=True)

@@ -301,7 +301,15 @@ def check_cards(path: Path, text: str) -> None:
             fail(path, f"line {line} gives a home row a subtitle; only the big scroller shows details")
     body = SEARCH_BODY.search(text)
     if body and "get_manga_update(" in body.group(1):
-        fail(path, "search returns a series' full details as a card; look it up compactly instead")
+        # A pasted link can fetch details and return only the compact card.
+        search = body.group(1)
+        compact = re.search(
+            r"let\s+Ok\((\w+)\)\s*=\s*self\.get_manga_update\(.*?\)\s*\{\s*"
+            r"return Ok\(MangaPageResult\s*\{\s*entries:\s*vec!\[compact\(\1\)\]",
+            search, re.S,
+        )
+        if not compact or search.count("get_manga_update(") != 1:
+            fail(path, "search returns a series' full details as a card; look it up compactly instead")
     body = PAGE_LIST_BODY.search(text)
     if body and LOCKED_BAIL.search(body.group(1)):
         fail(path, "the reader rejects a locked chapter before requesting it; let the site's page decide (kkantan)")
