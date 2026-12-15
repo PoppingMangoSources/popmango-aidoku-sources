@@ -32,11 +32,11 @@ fn check_home(home: HomeLayout) {
 			.collect::<Vec<_>>(),
 		[
 			"Featured",
-			"Popular Today",
+			"Top 10 in All",
 			"Latest Novel Updates",
-			"New Series",
+			"Popular Today",
 			"Latest Comic Updates",
-			"Top 10 in All"
+			"New Series"
 		]
 	);
 	let HomeComponentValue::BigScroller { entries, .. } = &rows[0].value else {
@@ -47,7 +47,7 @@ fn check_home(home: HomeLayout) {
 			.iter()
 			.any(|m| m.description.is_some() && m.cover.is_some())
 	);
-	for i in [1, 3] {
+	for i in [3, 5] {
 		assert!(
 			matches!(&rows[i].value, HomeComponentValue::Scroller { entries, .. } if !entries.is_empty())
 		);
@@ -69,7 +69,7 @@ fn check_home(home: HomeLayout) {
 		}
 	}
 	assert!(
-		matches!(&rows[5].value, HomeComponentValue::MangaList { ranking: true, page_size: Some(5), entries, .. } if entries.len() == 10)
+		matches!(&rows[1].value, HomeComponentValue::MangaList { ranking: true, page_size: Some(4), entries, .. } if entries.len() == 10)
 	);
 }
 

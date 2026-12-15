@@ -35,11 +35,11 @@ impl Impl for NovelDex {
 			vinetheme::home::parse(body, params)?,
 			&[
 				("Featured", None),
-				("Popular Today", None),
+				("Top 10 in All", Some(4)),
 				("Latest Novel Updates", None),
-				("New Series", None),
+				("Popular Today", None),
 				("Latest Comic Updates", None),
-				("Top 10 in All", Some(5)),
+				("New Series", None),
 			],
 		))
 	}
