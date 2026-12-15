@@ -152,7 +152,7 @@ that shipped:
 - [ ] Home sections in the site's order; banners as `LinkValue::Manga` with sizes set when fixed
 - [ ] Every home feed honours the same settings as browse — check what the feed endpoint
       accepts before filtering locally
-- [ ] Home components `page_size` ≤ 5; one request per section; no per-card fan-out
+- [ ] Home components `page_size` ≤ 5 (8 for ManhuaRMTL’s Latest Manga Updates); one request per section; no per-card fan-out
 - [ ] Settings read only in `settings.rs`; a cleared multi-select means "nothing", not "all"
 - [ ] Chapter deduplication removes excluded groups first, honors ordered group preferences,
       and preserves the winning group's same-number parts and unnumbered chapters; equal

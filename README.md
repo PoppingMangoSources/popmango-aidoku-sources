@@ -5,7 +5,7 @@
 <p align="center">
   <img src="media/badge-platform.svg" alt="iOS / iPadOS" height="28"/>
   <img src="media/badge-aidoku.svg" alt="Aidoku 0.8+" height="28"/>
-  <img src="media/badge-sources.svg" alt="11 sources" height="28"/>
+  <img src="media/badge-sources.svg" alt="18 sources" height="28"/>
   <img src="media/badge-unofficial.svg" alt="Best effort, not maintained 24/7" height="28"/>
 </p>
 
@@ -38,14 +38,18 @@ These are Aidoku sources for sites that aren't in [Aidoku Community sources](htt
 
 ## Route select
 
-<sub><b>12 routes</b> in this repository. Add the whole repository with the button up top, or tap <b>Choose route</b> to install one source on its own.</sub>
+<sub><b>18 routes</b> in this repository. Add the whole repository with the button up top, or tap <b>Choose route</b> to install one source on its own.</sub>
 
 ### Manga, manhwa & manhua
 
 <table>
 <tr>
+<td align="center" width="50%"><img src="sources/ar.aasq/res/icon.png" width="64"/><br/><b>3asq</b><br/><sub><a href="https://3asq.online">3asq.online</a></sub><br/><img src="media/heat-0.svg" alt="All Ages" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/ar.aasq-v4.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/ar.aasq-v4.aix">.aix (v4)</a></sub></td>
 <td align="center" width="50%"><img src="media/sources/chikari.png" width="64"/><br/><b>Chikari</b><br/><sub><a href="https://chikari.moe">chikari.moe</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.chikari-v10.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.chikari-v10.aix">.aix (v10)</a></sub></td>
+</tr>
+<tr>
 <td align="center" width="50%"><img src="sources/en.desirescans/res/icon.png" width="64"/><br/><b>DesireScans</b><br/><sub><a href="https://desirescans.com">desirescans.com</a></sub><br/><img src="media/heat-2.svg" alt="18+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.desirescans-v1.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.desirescans-v1.aix">.aix (v1)</a></sub></td>
+<td align="center" width="50%"><img src="sources/en.madaradex/res/icon.png" width="64"/><br/><b>MadaraDex</b><br/><sub><a href="https://madaradex.org">madaradex.org</a></sub><br/><img src="media/heat-2.svg" alt="18+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.madaradex-v1.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.madaradex-v1.aix">.aix (v1)</a></sub></td>
 </tr>
 <tr>
 <td align="center" width="50%"><img src="sources/en.mangaberri/res/icon.png" width="64"/><br/><b>MangaBerri</b><br/><sub><a href="https://mangaberri.com">mangaberri.com</a></sub><br/><img src="media/heat-2.svg" alt="18+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangaberri-v9.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangaberri-v9.aix">.aix (v9)</a></sub></td>
@@ -57,6 +61,10 @@ These are Aidoku sources for sites that aren't in [Aidoku Community sources](htt
 </tr>
 <tr>
 <td align="center" width="50%"><img src="media/sources/mangatown.png" width="64"/><br/><b>MangaTown</b><br/><sub><a href="https://www.mangatown.com">mangatown.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangatown-v8.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangatown-v8.aix">.aix (v8)</a></sub></td>
+<td align="center" width="50%"><img src="sources/en.manhuarmtl/res/icon.png" width="64"/><br/><b>ManhuaRMTL</b><br/><sub><a href="https://manhuarmtl.com">manhuarmtl.com</a></sub><br/><img src="media/heat-2.svg" alt="18+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.manhuarmtl-v1.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.manhuarmtl-v1.aix">.aix (v1)</a></sub></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="sources/es.marmota/res/icon.png" width="64"/><br/><b>Marmota Comics</b><br/><sub><a href="https://marmota.me">marmota.me</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/es.marmota-v1.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/es.marmota-v1.aix">.aix (v1)</a></sub></td>
 <td align="center" width="50%"><img src="sources/en.reimanga/res/icon.png" width="64"/><br/><b>ReiManga</b><br/><sub><a href="https://reimanga.net">reimanga.net</a></sub><br/><img src="media/heat-2.svg" alt="18+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.reimanga-v6.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.reimanga-v6.aix">.aix (v6)</a></sub></td>
 </tr>
 <tr>

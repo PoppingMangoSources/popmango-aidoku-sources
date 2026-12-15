@@ -923,6 +923,13 @@ class SurvivingMutantTests(unittest.TestCase):
         self.assertTrue(self.outcome(checks.check_api_use, path, bad))
         self.assertEqual(self.outcome(checks.check_api_use, path, 'let x: T = Request::get(url)?.json_owned()?;\n'), [])
 
+    def test_manhuarmtl_latest_page_size(self):
+        self.source = self.source.rename(self.source.with_name('en.manhuarmtl'))
+        lib = self.source / 'src/lib.rs'
+        for kind, size, allowed in [('MangaChapterList', 8, True), ('MangaChapterList', 9, False), ('MangaList', 8, False)]:
+            lib.write_text(f'let row = HomeComponentValue::{kind} {{ page_size: Some({size}) }};\n')
+            self.assertEqual(not self.outcome(checks.check_rust, self.source, True), allowed)
+
     def test_rust_line_rules(self):
         (self.source / 'src/settings.rs').write_text('fn a() {}\n')
         lib = self.source / 'src/lib.rs'
