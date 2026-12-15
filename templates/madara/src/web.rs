@@ -1,45 +1,78 @@
 use aidoku::{
 	Page, PageContent, PageContext, Result,
 	alloc::{String, Vec, string::ToString},
-	imports::{js::WebView, net::Request},
+	imports::{js::WebView, net::Request, std::sleep},
 	prelude::*,
 };
 use core::cell::RefCell;
 
-// Keep one chapter open so lazy pages render on demand, including after a reader restart.
+struct ChapterView {
+	url: String,
+	view: WebView,
+	count: usize,
+}
+
+// A navigation can finish before the site installs the chapter or redirects to the reader.
+const PAGE_COUNT: &str = r#"(() => {
+	if (document.documentElement.classList.contains('mdxr-age-required')) return 'age';
+	if (document.readyState === 'loading') return '0';
+	const pages = document.querySelectorAll('.mdxr-reader-page, .reading-content .page-break');
+	return String(pages.length || document.querySelectorAll('canvas.mrm-v10-canvas, img.wp-manga-chapter-img').length);
+})()"#;
+
+impl ChapterView {
+	fn open(url: &str) -> Result<Self> {
+		let view = WebView::new();
+		view.load(Request::get(url)?.header("Cache-Control", "no-cache"))?;
+		let mut previous = 0;
+		for _ in 0..15 {
+			sleep(1);
+			let Ok(value) = view.eval(PAGE_COUNT) else {
+				continue;
+			};
+			if value == "age" {
+				bail!("Complete the site's age confirmation in Web View, then reopen the chapter.");
+			}
+			let count = value.parse::<usize>().unwrap_or_default();
+			if count > 0 && count == previous {
+				return Ok(Self {
+					url: url.into(),
+					view,
+					count,
+				});
+			}
+			previous = count;
+		}
+		let title = view.eval("document.title").unwrap_or_default();
+		bail!(
+			"Reader did not become ready within 15 seconds. Page: {title}. Check the chapter in Web View."
+		)
+	}
+}
+
 #[derive(Default)]
-pub struct WebReader(RefCell<Option<(String, WebView)>>);
+pub struct WebReader(RefCell<Option<ChapterView>>);
 
 impl WebReader {
-	fn with_chapter<T>(&self, url: &str, read: impl FnOnce(&WebView) -> Result<T>) -> Result<T> {
+	fn with_chapter<T>(
+		&self,
+		url: &str,
+		read: impl FnOnce(&ChapterView) -> Result<T>,
+	) -> Result<T> {
 		let mut current = self.0.borrow_mut();
-		if let Some((key, view)) = current.as_ref()
-			&& key == url
+		if let Some(chapter) = current.as_ref()
+			&& chapter.url == url
 		{
-			return read(view);
+			return read(chapter);
 		}
-		let view = WebView::new();
-		view.load_blocking(Request::get(url)?)?;
-		let value = read(&view)?;
-		*current = Some((url.into(), view));
+		let chapter = ChapterView::open(url)?;
+		let value = read(&chapter)?;
+		*current = Some(chapter);
 		Ok(value)
 	}
 
 	pub fn pages(&self, url: String) -> Result<Vec<Page>> {
-		let count = self.with_chapter(&url, |view| {
-			if view.eval(
-				"document.documentElement.classList.contains('mdxr-age-required') ? 'pending' : 'ready'",
-			)? == "pending"
-			{
-				bail!("Complete the site's age confirmation in Web View, then reopen the chapter.");
-			}
-			let count = view.eval(
-				"document.querySelectorAll('.reading-content .page-break, .mdxr-reader-page').length",
-			)?;
-			count.parse::<usize>().ok().filter(|&n| n > 0).ok_or(error!(
-				"No pages found. Open the chapter in Web View and retry."
-			))
-		})?;
+		let count = self.with_chapter(&url, |chapter| Ok(chapter.count))?;
 		Ok((0..count)
 			.map(|index| Page {
 				content: PageContent::url_context(
@@ -71,8 +104,8 @@ impl WebReader {
 		{
 			bail!("Invalid chapter URL");
 		}
-		let src = self.with_chapter(chapter, |view| {
-			Ok(view.eval_async(&format!("({render})({index})"))?)
+		let src = self.with_chapter(chapter, |session| {
+			Ok(session.view.eval_async(&format!("({render})({index})"))?)
 		})?;
 		if !src.starts_with("data:image/") && !src.starts_with("https://") {
 			bail!("The reader did not load page {}", index + 1);
