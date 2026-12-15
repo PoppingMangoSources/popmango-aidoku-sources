@@ -683,8 +683,10 @@ def unbumped_upstream_change(source: Path, base: str, prefix: str) -> bool:
     # A lockfile sync keeps its upstream version, and so does a consumer a template change doesn't
     # fix: it only declares the app version the rebuilt template needs (#940).
     changed = set(git("diff", "--name-only", base, "--", prefix).splitlines())
+    if not changed:
+        return True
     metadata = prefix + "/res/source.json"
-    if not changed or not changed <= {prefix + "/Cargo.lock", metadata}:
+    if not changed <= {prefix + "/Cargo.lock", metadata}:
         return False
     if metadata not in changed:
         return True
