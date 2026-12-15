@@ -16,6 +16,7 @@ mod imp;
 mod markdown;
 mod models;
 pub mod settings;
+pub mod web;
 
 pub use imp::Impl;
 
