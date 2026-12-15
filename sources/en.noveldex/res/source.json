@@ -2,9 +2,9 @@
 	"info": {
 		"id": "en.noveldex",
 		"name": "NovelDex",
-		"version": 1,
+		"version": 2,
 		"url": "https://noveldex.io",
-		"contentRating": 1,
+		"contentRating": 2,
 		"languages": [
 			"en"
 		],
