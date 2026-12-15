@@ -7,7 +7,7 @@
 				"key": "adultContent",
 				"title": "Adult Content",
 				"values": ["", "0", "1"],
-				"titles": ["All", "None adult content", "Only adult content"],
+				"titles": ["All", "None adult content", "Solo Contenido Adulto"],
 				"default": "0",
 				"refreshes": ["content"]
 			}

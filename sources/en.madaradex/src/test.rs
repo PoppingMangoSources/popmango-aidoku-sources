@@ -38,6 +38,31 @@ fn live_home_and_search() {
 			.entries
 			.is_empty()
 	);
+	let ranged = site
+		.get_search_manga_list(
+			&params,
+			None,
+			1,
+			vec![FilterValue::Range {
+				id: "chapters".into(),
+				from: Some(100.0),
+				to: None,
+			}],
+		)
+		.unwrap();
+	assert!(!ranged.entries.is_empty());
+	let popular = site
+		.get_manga_list(
+			&params,
+			Listing {
+				id: "popular".into(),
+				name: "Popular This Week".into(),
+				..Default::default()
+			},
+			1,
+		)
+		.unwrap();
+	assert!(!popular.entries.is_empty());
 }
 
 #[aidoku_test]
@@ -56,7 +81,11 @@ fn live_details() {
 		)
 		.unwrap();
 	assert!(!series.title.is_empty() && series.cover.is_some());
+	assert_ne!(series.status, aidoku::MangaStatus::Unknown);
+	assert_eq!(series.viewer, Viewer::Webtoon);
+	assert!(series.tags.as_ref().is_some_and(|t| !t.is_empty()));
 	let chapters = series.chapters.unwrap();
 	assert!(chapters.len() >= 290);
+	assert!(chapters[0].date_uploaded.is_some());
 	assert!(chapters.iter().any(|c| c.key.ends_with("/chapter-0/")));
 }

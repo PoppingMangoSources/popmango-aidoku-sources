@@ -1,5 +1,20 @@
 [
 	{
+		"type": "sort",
+		"id": "m_orderby",
+		"title": "Ordenar por",
+		"canAscend": false,
+		"options": [
+			"Relevancia",
+			"Reciente",
+			"A-Z",
+			"Valoración",
+			"Tendencia",
+			"Más vistos",
+			"Nuevos"
+		]
+	},
+	{
 		"type": "multi-select",
 		"id": "status[]",
 		"title": "Status",
@@ -28,7 +43,7 @@
 			"Default",
 			"All",
 			"None adult content",
-			"Only adult content"
+			"Solo Contenido Adulto"
 		],
 		"ids": [
 			"",

@@ -504,31 +504,17 @@
 		]
 	},
 	{
-		"type": "text",
-		"id": "min_chapters",
-		"title": "Minimum chapters",
-		"placeholder": "Any length",
+		"type": "range",
+		"id": "chapters",
+		"title": "Chapters",
+		"min": 0,
 		"hideFromHeader": true
 	},
 	{
-		"type": "text",
-		"id": "max_chapters",
-		"title": "Maximum chapters",
-		"placeholder": "Any length",
-		"hideFromHeader": true
-	},
-	{
-		"type": "text",
-		"id": "year_from",
-		"title": "Year from",
-		"placeholder": "e.g. 2015",
-		"hideFromHeader": true
-	},
-	{
-		"type": "text",
-		"id": "year_to",
-		"title": "Year to",
-		"placeholder": "e.g. 2024",
+		"type": "range",
+		"id": "year",
+		"title": "Year",
+		"min": 1900,
 		"hideFromHeader": true
 	},
 	{

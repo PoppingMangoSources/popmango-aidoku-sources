@@ -99,14 +99,12 @@
 		"options": [
 			"Any format",
 			"Images",
-			"Text / novel",
-			"Video"
+			"Text / novel"
 		],
 		"ids": [
 			"",
 			"manga",
-			"text",
-			"video"
+			"text"
 		]
 	},
 	{
@@ -128,45 +126,24 @@
 		]
 	},
 	{
-		"type": "text",
-		"id": "year_min",
-		"title": "Year from",
-		"placeholder": "Any",
+		"type": "range",
+		"id": "year",
+		"title": "Year",
+		"min": 1900,
 		"hideFromHeader": true
 	},
 	{
-		"type": "text",
-		"id": "year_max",
-		"title": "Year to",
-		"placeholder": "Any",
+		"type": "range",
+		"id": "views",
+		"title": "Views",
+		"min": 0,
 		"hideFromHeader": true
 	},
 	{
-		"type": "text",
-		"id": "views_min",
-		"title": "Minimum views",
-		"placeholder": "Any",
-		"hideFromHeader": true
-	},
-	{
-		"type": "text",
-		"id": "views_max",
-		"title": "Maximum views",
-		"placeholder": "Any",
-		"hideFromHeader": true
-	},
-	{
-		"type": "text",
-		"id": "chapters_min",
-		"title": "Minimum chapters",
-		"placeholder": "Any",
-		"hideFromHeader": true
-	},
-	{
-		"type": "text",
-		"id": "chapters_max",
-		"title": "Maximum chapters",
-		"placeholder": "Any",
+		"type": "range",
+		"id": "chapters",
+		"title": "Chapters",
+		"min": 0,
 		"hideFromHeader": true
 	},
 	{

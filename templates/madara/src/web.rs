@@ -12,22 +12,23 @@ struct ChapterView {
 	count: usize,
 }
 
-// A navigation can finish before the site installs the chapter or redirects to the reader.
-const PAGE_COUNT: &str = r#"(() => {
-	if (document.documentElement.classList.contains('mdxr-age-required')) return 'age';
-	if (document.readyState === 'loading') return '0';
-	const pages = document.querySelectorAll('.mdxr-reader-page, .reading-content .page-break');
-	return String(pages.length || document.querySelectorAll('canvas.mrm-v10-canvas, img.wp-manga-chapter-img').length);
-})()"#;
-
 impl ChapterView {
-	fn open(url: &str) -> Result<Self> {
+	fn open(url: &str, request: Request) -> Result<Self> {
 		let view = WebView::new();
-		view.load(Request::get(url)?.header("Cache-Control", "no-cache"))?;
+		view.load(request.header("Cache-Control", "no-cache"))?;
 		let mut previous = 0;
 		for _ in 0..15 {
 			sleep(1);
-			let Ok(value) = view.eval(PAGE_COUNT) else {
+			// A navigation can finish before the site installs the chapter or redirects to the reader.
+			let Ok(value) = view.eval(
+				r#"(() => {
+					document.querySelector('[data-mdxr-age-accept]')?.click();
+					if (document.documentElement.classList.contains('mdxr-age-required')) return 'age';
+					if (document.readyState === 'loading') return '0';
+					const pages = document.querySelectorAll('.mdxr-reader-page, .reading-content .page-break');
+					return String(pages.length || document.querySelectorAll('canvas.mrm-v10-canvas, img.wp-manga-chapter-img').length);
+				})()"#,
+			) else {
 				continue;
 			};
 			if value == "age" {
@@ -57,6 +58,7 @@ impl WebReader {
 	fn with_chapter<T>(
 		&self,
 		url: &str,
+		open: impl FnOnce(&str) -> Result<Request>,
 		read: impl FnOnce(&ChapterView) -> Result<T>,
 	) -> Result<T> {
 		let mut current = self.0.borrow_mut();
@@ -65,14 +67,18 @@ impl WebReader {
 		{
 			return read(chapter);
 		}
-		let chapter = ChapterView::open(url)?;
+		let chapter = ChapterView::open(url, open(url)?)?;
 		let value = read(&chapter)?;
 		*current = Some(chapter);
 		Ok(value)
 	}
 
-	pub fn pages(&self, url: String) -> Result<Vec<Page>> {
-		let count = self.with_chapter(&url, |chapter| Ok(chapter.count))?;
+	pub fn pages(
+		&self,
+		url: String,
+		open: impl FnOnce(&str) -> Result<Request>,
+	) -> Result<Vec<Page>> {
+		let count = self.with_chapter(&url, open, |chapter| Ok(chapter.count))?;
 		Ok((0..count)
 			.map(|index| Page {
 				content: PageContent::url_context(
@@ -90,9 +96,10 @@ impl WebReader {
 		url: String,
 		context: Option<PageContext>,
 		render: &str,
+		open: impl FnOnce(&str) -> Result<Request>,
 	) -> Result<Request> {
 		let Some(index) = context.as_ref().and_then(|c| c.get("page")) else {
-			return Ok(Request::get(url)?.header("Referer", &format!("{base}/")));
+			return Ok(open(&url)?.header("Referer", &format!("{base}/")));
 		};
 		let index = index
 			.parse::<usize>()
@@ -104,12 +111,15 @@ impl WebReader {
 		{
 			bail!("Invalid chapter URL");
 		}
-		let src = self.with_chapter(chapter, |session| {
+		let src = self.with_chapter(chapter, open, |session| {
 			Ok(session.view.eval_async(&format!("({render})({index})"))?)
 		})?;
-		if !src.starts_with("data:image/") && !src.starts_with("https://") {
-			bail!("The reader did not load page {}", index + 1);
+		if src.starts_with("data:image/") {
+			Ok(Request::get(src)?)
+		} else if src.starts_with("https://") {
+			Ok(Request::get(src)?.header("Referer", chapter))
+		} else {
+			bail!("The reader did not load page {}", index + 1)
 		}
-		Ok(Request::get(src)?.header("Referer", chapter))
 	}
 }

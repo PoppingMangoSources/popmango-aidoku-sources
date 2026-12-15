@@ -653,10 +653,7 @@ def check_rust(source: Path, single_language: bool) -> None:
             if SECTION_BANNER.match(line):
                 fail(path, f"{where} is a decorative divider")
             size = PAGE_SIZE.search(line)
-            # The requested ManhuaRMTL latest carousel has eight rows.
-            latest = (source.name == "en.manhuarmtl" and size and size.group(1) == "8"
-                      and "HomeComponentValue::MangaChapterList" in " ".join(lines[max(0, number - 4):number]))
-            if size and int(size.group(1)) > 5 and not latest:
+            if size and int(size.group(1)) > 5:
                 fail(path, f"{where} sets page_size {size.group(1)}; home components take 5 at most")
             if single_language and CHAPTER_LANGUAGE.search(line):
                 fail(path, f"{where} sets a chapter language on a single-language source")

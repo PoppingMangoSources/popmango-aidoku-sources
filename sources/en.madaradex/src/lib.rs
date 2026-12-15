@@ -1,9 +1,10 @@
 #![no_std]
 use aidoku::{
-	Chapter, FilterValue, HomeComponent, HomeComponentValue, HomeLayout, Manga, MangaPageResult,
-	Page, PageContext, Result, Source, Viewer,
-	alloc::{String, Vec, collections::BTreeSet},
-	imports::{net::Request, std::send_partial_result},
+	Chapter, FilterValue, HomeComponent, HomeComponentValue, HomeLayout, Listing, Manga,
+	MangaPageResult, Page, PageContext, Result, Source, Viewer,
+	alloc::{String, Vec, vec},
+	helpers::uri::QueryParameters,
+	imports::net::Request,
 	prelude::*,
 };
 use madara::{Impl, Madara, Params, helpers, home, web::WebReader};
@@ -20,65 +21,40 @@ impl Impl for MadaraDex {
 		Self::default()
 	}
 
-	fn get_manga_update(
-		&self,
-		params: &Params,
-		mut manga: Manga,
-		needs_details: bool,
-		needs_chapters: bool,
-	) -> Result<Manga> {
-		let url = format!("{}{}", params.base_url, manga.key);
-		let mut html =
-			helpers::checked(self.send_request(params, Request::get(&url)?)?)?.get_html()?;
-		if needs_details {
-			self.apply_manga_details(params, &mut manga, &html, &url);
+	fn params(&self) -> Params {
+		Params {
+			base_url: BASE_URL.into(),
+			source_path: "title".into(),
+			use_new_chapter_endpoint: true,
+			chapter_page_parameter: "mdxr_chapter_page".into(),
+			default_viewer: Viewer::Webtoon,
+			search_manga_url_selector: "h3 a".into(),
+			search_manga_title_selector: "h3 a".into(),
+			details_title_selector: "#mdxr-series-title".into(),
+			details_cover_selector: ".mdxr-series-cover img".into(),
+			details_tag_selector:
+				".mdxr-detail-term[href*='/genre/'], [data-term-group=tags] a.mdxr-detail-term"
+					.into(),
+			details_author_selector: "[data-detail-field=author] a".into(),
+			details_artist_selector: "[data-detail-field=artist] a".into(),
+			details_status_selector: ".mdxr-series-status".into(),
+			details_type_selector: ".mdxr-type-badge".into(),
+			details_description_selector: "#mdxr-summary-text".into(),
+			chapter_title_selector: ".mdxr-chapter-name".into(),
+			chapter_date_selector: ".chapter-release-date".into(),
+			..Default::default()
 		}
-		if !needs_chapters {
-			return Ok(manga);
-		}
+	}
 
-		let mut chapters = Vec::new();
-		let mut seen = BTreeSet::new();
-		let show_locked = madara::settings::show_locked();
-		loop {
-			if html.select_first("#mdxr-chapters").is_none() {
-				bail!("MadaraDex did not return the chapter list");
-			}
-			let before = seen.len();
-			for row in html
-				.select(&params.chapter_selector)
-				.ok_or(error!("Invalid chapter selector"))?
-			{
-				let chapter = self
-					.parse_chapter_element(params, row)
-					.ok_or(error!("Incomplete MadaraDex chapter"))?;
-				if seen.insert(chapter.key.clone()) && (show_locked || !chapter.locked) {
-					chapters.push(chapter);
-				}
-			}
-			let next = html
-				.select_first(".mdxr-chapter-toolbar a[rel=next]")
-				.and_then(|a| a.attr("abs:href"));
-			if seen.len() == before && (before > 0 || next.is_some()) {
-				bail!("MadaraDex returned an empty or repeated chapter page");
-			}
-			let Some(next) = next else { break };
-			let next = next.split('#').next().unwrap_or_default();
-			if !next.starts_with(&url) || !next.contains("mdxr_chapter_page=") {
-				bail!("Invalid MadaraDex chapter page");
-			}
-			if needs_details && before == 0 {
-				send_partial_result(&manga);
-			}
-			html = helpers::checked(self.send_request(params, Request::get(next)?)?)?.get_html()?;
-		}
-		manga.chapters = Some(chapters);
-		Ok(manga)
+	fn modify_request(&self, _params: &Params, request: Request) -> Result<Request> {
+		Ok(request.header("Cookie", "mdxr_age_v1=1"))
 	}
 
 	fn get_page_list(&self, params: &Params, _manga: Manga, chapter: Chapter) -> Result<Vec<Page>> {
 		self.reader
-			.pages(format!("{}{}", params.base_url, chapter.key))
+			.pages(format!("{}{}", params.base_url, chapter.key), |url| {
+				self.modify_request(params, Request::get(url)?)
+			})
 	}
 
 	fn get_image_request(
@@ -88,38 +64,9 @@ impl Impl for MadaraDex {
 		context: Option<PageContext>,
 	) -> Result<Request> {
 		self.reader
-			.request(&params.base_url, url, context, RENDER_PAGE)
-	}
-
-	fn params(&self) -> Params {
-		Params {
-			base_url: BASE_URL.into(),
-			source_path: "title".into(),
-			default_viewer: Viewer::Webtoon,
-			search_manga_url_selector: "h3 a".into(),
-			search_manga_title_selector: "h3 a".into(),
-			details_title_selector: "#mdxr-series-title".into(),
-			details_cover_selector: ".mdxr-series-cover img".into(),
-			details_tag_selector: ".mdxr-detail-term[href*='/genre/']".into(),
-			details_author_selector: "[data-detail-field=author] a".into(),
-			details_artist_selector: "[data-detail-field=artist] a".into(),
-			details_status_selector: ".mdxr-series-status".into(),
-			details_description_selector: "#mdxr-summary-text".into(),
-			chapter_title_selector: ".mdxr-chapter-name".into(),
-			chapter_date_selector: ".chapter-release-date".into(),
-			..Default::default()
-		}
-	}
-
-	fn get_manga_status(&self, status: &str) -> aidoku::MangaStatus {
-		use aidoku::MangaStatus;
-		match status {
-			"Ongoing" => MangaStatus::Ongoing,
-			"Completed" => MangaStatus::Completed,
-			"On Hold" => MangaStatus::Hiatus,
-			"Canceled" => MangaStatus::Cancelled,
-			_ => MangaStatus::Unknown,
-		}
+			.request(&params.base_url, url, context, RENDER_PAGE, |url| {
+				self.modify_request(params, Request::get(url)?)
+			})
 	}
 
 	fn get_manga_content_rating(
@@ -137,6 +84,30 @@ impl Impl for MadaraDex {
 		}
 	}
 
+	fn get_manga_list(
+		&self,
+		params: &Params,
+		listing: Listing,
+		page: i32,
+	) -> Result<MangaPageResult> {
+		let index = match listing.id.as_str() {
+			"latest" => 0,
+			"new" => 1,
+			"popular" => 4,
+			_ => bail!("Unknown listing"),
+		};
+		self.get_search_manga_list(
+			params,
+			None,
+			page,
+			vec![FilterValue::Sort {
+				id: "order".into(),
+				index,
+				ascending: false,
+			}],
+		)
+	}
+
 	fn get_search_manga_list(
 		&self,
 		params: &Params,
@@ -144,7 +115,6 @@ impl Impl for MadaraDex {
 		page: i32,
 		filters: Vec<FilterValue>,
 	) -> Result<MangaPageResult> {
-		use aidoku::helpers::uri::QueryParameters;
 		const SORTS: [&str; 10] = [
 			"latest",
 			"new",
@@ -158,24 +128,38 @@ impl Impl for MadaraDex {
 			"za",
 		];
 		let mut qs = QueryParameters::new();
-		qs.push("mdxr_index", Some("1"));
+		qs.push_encoded("mdxr_index", Some("1"));
 		if query.is_some() {
 			qs.push("q", query.as_deref());
 		}
 		if page > 1 {
-			qs.push("mdxr_page", Some(&format!("{page}")));
+			qs.push_encoded("mdxr_page", Some(&format!("{page}")));
 		}
 		for filter in filters {
 			match filter {
 				FilterValue::Sort { id, index, .. } => {
 					if let Some(sort) = SORTS.get(index as usize) {
-						qs.push(&id, Some(sort));
+						qs.push_encoded(&id, Some(sort));
 					}
 				}
 				FilterValue::Text { id, value } | FilterValue::Select { id, value }
 					if !value.is_empty() =>
 				{
 					qs.push(&id, Some(&value))
+				}
+				FilterValue::Range { id, from, to } => {
+					let (min_id, max_id) = match id.as_str() {
+						"year" => ("year_min", "year_max"),
+						"views" => ("views_min", "views_max"),
+						"chapters" => ("chapters_min", "chapters_max"),
+						_ => continue,
+					};
+					if let Some(value) = from {
+						qs.push_encoded(min_id, Some(&format!("{}", value as i32)));
+					}
+					if let Some(value) = to {
+						qs.push_encoded(max_id, Some(&format!("{}", value as i32)));
+					}
 				}
 				FilterValue::MultiSelect {
 					included, excluded, ..
@@ -211,9 +195,9 @@ impl Impl for MadaraDex {
 		let html = helpers::checked(self.send_request(params, Request::get(&params.base_url)?)?)?
 			.get_html()?;
 		let mut components = Vec::new();
-		for (title, selector) in [
-			("Popular This Week", ".mdxr-popular .mdxr-card"),
-			("New on MadaraDex", ".mdxr-new .mdxr-card"),
+		for (title, id, selector) in [
+			("Popular This Week", "popular", ".mdxr-popular .mdxr-card"),
+			("New on MadaraDex", "new", ".mdxr-new .mdxr-card"),
 		] {
 			let entries: Vec<_> = html
 				.select(selector)
@@ -228,7 +212,11 @@ impl Impl for MadaraDex {
 					subtitle: None,
 					value: HomeComponentValue::Scroller {
 						entries,
-						listing: None,
+						listing: Some(Listing {
+							id: id.into(),
+							name: title.into(),
+							..Default::default()
+						}),
 					},
 				});
 			}
@@ -267,7 +255,11 @@ impl Impl for MadaraDex {
 				value: HomeComponentValue::MangaChapterList {
 					entries,
 					page_size: Some(5),
-					listing: None,
+					listing: Some(Listing {
+						id: "latest".into(),
+						name: "Latest Updates".into(),
+						..Default::default()
+					}),
 				},
 			});
 		}
@@ -288,6 +280,7 @@ register_source!(
 
 const RENDER_PAGE: &str = r#"async index => {
 	const page = document.querySelectorAll('.mdxr-reader-page')[index];
+	if (!page) return '';
 	page.scrollIntoView({block: 'center'});
 	for (let i = 0; i < 80; i++) {
 		const image = page.querySelector('img.wp-manga-chapter-img');

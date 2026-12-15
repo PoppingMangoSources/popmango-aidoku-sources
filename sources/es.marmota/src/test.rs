@@ -38,6 +38,32 @@ fn live_home_and_search() {
 			.entries
 			.is_empty()
 	);
+	let alphabet = site
+		.get_search_manga_list(
+			&params,
+			None,
+			1,
+			vec![aidoku::FilterValue::Sort {
+				id: "m_orderby".into(),
+				index: 2,
+				ascending: false,
+			}],
+		)
+		.unwrap();
+	assert!(!alphabet.entries.is_empty());
+	assert_ne!(alphabet.entries[0].key, first.entries[0].key);
+	let latest = site
+		.get_manga_list(
+			&params,
+			aidoku::Listing {
+				id: "latest".into(),
+				name: "Latest".into(),
+				..Default::default()
+			},
+			1,
+		)
+		.unwrap();
+	assert!(!latest.entries.is_empty());
 }
 
 #[aidoku_test]
@@ -56,8 +82,12 @@ fn live_details() {
 		)
 		.unwrap();
 	assert!(!series.title.is_empty() && series.cover.is_some());
+	assert!(series.authors.as_ref().is_some_and(|a| !a.is_empty()));
+	assert!(series.tags.as_ref().is_some_and(|t| !t.is_empty()));
+	assert_eq!(series.viewer, Viewer::LeftToRight);
 	let chapters = series.chapters.unwrap();
 	assert!(!chapters.is_empty());
+	assert!(chapters[0].date_uploaded.is_some());
 	let pages = site
 		.get_page_list(
 			&params,

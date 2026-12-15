@@ -28,7 +28,7 @@ fn live_home_and_search() {
 	);
 	assert_eq!(rows[1].title.as_deref(), Some("Latest Manga Updates"));
 	assert!(
-		matches!(&rows[1].value,HomeComponentValue::MangaChapterList{entries,page_size:Some(8),..} if entries.iter().any(|e|e.chapter.chapter_number.is_some()&&e.chapter.date_uploaded.is_some()))
+		matches!(&rows[1].value,HomeComponentValue::MangaChapterList{entries,page_size:Some(5),..} if entries.iter().any(|e|e.chapter.chapter_number.is_some()&&e.chapter.date_uploaded.is_some()))
 	);
 	let first = site
 		.get_search_manga_list(&params, None, 1, vec![])
@@ -78,6 +78,50 @@ fn review_home_layout() {
 	assert!(matches!(&rows[0].value,HomeComponentValue::Scroller{entries,..} if entries.len()==1));
 	assert_eq!(rows[1].title.as_deref(), Some("Latest Manga Updates"));
 	assert!(
-		matches!(&rows[1].value,HomeComponentValue::MangaChapterList{entries,page_size:Some(8),..} if entries[0].chapter.chapter_number==Some(1.5)&&entries[0].chapter.date_uploaded.is_some())
+		matches!(&rows[1].value,HomeComponentValue::MangaChapterList{entries,page_size:Some(5),..} if entries[0].chapter.chapter_number==Some(1.5)&&entries[0].chapter.date_uploaded.is_some())
 	);
+}
+
+#[aidoku_test]
+fn review_search_filters() {
+	let site = ManhuaRMTL::new();
+	let params = site.params();
+	let req = ManhuaRMTL::search_request(
+		&params,
+		Some("solo".into()),
+		2,
+		vec![
+			FilterValue::Sort {
+				id: "sort".into(),
+				index: 1,
+				ascending: false,
+			},
+			FilterValue::MultiSelect {
+				id: "genre[]".into(),
+				included: vec!["action".into()],
+				excluded: vec!["horror".into()],
+			},
+			FilterValue::Range {
+				id: "chapters".into(),
+				from: Some(10.0),
+				to: Some(100.0),
+			},
+			FilterValue::Range {
+				id: "year".into(),
+				from: Some(2020.0),
+				to: None,
+			},
+		],
+	)
+	.unwrap();
+	let url = req.url().unwrap();
+	assert!(url.contains("?pg=2&"), "{url}");
+	assert!(url.contains("s=solo"), "{url}");
+	assert!(url.contains("sort=latest"), "{url}");
+	assert!(url.contains("genre%5B%5D=action"), "{url}");
+	assert!(url.contains("exclude_genre%5B%5D=horror"), "{url}");
+	assert!(url.contains("min_chapters=10"), "{url}");
+	assert!(url.contains("max_chapters=100"), "{url}");
+	assert!(url.contains("year_from=2020"), "{url}");
+	assert!(!url.contains("year_to="), "{url}");
 }

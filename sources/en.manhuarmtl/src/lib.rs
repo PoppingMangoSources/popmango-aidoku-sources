@@ -22,7 +22,9 @@ impl Impl for ManhuaRMTL {
 
 	fn get_page_list(&self, params: &Params, _manga: Manga, chapter: Chapter) -> Result<Vec<Page>> {
 		self.reader
-			.pages(format!("{}{}", params.base_url, chapter.key))
+			.pages(format!("{}{}", params.base_url, chapter.key), |url| {
+				self.modify_request(params, Request::get(url)?)
+			})
 	}
 
 	fn get_image_request(
@@ -32,7 +34,9 @@ impl Impl for ManhuaRMTL {
 		context: Option<PageContext>,
 	) -> Result<Request> {
 		self.reader
-			.request(&params.base_url, url, context, RENDER_PAGE)
+			.request(&params.base_url, url, context, RENDER_PAGE, |url| {
+				self.modify_request(params, Request::get(url)?)
+			})
 	}
 
 	fn params(&self) -> Params {
@@ -42,7 +46,13 @@ impl Impl for ManhuaRMTL {
 			order_parameter: "sort".into(),
 			details_title_selector: ".mrm-hero__title".into(),
 			details_cover_selector: ".mrm-hero__cover img".into(),
-			details_tag_selector: ".mrm-chipset--genres a".into(),
+			details_author_selector: ".author-content a, div.manga-authors > a".into(),
+			details_artist_selector: ".artist-content a".into(),
+			details_description_selector:
+				"div.description-summary div.summary__content, .summary__content, div.summary_content div.manga-excerpt"
+					.into(),
+			details_tag_selector: ".mrm-chipset--genres a, .mrm-genres__list a, .tags-content a"
+				.into(),
 			search_page: |page| {
 				if page > 1 {
 					format!("?pg={page}").into()
@@ -66,6 +76,33 @@ impl Impl for ManhuaRMTL {
 		page: i32,
 		filters: Vec<FilterValue>,
 	) -> Result<MangaPageResult> {
+		let req = Self::search_request(params, query, page, filters)?;
+		let html = helpers::checked(self.send_request(params, req)?)?.get_html()?;
+		Ok(MangaPageResult {
+			entries: html
+				.select(&params.search_manga_selector)
+				.into_iter()
+				.flatten()
+				.filter_map(|el| self.parse_manga_element(params, el))
+				.collect(),
+			has_next_page: html.select_first(&params.next_page_selector).is_some(),
+		})
+	}
+
+	fn get_home(&self, params: &Params) -> Result<HomeLayout> {
+		let html = helpers::checked(self.send_request(params, Request::get(&params.base_url)?)?)?
+			.get_html()?;
+		self.parse_home(params, &html)
+	}
+}
+
+impl ManhuaRMTL {
+	fn search_request(
+		params: &Params,
+		query: Option<String>,
+		page: i32,
+		filters: Vec<FilterValue>,
+	) -> Result<Request> {
 		const SORTS: [&str; 14] = [
 			"best_match",
 			"latest",
@@ -111,30 +148,31 @@ impl Impl for ManhuaRMTL {
 						});
 					}
 				}
+				FilterValue::Range { id, from, to } => {
+					let (min_id, max_id) = match id.as_str() {
+						"chapters" => ("min_chapters", "max_chapters"),
+						"year" => ("year_from", "year_to"),
+						_ => continue,
+					};
+					if let Some(value) = from {
+						values.push(FilterValue::Text {
+							id: min_id.into(),
+							value: format!("{}", value as i32),
+						});
+					}
+					if let Some(value) = to {
+						values.push(FilterValue::Text {
+							id: max_id.into(),
+							value: format!("{}", value as i32),
+						});
+					}
+				}
 				other => values.push(other),
 			}
 		}
-		let req = helpers::get_search_request(params, query, page, values)?;
-		let html = helpers::checked(self.send_request(params, req)?)?.get_html()?;
-		Ok(MangaPageResult {
-			entries: html
-				.select(&params.search_manga_selector)
-				.into_iter()
-				.flatten()
-				.filter_map(|el| self.parse_manga_element(params, el))
-				.collect(),
-			has_next_page: html.select_first(&params.next_page_selector).is_some(),
-		})
+		helpers::get_search_request(params, query, page, values)
 	}
 
-	fn get_home(&self, params: &Params) -> Result<HomeLayout> {
-		let html = helpers::checked(self.send_request(params, Request::get(&params.base_url)?)?)?
-			.get_html()?;
-		self.parse_home(params, &html)
-	}
-}
-
-impl ManhuaRMTL {
 	fn parse_home(
 		&self,
 		params: &Params,
@@ -178,7 +216,7 @@ impl ManhuaRMTL {
 				subtitle: None,
 				value: HomeComponentValue::MangaChapterList {
 					entries: latest,
-					page_size: Some(8),
+					page_size: Some(5),
 					listing: Some(aidoku::Listing {
 						id: "latest".into(),
 						name: "Latest Manga Updates".into(),
