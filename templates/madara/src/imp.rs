@@ -56,7 +56,7 @@ pub trait Impl {
 
 	fn parse_manga_element(&self, params: &Params, element: Element) -> Option<Manga> {
 		let url_element = element.select_first(&params.search_manga_url_selector)?;
-		let key = url_element
+		let key: String = url_element
 			.attr("abs:href")?
 			.strip_prefix_or_self(&params.base_url)
 			.into();
@@ -67,6 +67,9 @@ pub trait Impl {
 				element.select_first(&params.search_manga_title_selector)?
 			};
 		let title = title_element.own_text()?;
+		if key.trim_matches('/').trim().is_empty() || title.trim().is_empty() {
+			return None;
+		}
 		let cover = element
 			.select_first(&params.search_manga_cover_selector)
 			.and_then(|img| img.img_attr(params.use_style_images));
@@ -95,14 +98,13 @@ pub trait Impl {
 
 		if needs_chapters {
 			let show_locked = settings::show_locked();
-			let plugin_locked = helpers::plugin_locked_slugs(params, &html);
+			let mut chapters = Vec::new();
 			if !params.chapter_page_parameter.is_empty() {
 				if needs_details {
 					send_partial_result(&manga);
 				}
 				let base = url.strip_suffix('/').unwrap_or(&url);
 				let referer = format!("{}/", params.base_url);
-				let mut chapters = Vec::new();
 				let mut seen = BTreeSet::new();
 				let mut page = 1usize;
 				loop {
@@ -112,22 +114,16 @@ pub trait Impl {
 					))?
 					.header("Referer", &referer)
 					.header("X-Requested-With", "XMLHttpRequest");
-					let response = self.send_request(params, request)?;
-					if page > 1 && response.status_code() == 404 {
-						break;
-					}
-					let page_html = helpers::checked(response)?.get_html()?;
+					let page_html =
+						helpers::checked(self.send_request(params, request)?)?.get_html()?;
 					let before = seen.len();
 					for el in page_html
 						.select(&params.chapter_selector)
 						.ok_or(error!("Invalid chapter selector"))?
 					{
-						let Some(mut chapter) = self.parse_chapter_element(params, el) else {
-							continue;
-						};
-						chapter.locked |=
-							plugin_locked.contains(&helpers::chapter_slug(&chapter.key));
-						if seen.insert(chapter.key.clone()) && (show_locked || !chapter.locked) {
+						if let Some(chapter) = self.parse_chapter_element(params, el)
+							&& seen.insert(chapter.key.clone())
+						{
 							chapters.push(chapter);
 						}
 					}
@@ -137,17 +133,15 @@ pub trait Impl {
 						.into_iter()
 						.flatten()
 						.filter_map(|a| a.attr("href"))
-						.any(|href| {
-							href.split(&next).nth(1).is_some_and(|rest| {
-								rest.is_empty() || !rest.as_bytes()[0].is_ascii_digit()
-							})
-						});
-					if seen.len() == before || !has_next {
+						.any(|href| href.split(['?', '&', '#']).skip(1).any(|part| part == next));
+					if page > 1 && seen.len() == before {
+						bail!("No new chapters on page {page}");
+					}
+					if !has_next {
 						break;
 					}
 					page += 1;
 				}
-				manga.chapters = Some(chapters);
 			} else {
 				let mut chapter_elements = html
 					.select(&params.chapter_selector)
@@ -177,18 +171,16 @@ pub trait Impl {
 						.select(&params.chapter_selector)
 						.ok_or(error!("Invalid chapter selector"))?;
 				}
-				manga.chapters = Some(
-					chapter_elements
-						.filter_map(|el| self.parse_chapter_element(params, el))
-						.map(|mut chapter| {
-							chapter.locked |=
-								plugin_locked.contains(&helpers::chapter_slug(&chapter.key));
-							chapter
-						})
-						.filter(|chapter| show_locked || !chapter.locked)
-						.collect(),
+				chapters.extend(
+					chapter_elements.filter_map(|el| self.parse_chapter_element(params, el)),
 				);
 			}
+			let plugin_locked = helpers::plugin_locked_slugs(params, &html);
+			chapters.retain_mut(|chapter| {
+				chapter.locked |= plugin_locked.contains(&helpers::chapter_slug(&chapter.key));
+				show_locked || !chapter.locked
+			});
+			manga.chapters = Some(chapters);
 		}
 
 		Ok(manga)

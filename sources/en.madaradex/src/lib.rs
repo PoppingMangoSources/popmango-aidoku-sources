@@ -9,23 +9,25 @@ use aidoku::{
 };
 use madara::{Impl, Madara, Params, helpers, home, web::WebReader};
 
+mod reader;
+
 const BASE_URL: &str = "https://madaradex.org";
 
-#[derive(Default)]
 struct MadaraDex {
 	reader: WebReader,
 }
 
 impl Impl for MadaraDex {
 	fn new() -> Self {
-		Self::default()
+		Self {
+			reader: WebReader::new(reader::SETUP),
+		}
 	}
 
 	fn params(&self) -> Params {
 		Params {
 			base_url: BASE_URL.into(),
 			source_path: "title".into(),
-			use_new_chapter_endpoint: true,
 			chapter_page_parameter: "mdxr_chapter_page".into(),
 			default_viewer: Viewer::Webtoon,
 			search_manga_url_selector: "h3 a".into(),
@@ -64,7 +66,7 @@ impl Impl for MadaraDex {
 		context: Option<PageContext>,
 	) -> Result<Request> {
 		self.reader
-			.request(&params.base_url, url, context, RENDER_PAGE, |url| {
+			.request(&params.base_url, url, context, reader::RENDER_PAGE, |url| {
 				self.modify_request(params, Request::get(url)?)
 			})
 	}
@@ -228,15 +230,17 @@ impl Impl for MadaraDex {
 			.filter_map(|item| {
 				let manga = home::card(params, &item, "h3 a", "img")?;
 				let link = item.select_first(".mdxr-chapter-button")?;
+				let url = link.attr("abs:href")?;
+				let key = url.strip_prefix(&*params.base_url)?;
+				if !key.starts_with("/title/") || key == manga.key {
+					return None;
+				}
 				let title = link.select_first(".mdxr-chapter-shortcut-name")?.text()?;
 				let chapter_number = helpers::find_first_f32(&title);
 				Some(aidoku::MangaWithChapter {
 					manga,
 					chapter: Chapter {
-						key: link
-							.attr("abs:href")?
-							.strip_prefix(&*params.base_url)?
-							.into(),
+						key: key.into(),
 						title: helpers::chapter_title(title, chapter_number),
 						chapter_number,
 						date_uploaded: link
@@ -277,41 +281,6 @@ register_source!(
 	DeepLinkHandler,
 	ImageRequestProvider
 );
-
-const RENDER_PAGE: &str = r#"async index => {
-	const pages = document.querySelectorAll('.mdxr-reader-page, .reading-content .page-break');
-	const page = pages.length ? pages[index] : document.querySelectorAll('img.wp-manga-chapter-img')[index];
-	if (!page) return '';
-	const target = page.matches('img[data-mdx-reader-page]') ? page : page.querySelector('img[data-mdx-reader-page]');
-	if (target) target.dispatchEvent(new Event('mdxr:page-focus', { bubbles: true }));
-	for (let i = 0; i < 300; i++) {
-		const retry = document.querySelector('.mdx-image-verification--active .mdx-image-verification__card > button');
-		if (retry && !retry.hidden) {
-			const msg = document.querySelector('#mdx-verification-message')?.textContent?.trim();
-			throw new Error(msg || 'Chapter verification failed on MadaraDex');
-		}
-		const image = page.matches('img') ? page : page.querySelector('img.wp-manga-chapter-img');
-		const src = image?.currentSrc || image?.getAttribute('src') || '';
-		if (/^(https:|data:image\/)/.test(src)) return src;
-		if (src.startsWith('blob:')) {
-			const blob = window.__aidokuBlobs?.get(src) || await (await fetch(src)).blob();
-			window.__aidokuBlobs?.delete(src);
-			return await new Promise((resolve, reject) => {
-				const reader = new FileReader();
-				reader.onload = () => resolve(String(reader.result || ''));
-				reader.onerror = () => reject(new Error('Failed to read page image'));
-				reader.readAsDataURL(blob);
-			});
-		}
-		const canvas = page.matches('canvas') ? page : page.querySelector('canvas');
-		if (canvas?.width > 1 && canvas.height > 1 && !(canvas.width === 300 && canvas.height === 150)) {
-			return canvas.toDataURL('image/jpeg', 0.9);
-		}
-		await new Promise(resolve => setTimeout(resolve, 60));
-	}
-	const msg = document.querySelector('#mdx-verification-message')?.textContent?.trim() || '';
-	throw new Error(msg ? `Verification did not complete: ${msg}` : `Page ${index + 1} did not load`);
-}"#;
 
 #[cfg(test)]
 mod test;
