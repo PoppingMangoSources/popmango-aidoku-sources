@@ -2,7 +2,7 @@
 	"info": {
 		"id": "en.novelping",
 		"name": "NovelPing",
-		"version": 1,
+		"version": 2,
 		"url": "https://novelping.com",
 		"contentRating": 1,
 		"languages": [
@@ -13,19 +13,19 @@
 	"listings": [
 		{
 			"id": "sort/updates",
-			"name": "Latest Release"
+			"name": "Latest Novel Updates"
 		},
 		{
 			"id": "sort/hot",
-			"name": "Hot Novel"
+			"name": "Trending Novels"
 		},
 		{
 			"id": "sort/complete",
-			"name": "Completed Novel"
+			"name": "Completed Novels"
 		},
 		{
 			"id": "sort/popular",
-			"name": "Most Popular"
+			"name": "Popular Novels"
 		}
 	]
 }

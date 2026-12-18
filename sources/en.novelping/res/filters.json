@@ -3672,27 +3672,16 @@
 		"hideFromHeader": true
 	},
 	{
-		"type": "text",
-		"id": "start_year",
-		"title": "From Year",
+		"type": "range",
+		"id": "min_chapters,max_chapters",
+		"title": "Chapters",
+		"min": 1,
 		"hideFromHeader": true
 	},
 	{
-		"type": "text",
-		"id": "end_year",
-		"title": "To Year",
-		"hideFromHeader": true
-	},
-	{
-		"type": "text",
-		"id": "min_chapters",
-		"title": "Minimum Chapters",
-		"hideFromHeader": true
-	},
-	{
-		"type": "text",
-		"id": "max_chapters",
-		"title": "Maximum Chapters",
+		"type": "range",
+		"id": "start_year,end_year",
+		"title": "Year",
 		"hideFromHeader": true
 	}
 ]

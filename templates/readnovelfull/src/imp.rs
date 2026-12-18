@@ -14,7 +14,8 @@ use aidoku::{
 	prelude::*,
 };
 
-// Filter ids are the site's own parameters; an exclusion goes in `{id}_exclude`.
+// Filter ids are the site's own parameters: an exclusion goes in `{id}_exclude`, and a range's id
+// names its lower and upper parameters as `from,to`.
 fn push_filters<'a>(
 	query: &mut QueryParameters,
 	filters: &'a [FilterValue],
@@ -25,15 +26,28 @@ fn push_filters<'a>(
 		match filter {
 			FilterValue::Sort { id, index, .. } => {
 				if let Some(sort) = usize::try_from(*index).ok().and_then(|i| sorts.get(i)) {
-					query.push(id, Some(sort));
+					query.push_encoded(id, Some(sort));
 					set.push(id.as_str());
 				}
 			}
-			FilterValue::Select { id, value } | FilterValue::Text { id, value }
-				if !value.is_empty() =>
-			{
+			FilterValue::Select { id, value } if !value.is_empty() => {
+				query.push_encoded(id, Some(value));
+				set.push(id.as_str());
+			}
+			FilterValue::Text { id, value } if !value.is_empty() => {
 				query.push(id, Some(value));
 				set.push(id.as_str());
+			}
+			FilterValue::Range { id, from, to } => {
+				let Some((from_id, to_id)) = id.split_once(',') else {
+					continue;
+				};
+				for (name, bound) in [(from_id, from), (to_id, to)] {
+					if let Some(bound) = bound {
+						query.push_encoded(name, Some(&(*bound as i64).to_string()));
+						set.push(name);
+					}
+				}
 			}
 			FilterValue::MultiSelect {
 				id,
@@ -70,28 +84,28 @@ pub trait Impl {
 	) -> Result<MangaPageResult> {
 		let keywords = query.as_deref();
 		let mut qs = QueryParameters::new();
-		let path = match (params.search, keywords) {
-			(Search::Separate(_) | Search::Genres(_), Some(keywords)) => {
-				qs.push("keyword", Some(keywords));
+		let path = match params.search {
+			Search::Separate(_) | Search::Genres(_) if keywords.is_some() => {
+				qs.push("keyword", keywords);
 				"search"
 			}
-			(Search::Separate(path), None) => {
+			Search::Separate(path) => {
 				push_filters(&mut qs, &filters, Self::SORTS);
 				path
 			}
-			(Search::Combined(path, defaults), _) => {
+			Search::Combined(path, defaults) => {
 				if keywords.is_some() {
 					qs.push("keyword", keywords);
 				}
 				let set = push_filters(&mut qs, &filters, Self::SORTS);
 				for (id, value) in defaults {
 					if !set.contains(id) {
-						qs.push(id, Some(value));
+						qs.push_encoded(id, Some(value));
 					}
 				}
 				path
 			}
-			(Search::Genres(list), None) => {
+			Search::Genres(list) => {
 				let genre = filters.iter().find_map(|filter| match filter {
 					FilterValue::Select { id, value } if id == "genre" && !value.is_empty() => {
 						Some(format!("genre/{value}"))
@@ -103,7 +117,7 @@ pub trait Impl {
 			}
 		};
 		if page > 1 {
-			qs.push("page", Some(&page.to_string()));
+			qs.push_encoded("page", Some(&page.to_string()));
 		}
 		let separator = if path.contains('?') { '&' } else { '?' };
 		self.parse_list(
@@ -160,7 +174,7 @@ pub trait Impl {
 			.select_first("#article, #chapter-content, #chr-content")
 			.ok_or(error!("Chapter text not found"))?;
 		// Ads and scripts sit in their own blocks between the paragraphs.
-		if let Some(blocks) = content.select("div, script, ins") {
+		if let Some(blocks) = content.select("div, script, ins, subtxt") {
 			blocks.remove();
 		}
 		let text = markdown::parse(&content);

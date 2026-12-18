@@ -51,10 +51,11 @@ pub fn list_url(params: &Params, path: &str, page: i32) -> String {
 	}
 }
 
-/// The novel slug and chapter key a site link names.
 pub fn link_keys(params: &Params, url: &str) -> Option<(String, Option<String>)> {
-	let path = url.split_once("://").map_or(url, |(_, rest)| rest);
-	let path = path[path.find('/')?..].split(['?', '#']).next()?;
+	let path = url
+		.strip_prefix(&*params.base_url)?
+		.split(['?', '#'])
+		.next()?;
 	let path = path.strip_prefix(params.novel_path)?;
 	let path = if params.html_pages {
 		path.strip_suffix(".html")?
@@ -90,7 +91,6 @@ pub fn fallback_cover(params: &Params, key: &str) -> Option<String> {
 	params.covers.map(|covers| format!("{covers}{key}.jpg"))
 }
 
-/// Cards in the restyled theme's `div.li` boxes.
 pub fn styled_cards(params: &Params, items: Option<ElementList>) -> Vec<Manga> {
 	items
 		.into_iter()
@@ -121,7 +121,6 @@ fn ancestor(element: &Element, class: &str) -> Option<Element> {
 	None
 }
 
-/// Cards from the original theme's title links, each in a `div.row` with its cover.
 pub fn row_cards(params: &Params, links: Option<ElementList>) -> Vec<Manga> {
 	links
 		.into_iter()
@@ -154,7 +153,6 @@ pub fn has_next_page(params: &Params, html: &Document) -> bool {
 	.is_some()
 }
 
-/// Splits "Chapter 12: Title" into its number and title. A name without the label stays whole.
 pub fn chapter_name(name: &str) -> (Option<f32>, Option<String>) {
 	let name = name.trim();
 	let whole = (!name.is_empty()).then(|| name.to_string());
@@ -186,7 +184,6 @@ pub fn chapter(params: &Params, url: &str, name: &str) -> Option<Chapter> {
 	})
 }
 
-/// The novel page, sized to list as many chapters as it can.
 pub fn novel_page(params: &Params, slug: &str) -> Result<Document> {
 	let url = novel_url(params, slug);
 	html(&match params.chapters {
@@ -204,7 +201,6 @@ fn page_chapters(params: &Params, html: &Document) -> Vec<Chapter> {
 		.collect()
 }
 
-/// Every chapter, newest first. `page` is the novel page when the list needs it.
 pub fn chapters(params: &Params, slug: &str, page: Option<&Document>) -> Result<Vec<Chapter>> {
 	let mut chapters: Vec<Chapter> = match params.chapters {
 		Chapters::Paged => {

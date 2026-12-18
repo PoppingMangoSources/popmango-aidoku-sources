@@ -45,10 +45,11 @@ fn review_link_keys() {
 		keys("a-slug", None)
 	);
 	assert_eq!(
-		link_keys(&html, "/a-slug/chapter-01-start.html"),
+		link_keys(&html, "https://example.com/a-slug/chapter-01-start.html"),
 		keys("a-slug", Some("chapter-01-start"))
 	);
 	assert_eq!(link_keys(&html, "https://example.com/hot-novel"), None);
+	assert_eq!(link_keys(&html, "https://other.com/a-slug.html"), None);
 }
 
 #[aidoku_test]
@@ -159,5 +160,19 @@ fn review_original_home_layout() {
 			named("Latest Release", "sort/updates"),
 			named("Novel Completed", "sort/complete"),
 		]
+	);
+}
+
+// Underline, strikethrough and dash scene breaks the site writes into chapters.
+#[aidoku_test]
+fn review_chapter_markdown() {
+	let html = aidoku::imports::html::Html::parse(
+		r#"<div id="article"><p>One <u>under</u> <s>gone</s> <del>cut</del> 1-2</p><p>-----</p><center>Fin</center></div>"#,
+	)
+	.unwrap();
+	let content = html.select_first("#article").unwrap();
+	assert_eq!(
+		markdown::parse(&content),
+		"One __under__ ~~gone~~ ~~cut~~ 1-2\n\n---\n\nFin"
 	);
 }

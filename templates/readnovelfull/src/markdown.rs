@@ -23,6 +23,12 @@ impl Markdown {
 			if index > 0 {
 				self.end_line();
 			}
+			// A line of dashes is the site's scene break.
+			let trimmed = part.trim();
+			if self.line.is_empty() && trimmed.len() >= 3 && trimmed.bytes().all(|b| b == b'-') {
+				self.paragraphs.push("---".into());
+				continue;
+			}
 			for c in part.chars() {
 				// Spaces stay outside markers, since "** word**" isn't bold.
 				if c.is_whitespace() {
@@ -109,6 +115,8 @@ impl Markdown {
 			}
 			"strong" | "b" => self.emphasis("**", child),
 			"em" | "i" => self.emphasis("*", child),
+			"u" => self.emphasis("__", child),
+			"s" | "strike" | "del" => self.emphasis("~~", child),
 			"h1" | "h2" | "h3" | "h4" | "h5" | "h6" => {
 				self.end_line();
 				let hashes = &"######"[..usize::from(tag.as_bytes()[1] - b'0')];
@@ -120,7 +128,7 @@ impl Markdown {
 				}
 				self.end_line();
 			}
-			"p" | "div" => {
+			"p" | "div" | "center" => {
 				self.end_line();
 				self.element(child);
 				self.end_line();

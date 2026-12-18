@@ -2,7 +2,7 @@
 	"info": {
 		"id": "en.novelfull",
 		"name": "NovelFull",
-		"version": 1,
+		"version": 2,
 		"url": "https://novelfull.net",
 		"contentRating": 1,
 		"languages": [
@@ -13,19 +13,22 @@
 	"listings": [
 		{
 			"id": "latest-release-novel",
-			"name": "Latest Release"
+			"name": "Latest Release Novels"
 		},
 		{
 			"id": "hot-novel",
-			"name": "Hot Novel"
+			"name": "Hot Novels"
 		},
 		{
 			"id": "most-popular",
-			"name": "Most Popular"
+			"name": "Most Popular Novels"
 		},
 		{
 			"id": "completed-novel",
 			"name": "Completed Novels"
 		}
-	]
+	],
+	"config": {
+		"hidesFiltersWhileSearching": true
+	}
 }

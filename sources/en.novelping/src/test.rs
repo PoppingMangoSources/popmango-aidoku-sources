@@ -84,7 +84,12 @@ fn live_filters() {
 	let all = keys(&search(None, 1, vec![]));
 	// The site caches an include and an exclusion of one genre under the same key, so the
 	// exclusion also sets another minimum.
-	let genre = |included: Vec<String>, excluded: Vec<String>, min: &str| {
+	let range = |id: &str, from: Option<f32>, to: Option<f32>| FilterValue::Range {
+		id: id.into(),
+		from,
+		to,
+	};
+	let genre = |included: Vec<String>, excluded: Vec<String>, min: f32| {
 		keys(&search(
 			None,
 			1,
@@ -94,15 +99,12 @@ fn live_filters() {
 					included,
 					excluded,
 				},
-				FilterValue::Text {
-					id: "min_chapters".into(),
-					value: min.into(),
-				},
+				range("min_chapters,max_chapters", Some(min), None),
 			],
 		))
 	};
-	let romance = genre(vec!["ROMANCE".into()], vec![], "1");
-	let without = genre(vec![], vec!["ROMANCE".into()], "2");
+	let romance = genre(vec!["ROMANCE".into()], vec![], 1.0);
+	let without = genre(vec![], vec!["ROMANCE".into()], 2.0);
 	assert!(!romance.is_empty() && !without.is_empty());
 	assert!(romance.iter().all(|key| !without.contains(key)));
 	let completed = keys(&search(
@@ -118,12 +120,21 @@ fn live_filters() {
 	let long = keys(&search(
 		None,
 		1,
-		vec![FilterValue::Text {
-			id: "min_chapters".into(),
-			value: "3000".into(),
-		}],
+		vec![range("min_chapters,max_chapters", Some(3000.0), None)],
 	));
 	assert_ne!(long, all);
+	let short = keys(&search(
+		None,
+		1,
+		vec![range("min_chapters,max_chapters", None, Some(20.0))],
+	));
+	assert!(!short.is_empty() && short.iter().all(|key| !long.contains(key)));
+	let old = keys(&search(
+		None,
+		1,
+		vec![range("start_year,end_year", Some(2000.0), Some(2010.0))],
+	));
+	assert!(!old.is_empty() && old != all);
 	assert!(
 		search(
 			None,

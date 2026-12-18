@@ -2,7 +2,7 @@
 	"info": {
 		"id": "en.freewebnovel",
 		"name": "FreeWebNovel",
-		"version": 4,
+		"version": 5,
 		"url": "https://freewebnovel.com",
 		"contentRating": 1,
 		"languages": [
@@ -13,7 +13,7 @@
 	"listings": [
 		{
 			"id": "sort/latest-release",
-			"name": "Latest Release"
+			"name": "Latest Release Novels"
 		},
 		{
 			"id": "sort/latest-novel",
@@ -21,11 +21,14 @@
 		},
 		{
 			"id": "sort/most-popular",
-			"name": "Most Popular"
+			"name": "Most Popular Novels"
 		},
 		{
 			"id": "sort/completed-novel",
 			"name": "Completed Novels"
 		}
-	]
+	],
+	"config": {
+		"hidesFiltersWhileSearching": true
+	}
 }
