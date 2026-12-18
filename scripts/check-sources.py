@@ -120,6 +120,7 @@ LONG_LISTING_NAME = re.compile(r"\bChapter Updates$|\bAdded Titles$", re.I)
 COMMERCIAL_CONTROL = re.compile(r"price|pricing|discount|sale|purchase|payment|coin|currency|paid", re.I)
 GENRE_FILTER_ID = re.compile(r"(?:^|_)(?:genres?|tags?)$", re.I)
 # NovelPing's chapter and year bounds went up as four text boxes; review asked for range filters.
+MAIN_FILTER = re.compile(r"^(?:type|status|nsfw|adult)\b|\b(?:content rating|adult content)\b", re.I)
 RANGE_BOUNDS = (("min_", "max_"), ("start_", "end_"), ("from_", "to_"), ("_min", "_max"), ("_from", "_to"))
 CHAPTER_VISIBILITY = re.compile(r"(?:hide|exclude|skip).*?(?:paid|locked|premium).*?chapter|(?:paid|locked|premium).*?chapter.*?(?:hide|exclude|skip)", re.I)
 
@@ -167,6 +168,10 @@ def check_filters_json(path: Path, rating: object = None) -> None:
         named = [str(option) for option in item.get("options", []) if re.search("[A-Za-z]", str(option))]
         if item.get("isGenre") and len(named) > 1 and all(option == option.lower() for option in named):
             note(path, f"{name!r} lists every genre in lowercase; title-case the options and keep the site's values in ids, unless the site shows them lowercase")
+        # kkantan on MadaraDex: type, status and adult content are typical header filters.
+        if (item.get("type") in ("select", "multi-select") and item.get("hideFromHeader")
+                and MAIN_FILTER.search(f"{item.get('id', '')} {item.get('title', '')}")):
+            note(path, f"{name!r} is a main filter hidden from the header; keep type, status and adult content in it")
         if item.get("type") == "check" and not item.get("hideFromHeader"):
             fail(path, f"check {name!r} shows in the filters header; set hideFromHeader")
         if (item.get("type") == "check" and not item.get("name")

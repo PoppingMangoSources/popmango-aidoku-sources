@@ -223,6 +223,20 @@ class CardRuleTests(unittest.TestCase):
             checks.check_filters_json(path)
             self.assertEqual(any('isGenre, so tapped' in f for f in checks.failures), failed, item)
 
+    def test_hidden_main_filter_noted(self):
+        path = self.source / 'res/filters.json'
+        cases = [
+            ({"type": "select", "id": "status", "title": "Status", "hideFromHeader": True, "options": ["Any"]}, True),
+            ({"type": "select", "id": "nsfw", "title": "Adult content", "hideFromHeader": True, "options": ["Any"]}, True),
+            ({"type": "select", "id": "status", "title": "Status", "options": ["Any"]}, False),
+            ({"type": "select", "id": "format", "title": "Format", "hideFromHeader": True, "options": ["Any"]}, False),
+        ]
+        for item, noted in cases:
+            checks.notes.clear()
+            path.write_text(json.dumps([item], indent='\t') + '\n')
+            checks.check_filters_json(path)
+            self.assertEqual(any('main filter hidden' in n for n in checks.notes), noted, item)
+
     def test_paired_text_bounds_fail(self):
         path = self.source / 'res/filters.json'
         cases = [

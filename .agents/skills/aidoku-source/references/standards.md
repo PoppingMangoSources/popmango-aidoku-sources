@@ -85,6 +85,7 @@ matching the website. Expect the same on any source whose site offers them.
 | What was flagged | The rule |
 |---|---|
 | The "Has Chapters" check sat in the filters header | Set `"hideFromHeader": true` on toggles and other secondary options, so the header keeps to the main filters. |
+| MadaraDex hid nearly every filter ("why are most filters hidden from the header? type, status, and adult content all at least seem like they could be in the header, since those are typical filters other sources have", #981) | Keep the main selects (type, status, content rating or adult content) in the header; hide text inputs, ranges, match modes and minor selects. `check-sources.py` notes a hidden type, status or adult select; Madara consumers merged in #940 still hide `adult`, so it stays a note. (inferred) |
 
 kkantan pushed that fix to our branch themselves (`chore: hide has chapters filter from header`)
 and merged it, so the change reached `main` afterwards as a sync rather than as our commit.
