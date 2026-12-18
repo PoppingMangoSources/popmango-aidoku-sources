@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prepare a template submission from a committed snapshot: one commit for the template, then one
-# per source that uses it, each without fork tests and at version 1. Run it as
+# per source that uses it, each without fork tests, at version 1 or one above upstream's. Run it as
 # scripts/pr-branch.sh --template <name> <id>... --body "<template>" --body "<id>"... [--from <ref>] [--push]
 set -euo pipefail
 root=$(git rev-parse --show-toplevel)
@@ -45,15 +45,15 @@ export GIT_AUTHOR_EMAIL="297959108+PoppingMangoSources@users.noreply.github.com"
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME"
 export GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
 
-# Copies one crate from the snapshot without fork tests, at version 1, and commits it.
+# Copies one crate from the snapshot without fork tests, at the given version, and commits it.
 add() {
-    local dir=$1 subject=$2 body=$3
+    local dir=$1 subject=$2 body=$3 version=${4:-1}
     rm -rf "${work:?}/$dir"
     git archive "$snapshot" "$dir" | tar -x -C "$work"
-    python3 - "$work/$dir" "$tooling" <<'PY'
+    python3 - "$work/$dir" "$tooling" "$version" <<'PY'
 import json, runpy, sys
 from pathlib import Path
-crate, tooling = Path(sys.argv[1]), sys.argv[2]
+crate, tooling, version = Path(sys.argv[1]), sys.argv[2], int(sys.argv[3])
 without_tests = runpy.run_path(tooling + "/scripts/submission-files.py")["without_tests"]
 files = {str(path.relative_to(crate)): path.read_bytes() for path in crate.rglob("*") if path.is_file()}
 prepared = without_tests(files)
@@ -64,7 +64,7 @@ for path, data in prepared.items():
 metadata = crate / "res/source.json"
 if metadata.exists():
     data = json.loads(metadata.read_text())
-    data["info"]["version"] = 1
+    data["info"]["version"] = version
     metadata.write_text(json.dumps(data, indent="\t", ensure_ascii=False) + "\n")
 PY
     (cd "$work/$dir" && cargo fmt)
@@ -74,8 +74,15 @@ PY
 }
 
 add "$template" "feat: add $name template" "${bodies[0]}"
+# A source upstream already has moves onto the template as an update, one version above upstream's.
 for i in "${!ids[@]}"; do
-    add "sources/${ids[$i]}" "feat: add ${ids[$i]}" "${bodies[$((i + 1))]}"
+    id=${ids[$i]}
+    if upstream=$(git show "upstream/main:sources/$id/res/source.json" 2>/dev/null); then
+        version=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["info"]["version"] + 1)' <<<"$upstream")
+        add "sources/$id" "feat($id): use the $name template" "${bodies[$((i + 1))]}" "$version"
+    else
+        add "sources/$id" "feat: add $id" "${bodies[$((i + 1))]}"
+    fi
 done
 
 (cd "$work/$template" && cargo fmt --check && cargo clippy --target wasm32-unknown-unknown -- -D warnings)
