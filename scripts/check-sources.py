@@ -118,7 +118,9 @@ def check_source_json(path: Path, source_id: str, base: str | None = None) -> di
 # The reviewer renamed MangaBall's listings to the titles the site itself uses.
 LONG_LISTING_NAME = re.compile(r"\bChapter Updates$|\bAdded Titles$", re.I)
 COMMERCIAL_CONTROL = re.compile(r"price|pricing|discount|sale|purchase|payment|coin|currency|paid", re.I)
-GENRE_FILTER_ID = re.compile(r"(?:^|_)genres?$", re.I)
+GENRE_FILTER_ID = re.compile(r"(?:^|_)(?:genres?|tags?)$", re.I)
+# NovelPing's chapter and year bounds went up as four text boxes; review asked for range filters.
+RANGE_BOUNDS = (("min_", "max_"), ("start_", "end_"), ("from_", "to_"), ("_min", "_max"), ("_from", "_to"))
 CHAPTER_VISIBILITY = re.compile(r"(?:hide|exclude|skip).*?(?:paid|locked|premium).*?chapter|(?:paid|locked|premium).*?chapter.*?(?:hide|exclude|skip)", re.I)
 
 
@@ -136,6 +138,13 @@ def check_filters_json(path: Path, rating: object = None) -> None:
     filters = check_json(path)
     if not isinstance(filters, list):
         return
+    texts = {str(item.get("id")) for item in filters if isinstance(item, dict) and item.get("type") == "text"}
+    for low, high in RANGE_BOUNDS:
+        for text_id in sorted(texts):
+            pair = (high + text_id[len(low):] if text_id.startswith(low) else
+                    text_id[:-len(low)] + high if text_id.endswith(low) else None)
+            if pair in texts:
+                fail(path, f"text filters {text_id!r} and {pair!r} bound one value; use one range filter")
     for item in filters:
         if not isinstance(item, dict):
             continue
@@ -149,7 +158,8 @@ def check_filters_json(path: Path, rating: object = None) -> None:
             fail(path, f"sort {name!r} sets the default the framework already uses")
         if item.get("type") in ("multi-select", "select") and item.get("isGenre") and item.get("usesTagStyle") is True:
             fail(path, f"{name!r} sets usesTagStyle, which isGenre already implies")
-        # Keyoapp's main_genres went up without it and the reviewer asked for it.
+        # Keyoapp's main_genres went up without it and the reviewer asked for it; NovelPing's tags
+        # without it showed as a long checkbox list instead of searchable tags.
         if (item.get("type") in ("multi-select", "select") and not item.get("isGenre")
                 and GENRE_FILTER_ID.search(str(item.get("id", "")))):
             fail(path, f"genre filter {name!r} doesn't set isGenre, so tapped tags can't search it")
@@ -373,7 +383,7 @@ URL_CONSTANT = re.compile(r'\bconst (\w+): &str = "(https?://[^"]+)";')
 STRING_CONSTANT = re.compile(r'\bconst (\w+): &str =\s*"[^"]*";')
 QUERY_VALUE = re.compile(r'\.push\(\s*"[^"]+",\s*Some\((\w+)\)\s*\)')
 PAGE_SIZE_SENT = re.compile(
-    r'push\(\s*"(?:limit|per_page|perPage|size|page_size|pageSize)",\s*Some\(&?([A-Z][A-Z0-9_]*)\b'
+    r'push(?:_encoded)?\(\s*"(?:limit|per_page|perPage|size|page_size|pageSize)",\s*Some\(&?([A-Z][A-Z0-9_]*)\b'
     r'|[?&](?:limit|per_page|perPage|size|page_size|pageSize)=\{([A-Z][A-Z0-9_]*)\}'
 )
 SINGLE_CALL_FN = re.compile(
@@ -398,7 +408,10 @@ UTC_DATE = re.compile(r"""\bparse_date\([^;]*?"[^"]*'Z'"\s*\)""")
 # parse_date passes no locale, so the app's formatter keeps the device's calendar (#948 check).
 ISO_DATE = re.compile(r"""\bparse_date\([^;]*?"(yyyy-MM-dd'T'[^"']*)"\s*\)""")
 RESHAPED_DATE = re.compile(r"""\bparse_date(?:_with_options)?\([^;]*?\.replace\('T',\s*" "\)""")
-SCHEME_SPLIT_LINK = re.compile(r'fn handle_deep_link\b[^}]*?split_once\("://"\)', re.S)
+# The readnovelfull template's link_keys split the same way, so any host's link got a key.
+SCHEME_SPLIT_LINK = re.compile(r'fn (?:handle_deep_link|\w*(?:key|link)\w*)\b[^}]*?split(?:_once)?\("://"\)', re.S)
+# kkantan: "encoding the static values here is not necessary" (limit, page and contentMode).
+STATIC_PUSH = re.compile(r'\.(?:push|set)\(\s*"([^"]+)",\s*Some\((?:&[\w.()]+\.to_string\(\)|"[^"]*")\)\s*\)')
 # #928: "we wouldn't want the full url to end up as a key, so this should fail if the base url is
 # incorrect." Upstream's Madara still keeps it, so it is a note.
 BASE_URL_KEY_OR_SELF = re.compile(r'\.strip_prefix_or_self\(\s*&?\*?\s*(?:params\.base_url|BASE_URL)\b')
@@ -519,7 +532,9 @@ def check_api_use(path: Path, text: str) -> None:
         note(path, f"line {line(match)} reshapes an ISO timestamp before parsing; parse it as \"yyyy-MM-dd'T'HH:mm:ss.SSSXXX\" in \"UTC\"")
     # 84 of 85 merged handlers strip BASE_URL; es.olympusscanlation splits, so it is a note.
     for match in SCHEME_SPLIT_LINK.finditer(text):
-        note(path, f"line {line(match)} handle_deep_link splits on \"://\"; strip BASE_URL as merged handlers do")
+        note(path, f"line {line(match)} splits a link on \"://\", which keys any host's link; strip BASE_URL as merged handlers do")
+    for match in STATIC_PUSH.finditer(text):
+        note(path, f"line {line(match)} encodes the fixed value of {match.group(1)!r}; push_encoded it, keeping push for user input")
     for match in BASE_URL_KEY_OR_SELF.finditer(text):
         note(path, f"line {line(match)} keeps the whole url when the base url doesn't match; use strip_prefix(..)? so a foreign link fails")
     # A selector list matches in page order, so a broader fallback can win over the specific

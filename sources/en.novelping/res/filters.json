@@ -147,6 +147,7 @@
 		"type": "multi-select",
 		"id": "tags",
 		"title": "Tags",
+		"isGenre": true,
 		"canExclude": true,
 		"hideFromHeader": true,
 		"options": [

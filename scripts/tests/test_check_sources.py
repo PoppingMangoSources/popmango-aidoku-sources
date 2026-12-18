@@ -213,12 +213,30 @@ class CardRuleTests(unittest.TestCase):
             ({"type": "select", "id": "main_genres", "options": ["Action"]}, True),
             ({"type": "select", "id": "main_genres", "isGenre": True, "options": ["Action"]}, False),
             ({"type": "select", "id": "genre_mode", "options": ["And", "Or"]}, False),
+            ({"type": "multi-select", "id": "tags", "canExclude": True, "options": ["Aa"]}, True),
+            ({"type": "multi-select", "id": "tags", "isGenre": True, "canExclude": True, "options": ["Aa"]}, False),
+            ({"type": "select", "id": "tag_mode", "options": ["And", "Or"]}, False),
         ]
         for item, failed in cases:
             checks.failures.clear()
             path.write_text(json.dumps([item], indent='\t') + '\n')
             checks.check_filters_json(path)
             self.assertEqual(any('isGenre, so tapped' in f for f in checks.failures), failed, item)
+
+    def test_paired_text_bounds_fail(self):
+        path = self.source / 'res/filters.json'
+        cases = [
+            ([{"type": "text", "id": "min_chapters"}, {"type": "text", "id": "max_chapters"}], True),
+            ([{"type": "text", "id": "start_year"}, {"type": "text", "id": "end_year"}], True),
+            ([{"type": "text", "id": "year_from"}, {"type": "text", "id": "year_to"}], True),
+            ([{"type": "range", "id": "min_chapters,max_chapters"}, {"type": "text", "id": "author"}], False),
+            ([{"type": "text", "id": "min_chapters"}, {"type": "text", "id": "max_rating"}], False),
+        ]
+        for items, failed in cases:
+            checks.failures.clear()
+            path.write_text(json.dumps(items, indent='\t') + '\n')
+            checks.check_filters_json(path)
+            self.assertEqual(any('use one range filter' in f for f in checks.failures), failed, items)
 
     def test_lowercase_genre_names_noted(self):
         path = self.source / 'res/filters.json'
@@ -521,6 +539,17 @@ class CardRuleTests(unittest.TestCase):
         checks.check_api_use(self.path, 'fn handle_deep_link(&self, url: String) -> Result<Option<DeepLinkResult>> {\n\tlet Some(path) = url.strip_prefix(BASE_URL) else {\n')
         checks.check_api_use(self.path, 'fn host(url: &str) -> Option<&str> {\n\turl.split_once("://")\n}\n')
         self.assertEqual(checks.notes, [])
+        checks.check_api_use(self.path, 'fn link_keys(url: &str) -> Option<&str> {\n\tlet path = url.split("://").nth(1)?;\n')
+        self.assertEqual(len(checks.notes), 1)
+
+    def test_encoded_fixed_value_is_noted(self):
+        for body in ['qs.push("page", Some(&page.to_string()));', 'qs.push("type", Some("novel"));']:
+            checks.notes.clear()
+            checks.check_api_use(self.path, body)
+            self.assertEqual(len(checks.notes), 1, body)
+        checks.notes.clear()
+        checks.check_api_use(self.path, 'qs.push_encoded("page", Some(&page.to_string()));\nqs.push("keyword", Some(&query));\n')
+        self.assertEqual(checks.notes, [])
 
     def test_key_kept_whole_on_a_foreign_host_is_noted(self):
         checks.notes.clear()
@@ -769,9 +798,9 @@ class CardRuleTests(unittest.TestCase):
         self.assertEqual(failures, [])
 
     def test_page_size_name_is_noted(self):
-        _, notes = self.naming('const FEED_LIMIT: i32 = 24;\nfn a() { query.push("limit", Some(&FEED_LIMIT.to_string())); }\n')
+        _, notes = self.naming('const FEED_LIMIT: i32 = 24;\nfn a() { query.push_encoded("limit", Some(&FEED_LIMIT.to_string())); }\n')
         self.assertTrue(any('FEED_LIMIT is sent as a page size' in n for n in notes))
-        _, notes = self.naming('const PAGE_SIZE: i32 = 24;\n\nfn a() { query.push("limit", Some(&PAGE_SIZE.to_string())); }\n')
+        _, notes = self.naming('const PAGE_SIZE: i32 = 24;\n\nfn a() { query.push_encoded("limit", Some(&PAGE_SIZE.to_string())); }\n')
         self.assertEqual(notes, [])
 
     def test_own_field_wrapper_is_noted(self):
