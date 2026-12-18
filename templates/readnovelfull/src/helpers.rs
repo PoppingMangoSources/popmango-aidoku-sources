@@ -46,6 +46,7 @@ pub fn list_url(params: &Params, path: &str, page: i32) -> String {
 	match page {
 		1 => format!("{}/{path}", params.base_url),
 		_ if params.page_paths => format!("{}/{path}/{page}", params.base_url),
+		// List paths are listing ids and genre pages, which carry no query.
 		_ => format!("{}/{path}?page={page}", params.base_url),
 	}
 }
@@ -189,6 +190,7 @@ pub fn chapter(params: &Params, url: &str, name: &str) -> Option<Chapter> {
 pub fn novel_page(params: &Params, slug: &str) -> Result<Document> {
 	let url = novel_url(params, slug);
 	html(&match params.chapters {
+		// A novel url carries no query.
 		Chapters::Paged => format!("{url}?pageSize={CHAPTERS_PER_PAGE}"),
 		_ => url,
 	})

@@ -68,7 +68,7 @@ pub trait Impl {
 		page: i32,
 		filters: Vec<FilterValue>,
 	) -> Result<MangaPageResult> {
-		let keywords = query.as_deref().map(str::trim).filter(|q| !q.is_empty());
+		let keywords = query.as_deref();
 		let mut qs = QueryParameters::new();
 		let path = match (params.search, keywords) {
 			(Search::Separate(_) | Search::Genres(_), Some(keywords)) => {
