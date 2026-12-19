@@ -226,6 +226,8 @@ def check_settings_json(path: Path, rating: object) -> None:
         check_commercial_control(path, item)
         if item.get("key") == "labelNovels" and item.get("default") is not True:
             fail(path, "Label Novels defaults on")
+        if item.get("key") == "labelNovels" and "content" not in item.get("refreshes", []):
+            fail(path, 'Label Novels changes titles, so it needs "refreshes": ["content"]')
         if (rating == 1 and item.get("type") == "select" and "rating" in str(item.get("key", "")).lower()
                 and str(item.get("default", "")).lower() in ADULT_LEVELS):
             fail(path, f"select {item.get('key')!r} defaults to {item.get('default')!r} with contentRating 1; default to a level that hides adult titles or rate the source 2")

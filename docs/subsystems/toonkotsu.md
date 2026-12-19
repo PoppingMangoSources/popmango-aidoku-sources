@@ -2,22 +2,24 @@
 title: Toonkotsu (en.toonkotsu)
 type: subsystem
 created: 2026-11-20
-updated: 2026-12-11
+updated: 2026-12-19
 sources:
-  - code: sources/en.toonkotsu/src/lib.rs
-  - code: sources/en.toonkotsu/src/api.rs
-  - code: sources/en.toonkotsu/src/home.rs
-  - code: sources/en.toonkotsu/src/models.rs
-  - code: sources/en.toonkotsu/src/reader.rs
-  - code: sources/en.toonkotsu/src/filters.rs
-  - code: sources/en.toonkotsu/scripts/update_tags.py
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/1dae65025d181048b12b314971da38e89361f7a5/sources/en.toonkotsu/src/lib.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/1dae65025d181048b12b314971da38e89361f7a5/sources/en.toonkotsu/src/api.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/1dae65025d181048b12b314971da38e89361f7a5/sources/en.toonkotsu/src/home.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/1dae65025d181048b12b314971da38e89361f7a5/sources/en.toonkotsu/src/models.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/1dae65025d181048b12b314971da38e89361f7a5/sources/en.toonkotsu/src/reader.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/1dae65025d181048b12b314971da38e89361f7a5/sources/en.toonkotsu/src/filters.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/1dae65025d181048b12b314971da38e89361f7a5/sources/en.toonkotsu/scripts/update_tags.py
   - ext: https://github.com/Aidoku-Community/sources/tree/main/sources/en.toonkotsu
-verified_at: e05938f
+verified_at: 1dae650
 ---
 
 Toonkotsu rebuilt its site in December 2026 (a Next.js app over a JSON API). The old
 `/cdn/v1/` catalogue, `hid` keys and encrypted reader are gone, so the source was rewritten
-from upstream's crate and is back on `main` while `fix/en.toonkotsu` waits upstream. Facts
+from upstream's crate; the rework and its follow-ups merged upstream (last fork change
+2026-12-14) and the crate left main after snapshot `1dae650`, so the paths below name files on
+`merged-sources` ([[archives]]). Facts
 below come from a browser capture of the new site and Firecrawl reads; the sandbox itself
 gets Cloudflare 403 on every request, so the live tests in `src/test.rs` cannot run here.
 
@@ -151,6 +153,19 @@ gets Cloudflare 403 on every request, so the live tests in `src/test.rs` cannot 
 > `reader::retry` asks for it again with `r=1`; after one such success, `reader::page_url`
 > asks every later page with `r=1` from the start, so each does not first wait out the CDN.
 > A Paperback reader on a VPN confirmed `?r=1` loads the pages where the CDN failed.
+
+> ⚠️ Only reader pages take that fallback. Covers and chapter thumbnails keep the host the API
+> gives them: sending them through `r=1` on `toonkotsu.com` broke them (fixed in `d4cb81e`).
+
+> ⚠️ Tall pages read back from the app's disk cache arrive without headers, so the stitcher tells
+> an SVG page by its bytes, not by `Content-Type`; going by the header drew them black (`7ab3b9b`).
+
+> ⚠️ Older chapters carry a date with no time. Parse the date-only form as well as the full
+> timestamp, or those chapters show no date (`9685d01`).
+
+> ⚠️ The daily genre and publisher spotlights pick from fixed lists (18 genres, 20 publishers as
+> of `20926da` and `a6ed4d5`) taken from the site's row selectors; a name the API doesn't know as
+> a slug returns the whole catalogue, so add one only after checking its browse result.
 
 ## Reference implementations
 

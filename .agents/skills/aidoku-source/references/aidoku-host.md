@@ -228,8 +228,15 @@ filter doesn't count.
 - `aidoku verify` requires `minAppVersion` 0.9.0 for `webview_eval_async`, `webview_get_cookies`
   and `webview_delete_cookie`, and 0.8.4 for `webview_set_rule_list`,
   `webview_add_user_script` and `context_eval_async` (`crates/cli/src/commands/verify.rs`).
+- The web view is never on screen and behaves as if its frame were zero (inferred from MadaraDex
+  in the app): `innerWidth` reads 0, `IntersectionObserver` callbacks never report a page visible
+  and `requestAnimationFrame` never fires, so lazy loaders and canvas readers wait forever while
+  Chromium and the runner pass. `templates/madara/src/web.rs` (`VIEWPORT`) sets a 390px viewport,
+  an observer that reports every target visible and a timer-backed `requestAnimationFrame` before
+  the site's scripts run; `scripts/tests/test_madara_reader.py` reproduces it with a zero-size iframe.
 - Merged web view users: `en.comix` (one `WebView` kept in a `RefCell`, `load_html_blocking`
-  then `eval`, 0.8.4) and `en.toonkotsu` (every reader request inside the web view, 0.9.0).
+  then `eval`, 0.8.4), `en.toonkotsu` (every reader request inside the web view, 0.9.0) and the
+  Madara template's reader for `en.madaradex` (`eval` polling, 0.8.4, #981).
 
 ## HTML and canvas
 

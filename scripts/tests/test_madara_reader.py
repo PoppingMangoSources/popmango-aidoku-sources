@@ -88,20 +88,3 @@ class MadaraReader(unittest.TestCase):
         for index in [0, 7, 2, 11]:
             self.assertTrue(page.evaluate("i => render(i)", index).startswith("data:image/"))
             self.assertLessEqual(page.evaluate("__mrmPages.size"), 4)
-
-    def test_nested_page_and_placeholder(self):
-        page = self.reader("madaradex", """
-            <div class="reading-content"><div class="page-break"><div class="mdxr-reader-page">
-            <img class="wp-manga-chapter-img"></div></div></div>
-        """, 390)
-        self.assertEqual(page.evaluate("__aidokuPages().length"), 1)
-        page.evaluate("""async () => {
-            const c = document.createElement("canvas"), img = document.images[0];
-            c.width = c.height = 1;
-            img.src = c.toDataURL();
-            await img.decode();
-            c.width = c.height = 40;
-            window.expected = c.toDataURL();
-            setTimeout(() => img.src = expected, 120);
-        }""")
-        self.assertTrue(page.evaluate("async () => await render(0) === expected"))

@@ -383,3 +383,10 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 - 2026-12-07: Recorded the latest review comments on `aidoku::HashMap` over `BTreeMap`, idempotent
   ` (Novel)` title suffixes and `Cargo.toml` patch-free dependency versions in `standards.md` and
   added calibrated `check-sources.py` notes with tests (`f24dab38`); synced [[source-checks]].
+
+- 2026-12-19: Archived `en.desirescans`, `en.madaradex`, `en.mangapill`, `es.marmota`,
+  `en.noveldex` and `en.toonkotsu` to `merged-sources` from `1dae650` after #955, #978, #981 and the
+  Toonkotsu rework merged; reset `templates/vinetheme` to upstream's copy, added a failing
+  `check-sources.py` rule for Label Novels without a content refresh, recorded the zero-frame web
+  view trap in `aidoku-host.md`, and synced [[archives]], [[madara-template]],
+  [[vinetheme-template]], [[toonkotsu]] and [[mangapill]].

@@ -944,9 +944,15 @@ class SurvivingMutantTests(unittest.TestCase):
         self.assertEqual(self.outcome(checks.check_settings_json, self.write('c.json', json.dumps([{**item, 'default': 'erotica'}]) + '\n'), 2), [])
 
     def test_label_novels_defaults_on(self):
-        item = {'type': 'switch', 'key': 'labelNovels', 'title': 'Label Novels'}
+        item = {'type': 'switch', 'key': 'labelNovels', 'title': 'Label Novels', 'refreshes': ['content']}
         self.assert_rule(checks.check_settings_json, self.write('a.json', json.dumps([{**item, 'default': False}]) + '\n'),
-                         self.write('b.json', json.dumps([{**item, 'default': True}]) + '\n'), 1, expect='Label Novels')
+                         self.write('b.json', json.dumps([{**item, 'default': True}]) + '\n'), 1, expect='defaults on')
+
+    def test_label_novels_refreshes_content(self):
+        item = {'type': 'switch', 'key': 'labelNovels', 'title': 'Label Novels', 'default': True}
+        self.assert_rule(checks.check_settings_json, self.write('a.json', json.dumps([item]) + '\n'),
+                         self.write('b.json', json.dumps([{**item, 'refreshes': ['content']}]) + '\n'), 1,
+                         expect='refreshes')
 
     def test_icon_must_be_a_128_png(self):
         def png(width, height):

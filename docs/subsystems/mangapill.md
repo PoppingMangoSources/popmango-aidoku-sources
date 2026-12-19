@@ -2,18 +2,22 @@
 title: MangaPill (en.mangapill)
 type: subsystem
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-19
 sources:
-  - code: sources/en.mangapill
-  - code: sources/en.mangapill/src/lib.rs
-  - code: sources/en.mangapill/src/helpers.rs
-  - code: sources/en.mangapill/src/home.rs
-  - code: sources/en.mangapill/src/test.rs
-  - code: sources/en.mangapill/res/source.json
-  - code: sources/en.mangapill/res/filters.json
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/1dae65025d181048b12b314971da38e89361f7a5/sources/en.mangapill
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/1dae65025d181048b12b314971da38e89361f7a5/sources/en.mangapill/src/lib.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/1dae65025d181048b12b314971da38e89361f7a5/sources/en.mangapill/src/helpers.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/1dae65025d181048b12b314971da38e89361f7a5/sources/en.mangapill/src/home.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/1dae65025d181048b12b314971da38e89361f7a5/sources/en.mangapill/src/test.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/1dae65025d181048b12b314971da38e89361f7a5/sources/en.mangapill/res/source.json
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/1dae65025d181048b12b314971da38e89361f7a5/sources/en.mangapill/res/filters.json
   - ext: https://mangapill.com
-verified_at: 1b5fccc3
+verified_at: 1dae650
 ---
+
+MangaPill merged upstream as #955 (2026-12-09) and left main after snapshot `1dae650`; the crate
+and its tests are on `merged-sources`, and the paths below name files in that snapshot (see
+[[archives]]).
 
 MangaPill (`mangapill.com`) is server-rendered HTML with no JSON API and no shared WordPress
 theme. Plain HTTP requests reach every page from this sandbox, while chapter image hosts on
@@ -41,8 +45,11 @@ The Discover page follows the owner's four-row order (`sources/en.mangapill/src/
 
 `/` and `/mangas/new` are fetched concurrently with `Request::send_all` after sending skeleton
 placeholders (`sources/en.mangapill/src/home.rs:152`). Both `/chapters` and `/mangas/new` are
-fixed single-page feeds with no `Next` button (`?page=2` returns identical items), so
-`get_manga_list` returns `MangaPageResult::default()` when `page > 1` (`sources/en.mangapill/src/lib.rs:129`).
+fixed single-page feeds with no `Next` button (`?page=2` returns identical items), so listings
+report `has_next_page: false` and the app never asks for page 2.
+
+> ⚠️ An extra `if page > 1 { return Ok(MangaPageResult::default()) }` guard in `get_manga_list`
+> was dead code beside `has_next_page: false` and was dropped before #955 merged (`2f19c31`).
 
 > ⚠️ `aidoku-test-runner` uses `scraper`, which rejects `:contains(...)` selectors and returns bare
 > `Node` wrappers from `Element::parent()` and `Element::next()`. Home sections match `<h4>` text in

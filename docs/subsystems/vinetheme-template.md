@@ -2,7 +2,7 @@
 title: VineTheme template and consumers
 type: subsystem
 created: 2026-11-13
-updated: 2026-11-20
+updated: 2026-12-19
 sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/38322e3397255b719c9952de186b3bd0119e1c14/templates/vinetheme/src/lib.rs
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/38322e3397255b719c9952de186b3bd0119e1c14/templates/vinetheme/src/imp.rs
@@ -32,13 +32,28 @@ sources:
   - ext: https://valirscans.org/
   - ext: https://divascans.org/
   - ext: https://kaynscans.com/
-verified_at: 9aec65af
+verified_at: 1dae650
 ---
 
 > ⚠️ The VineTheme template, Drake Scans, Elf Toon, Valir, Diva and Kayn left main for
 > [merged-sources](https://github.com/PoppingMangoSources/popmango-aidoku-sources/tree/merged-sources)
 > after #908 merged, from main `38322e3` with their tests. Later maintenance starts from
 > upstream's crates and restores only the needed fork tests.
+
+> ⚠️ NovelDex and DesireScans came back on main as new VineTheme consumers and merged with the
+> template update in #978 (2026-12-18). They left main after snapshot `1dae650`; their crates and
+> the template version they built against are on `merged-sources`, and `templates/vinetheme` on
+> main is upstream's copy again.
+
+> ⚠️ Label Novels rewrites every novel title, so it sets `"refreshes": ["content"]` (kkantan on
+> NovelDex, #978: "shouldn't this setting refresh content?"). `check-sources.py` fails a
+> `labelNovels` switch without it. The four older consumers on `merged-sources` were synced to
+> upstream's fixed settings on 2026-12-19.
+
+> ⚠️ Discover text is plain: `plain_text` strips the asterisks from `*italic*` quote lines so
+> they read as text instead of showing the markers, and a synopsis goes through `markdown::parse` only when it contains `<`; Markdown the API
+> already sends is kept as it is (`templates/vinetheme/src/helpers.rs`, `models.rs`, upstream
+> since #978).
 
 > ⚠️ #908 merged on 2026-11-16 as one squash of our five commits. kkantan left eight
 > comments, listed below, and pushed no commit. Our crates matched the merged ones apart

@@ -2,7 +2,7 @@
 title: Madara template
 type: subsystem
 created: 2026-11-28
-updated: 2026-12-04
+updated: 2026-12-19
 sources:
   - code: templates/madara/src/lib.rs
   - code: templates/madara/src/crypto.rs
@@ -22,13 +22,15 @@ sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/bbc09e058d9683095783d0cdc5dc4290af390d78/sources/en.gourmetscans/src/home.rs
   - ext: https://github.com/Aidoku-Community/sources/tree/c2fc2c0ed90e441354d6d9baca4a8d34e069a29c
   - ext: https://github.com/keiyoushi/extensions-source/tree/main/lib-multisrc/madara
-verified_at: c51643d
+verified_at: 1dae650
 ---
 
-The Madara template covers WordPress sites on the Madara theme. Consumers on main: Bun Manga,
+The Madara template covers WordPress sites on the Madara theme. Its consumers were Bun Manga,
 Cocomic (its own redesigned home and reader), Gourmet Scans, KS Group Scans, MangaFree,
 MangaManiacs, MangaOwl.io, Manhua Next, Mangasushi, S2Read, Tritinia Scans, and Zin Manga and
-ZazaManga (a non-WordPress clone of the theme). Each consumer's `src/test.rs` runs one live round
+ZazaManga (a non-WordPress clone of the theme); they merged in #940 and live on
+`merged-sources`, as do MadaraDex and Marmota Comics (#981, last copy on main `1dae650`). The
+only consumer left on main is ManhuaRMTL ([[archives]]). Each consumer's `src/test.rs` runs one live round
 trip: home, two browse pages, every sort, title search, genres, details, chapters, pages and
 deep links.
 
@@ -135,9 +137,32 @@ deep links.
 > `chapter_slug` and UTC `updated_at` values such as `2026-11-29T01:45:54.000000Z`.
 
 Not built: LinkManga (its WordPress answers "Error establishing a database connection"),
-MangaGG (Cloudflare refuses this sandbox), MadaraDex (a custom theme whose image CDN needs
-cookies from a web view), Sleepy Translations (left out by the owner). KenScans runs on the Iken
+MangaGG (Cloudflare refuses this sandbox), Sleepy Translations (left out by the owner).
+MadaraDex was built later with a web view reader (below). KenScans runs on the Iken
 template, not Madara.
+
+## MadaraDex and Marmota Comics (#981)
+
+Both merged on 2026-12-18; their crates and tests are on `merged-sources` (snapshot `1dae650`).
+MadaraDex is a custom theme on Madara: an age gate, paged AJAX chapter lists and an image CDN that
+authorizes only inside its own reader page, so pages are drawn in a web view
+(`templates/madara/src/web.rs`, shared with ManhuaRMTL). Marmota Comics is a plain Spanish
+consumer with an adult filter.
+
+> ⚠️ `chapter_page_parameter` walks `/ajax/chapters?<param>=N` until no link names page N+1, and
+> fails with "No new chapters on page N" when a linked page adds nothing, so a site that repeats
+> page one cannot loop forever or pass off a short list as complete (`templates/madara/src/imp.rs:101`).
+
+> ⚠️ The reader web view is offscreen with a zero frame. `VIEWPORT` (`templates/madara/src/web.rs:184`)
+> fakes a 390px viewport, an always-visible `IntersectionObserver` and a timer-backed
+> `requestAnimationFrame`; without them MadaraDex never authorized a page in the app while
+> Chromium passed. Render with `eval` and poll a string state, never `eval_async`. Look ahead at
+> most four pages and retry a failed one rather than dropping it.
+
+> ⚠️ Type, status and adult content stay in the header (`hideFromHeader` off); only text inputs,
+> ranges, the genre match mode and minor selects are hidden. kkantan asked "why are most filters
+> hidden from the header?" on #981, and `check-sources.py` notes a hidden main filter. Numeric
+> min/max inputs are one `range` filter, not two text fields.
 
 > ⚠️ Home and full chapter lists share lock detection, and `showLocked` sets `refreshes:
 > ["content"]` so home latest rows update when toggled; home selects the newest real permitted

@@ -2,10 +2,10 @@
 title: Sources kept off main (merged-sources and dead-sources)
 type: operation
 created: 2026-11-20
-updated: 2026-12-09
+updated: 2026-12-19
 sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/tree/merged-sources
-verified_at: 1cd00a8d
+verified_at: 1dae650
 ---
 
 A source leaves `main` once it is upstream, or while its upstream branch waits on review. Its
@@ -16,7 +16,8 @@ sources merged in the November batch, plus both Keyoapp generations and their te
 the MangaTaro template with MangaTaro, Rolia Scan and MKissa, VyManga, yaoi.me, Webnex, the
 Toonz template with Toonz, Toonx, LewdManhwa and WebtoonClub, OniSaga, Rinko Comics and
 Temple Scan, the thirteen Madara sources from #940, Ken Scans and Rena Scans, the six Keyoapp
-sources from #950 and MangaKatana),
+sources from #950 and MangaKatana, MangaPill, NovelDex and DesireScans, MadaraDex and Marmota
+Comics, and the reworked Toonkotsu),
 so they can be read and
 tested in one place.
 
@@ -38,7 +39,7 @@ and push gates reject incomplete preservation. Archive branches do not publish p
 | Source | State | Last copy on `main` | Branch | What it taught |
 |---|---|---|---|---|
 | `multi.kagane` | merged (#827) | `99c3658`, never had tests | from `upstream/main` | sections 3 and 14 |
-| `en.toonkotsu` | merged (#815, #821); back on `main` for the site rework | `15762be`; tests last at `ff9e199` | `fix/en.toonkotsu` | sections 3 and 11 |
+| `en.toonkotsu` | merged (#815, #821, site rework #967 and #970) | `1dae650` | `merged-sources`; maintenance from upstream | sections 3 and 11, [[toonkotsu]] |
 | `en.atsumaru` | merged (#843) | `43255ad` | from `upstream/main` | sections 3 and 16 |
 | `multi.xcomic` | merged (#735, #738, #762, #771, #853) | `b86969e` | from `upstream/main` | sections 3 and 10 |
 | `en.mangak` | merged (#850) | `171e770` | from `upstream/main` | section 3, `docs/subsystems/mangak-template.md` |
@@ -110,6 +111,11 @@ and push gates reject incomplete preservation. Archive branches do not publish p
 | `en.ritharscans` | merged (#950) | `7b14622` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[keyoapp-template]] |
 | `en.writerscans` | merged (#950) | `7b14622` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[keyoapp-template]] |
 | `en.mangakatana` | merged (#956) | `7b14622` | `merged-sources`; maintenance from upstream | section 3, [[mangakatana]] |
+| `en.mangapill` | merged (#955) | `1dae650` | `merged-sources`; maintenance from upstream | section 3, [[mangapill]] |
+| `en.noveldex` | merged (#978) | `1dae650` | `merged-sources`; VineTheme on `main` is upstream's copy | section 3, [[vinetheme-template]] |
+| `en.desirescans` | merged (#978) | `1dae650` | `merged-sources`; VineTheme on `main` is upstream's copy | section 3, [[vinetheme-template]] |
+| `en.madaradex` | merged (#981) | `1dae650` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[madara-template]] |
+| `es.marmota` | merged (#981) | `1dae650` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[madara-template]] |
 
 A review round on an open branch restores the crate on `main` from its last copy
 (`git checkout <sha> -- sources/<id>` plus its README row), fixes and tests it there with a
