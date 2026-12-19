@@ -1004,6 +1004,21 @@ class SurvivingMutantTests(unittest.TestCase):
         lock.write_text('version = 4\n[[package]]\nname = "theme"\nversion = "0.1.0"\n')
         self.assertEqual(self.outcome(checks.check_template_locks, self.source), [])
 
+    def test_readme_counts_match_the_grid(self):
+        (checks.ROOT / 'media').mkdir(exist_ok=True)
+        card = '<a href="sources/{0}-v1.aix">.aix (v1)</a> <a href="sources/{0}-v1.aix">'
+        grid = card.format('en.one') + card.format('en.two')
+        badge = '<svg aria-label="{0} sources"><text>{0}</text></svg>\n'
+        header = '<img alt="{0} sources"/> <b>{1} routes</b> '
+        for counts, svg, expect in [((2, 3), 2, 'routes line'), ((2, 2), 3, 'badge says')]:
+            with self.subTest(expect=expect):
+                (checks.ROOT / 'README.md').write_text(header.format(*counts) + grid + '\n')
+                (checks.ROOT / 'media/badge-sources.svg').write_text(badge.format(svg))
+                self.assertTrue(any(expect in f for f in self.outcome(checks.check_readme_counts)))
+        (checks.ROOT / 'README.md').write_text(header.format(2, 2) + grid + '\n')
+        (checks.ROOT / 'media/badge-sources.svg').write_text(badge.format(2))
+        self.assertEqual(self.outcome(checks.check_readme_counts), [])
+
     def test_readme_row_and_version(self):
         (self.source / 'Cargo.toml').write_text('[package]\nname = "example"\n')
         self.write('res/source.json', json.dumps({'info': {'id': 'en.example', 'version': 3, 'minAppVersion': '0.7.1', 'languages': ['en']}}) + '\n')

@@ -1013,6 +1013,25 @@ def check_source(source_id: str, base: str | None, upstream: bool = False) -> No
         check_version_bump(source, version, base)
 
 
+def check_readme_counts() -> None:
+    """The route count, the header alt text and the badge are written by hand; they drifted to
+    18 and 17 while the grid held 20 cards."""
+    readme, badge = ROOT / "README.md", ROOT / "media" / "badge-sources.svg"
+    if not readme.exists() or not badge.exists():
+        return
+    text = readme.read_text()
+    cards = len(set(re.findall(r'sources/([a-z]+\.[a-z0-9.-]+)-v\d+\.aix">\.aix', text)))
+    shown = {
+        "routes line": re.findall(r"<b>(\d+) routes</b>", text),
+        "badge alt text": re.findall(r'alt="(\d+) sources"', text),
+        "badge": re.findall(r'aria-label="(\d+) sources"|>(\d+)</text>', badge.read_text()),
+    }
+    for name, values in shown.items():
+        numbers = {int(v) for value in values for v in (value if isinstance(value, tuple) else (value,)) if v}
+        if numbers != {cards}:
+            fail(readme, f"{name} says {sorted(numbers)} but the grid has {cards} sources")
+
+
 def main() -> int:
     global ROOT, SOURCES
     parser = argparse.ArgumentParser(description=__doc__)
@@ -1028,6 +1047,7 @@ def main() -> int:
         result = subprocess.run([sys.executable, str(ROOT / "scripts/sync-agent-docs.py"), "--check"], capture_output=True, text=True)
         if result.returncode:
             failures.append(result.stdout.strip() or result.stderr.strip())
+        check_readme_counts()
     for name in names:
         check_source(name, args.base, args.upstream)
 

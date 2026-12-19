@@ -2,7 +2,7 @@
 title: README art and the install page
 type: operation
 created: 2026-11-07
-updated: 2026-12-07
+updated: 2026-12-19
 sources:
   - code: README.md
   - code: media/banner.svg
@@ -10,7 +10,7 @@ sources:
   - code: public/index.html
   - code: public/main.js
   - code: public/styles.css
-verified_at: 5b141c85
+verified_at: 40a82dc
 ---
 
 # README art and the install page
@@ -70,9 +70,13 @@ window holds the repository url, and the sources are "routes" on a Route Select 
   `media/heat-<contentRating>.svg`). Each card keeps the two `.aix` links and the `.aix (vN)` label
   that `scripts/bump.sh` rewrites and `scripts/check-sources.py` reads, and `scripts/new-source.sh`
   prints a card in the same shape.
-- `media/badge-sources.svg` and the README's `<b>N routes</b>` line under Route select (`33` with
-  [[mangapill]] v5 and [[mangakatana]] v5) do hardcode
-  the count, so they change whenever a source joins or leaves `main` (a merge upstream removes it).
+- `media/badge-sources.svg`, the header's `alt="N sources"` and the README's `<b>N routes</b>`
+  line under Route select (`14` after the 2026-12-19 archive) do hardcode the count, so they
+  change whenever a source joins or leaves `main` (a merge upstream removes it).
+
+> ⚠️ The three counts drifted to 18 and 17 while the grid held 20 cards, because nothing checked
+> them. `check_readme_counts` in `scripts/check-sources.py` now fails when any of them differs
+> from the number of distinct `.aix` cards in the grid.
 
 > ⚠️ The README loads its header images by relative path (`media/banner.svg`), not through
 > jsDelivr. jsDelivr caches `@main` files for days and ignores a query string, and GitHub's
