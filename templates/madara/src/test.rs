@@ -410,6 +410,22 @@ fn review_sorts_use_the_site_parameter() {
 }
 
 #[aidoku_test]
+fn review_search_card_requires_key_and_title() {
+	let params = Site.params();
+	for (path, title) in [("/", "Series"), ("/manga/series/", " ")] {
+		let html = Html::parse_with_url(
+			aidoku::alloc::format!(
+				r#"<div><div class="post-title"><h3><a href="{path}">{title}</a></h3></div></div>"#
+			),
+			BASE_URL,
+		)
+		.unwrap();
+		let card = html.select_first("div").unwrap();
+		assert!(Site.parse_manga_element(&params, card).is_none());
+	}
+}
+
+#[aidoku_test]
 fn review_search_card_without_a_cover_stays() {
 	let params = Site.params();
 	let html = Html::parse_with_url(

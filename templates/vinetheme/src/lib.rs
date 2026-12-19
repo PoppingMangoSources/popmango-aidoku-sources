@@ -17,6 +17,7 @@ mod settings;
 
 pub use helpers::{checked, compact};
 pub use imp::Impl;
+pub use rsc::{extract, text};
 
 pub struct Params {
 	pub base_url: Cow<'static, str>,
@@ -96,6 +97,3 @@ impl<T: Impl> DeepLinkHandler for VineTheme<T> {
 		self.inner.handle_deep_link(&self.params, url)
 	}
 }
-
-#[cfg(test)]
-mod test;
