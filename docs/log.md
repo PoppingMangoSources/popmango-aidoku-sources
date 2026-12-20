@@ -390,3 +390,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
   `check-sources.py` rule for Label Novels without a content refresh, recorded the zero-frame web
   view trap in `aidoku-host.md`, and synced [[archives]], [[madara-template]],
   [[vinetheme-template]], [[toonkotsu]] and [[mangapill]].
+
+- 2026-12-20: Fixed `en.vymanga` for the site's v2 design from upstream's crate (v17): new card,
+  series, slide and chapter selectors, a three-section home with rating and views pills, Title
+  Match and "Include series without chapters" filters, 242 genres and scanlators; recorded the
+  runner's `Element::next()` gap in `testing.md`, rewrote [[vymanga]] and synced [[archives]].

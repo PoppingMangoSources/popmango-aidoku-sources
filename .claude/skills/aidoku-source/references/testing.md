@@ -65,6 +65,10 @@ Running them:
   selector list containing one returns nothing there (the mangathemesia template's status, type,
   author and genre selectors; verified on `en.kingofshojo`). The app's SwiftSoup supports it, so
   check those fields in the app and test such filters by how they change the results.
+- `Element::next()` found no `dd` after a `dt` in the runner once whitespace sat between them,
+  while a fixture without the whitespace passed (verified on `en.vymanga`'s live series page).
+  Pair label and value lists by position (`select("dt").zip(select("dd"))`), which reads the
+  same in the runner and the app, and keep the site's whitespace in fixtures.
 - `ElementHelpers::text_with_newlines()` re-parses the element as a fragment and reads its
   `body`, which the runner's fragment lacks, so it returns `None` there for every input (verified
   on the madara template, whose descriptions use it). The app's fragment has a `body`, so check
