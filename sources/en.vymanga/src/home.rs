@@ -50,7 +50,6 @@ impl Home for VyManga {
 			.collect();
 		let mut pages = pages.into_iter();
 
-		// The final layout removes failed-section placeholders.
 		let mut components = Vec::new();
 		if let Some(html) = pages.next().flatten() {
 			// A genre id is "<name>-<number>-<slug>"; some names carry line breaks a slide's text drops.

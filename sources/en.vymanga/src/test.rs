@@ -20,8 +20,10 @@ const SLIDE: &str = r#"<article class="hero-slide tw:relative"><div class="tw:re
 <a class="tw:block" href="https://mangavyvy.com/manga/example-series"><img class="lozad" data-src="https://example.com/cover.png" src="/web/img/blank.gif"></a>
 <div class="tw:min-w-0"><p class="tw:m-0"> <a href="https://mangavyvy.com/manga/example-series">Example Series</a> </p><p class="tw:text-white/70">Another Name</p>
 <ul class="tw:flex"> <li><i class="fas fa-star"></i> 7.78/10 <span>(12,478)</span></li> <li><i class="fas fa-eye"></i> 18,634,033</li> <li><span class="tw:text-sky-300">Completed</span></li> <li class="tw:hidden"><i class="fas fa-user-edit"></i>  Kariya, Tetsu,  Second Writer,  Kariya, Tetsu   </li> </ul>
-<div class="tw:hidden"> <span class="tw:rounded-full">Manhwa</span> <span class="tw:rounded-full">Smut</span> </div>
+<div class="tw:hidden"> <span class="tw:rounded-full">Smut</span> <span class="tw:rounded-full">Manhwa</span> <span class="tw:rounded-full">Smut</span> </div>
 <div class="v2-desc">  A plain summary.  </div></div></div></article>"#;
+
+const SLIDE_GENRES: &str = r#"<div class="tw:hidden"> <span class="tw:rounded-full">Smut</span> <span class="tw:rounded-full">Manhwa</span> <span class="tw:rounded-full">Smut</span> </div>"#;
 
 const SERIES_PAGE: &str = r#"<div class="div-manga"><div class="v2-manga-hero">
 <div class="v2-hero-cover"><div class="manga-cover-frame"><img class="manga-cover-main" src="https://example.com/cover.png"></div></div>
@@ -29,7 +31,7 @@ const SERIES_PAGE: &str = r#"<div class="div-manga"><div class="v2-manga-hero">
 <div><span><i class="fas fa-star"></i> <strong>7.43</strong>/10 <span>(18,713 votes)</span></span> <span><i class="fas fa-eye"></i> 32,272,934</span> <span><span class="tw:rounded-full">Ongoing</span></span></div></div>
 <dl><dt>Authors</dt><dd><a href="/author/a">Kariya, Tetsu</a> <a href="/author/b">First Writer</a> <a href="/author/a">Kariya, Tetsu</a></dd>
 <dt>Artists</dt><dd>--</dd>
-<dt>Genres</dt><dd><a href="/genre/manga">Manga</a> <a href="/genre/ecchi">Ecchi</a></dd>
+<dt>Genres</dt><dd><a href="/genre/manga">Manga</a> <a href="/genre/ecchi">Ecchi</a> <a href="/genre/manga">Manga</a></dd>
 <dt>Your vote</dt><dd></dd></dl></div></div>
 <div class="summary"><p class="title">Summary</p><div class="content"> Two lines. </div></div></div>
 <div class="list-group">
@@ -164,8 +166,7 @@ fn review_slide_fills_the_big_scroller() {
 	let unrated = slide(
 		&SLIDE
 			.replace("7.78/10 <span>(12,478)", "0/10 <span>(0)")
-			.replace("Smut", "")
-			.replace("Manhwa", ""),
+			.replace(SLIDE_GENRES, ""),
 	);
 	assert_eq!(unrated.tags, Some(vec!["18,634,033 views".into()]));
 	assert_eq!(unrated.content_rating, ContentRating::Safe);
@@ -187,7 +188,7 @@ fn review_series_page_details() {
 	);
 	assert_eq!(manga.artists, None);
 	assert_eq!(manga.description.as_deref(), Some("Two lines."));
-	assert_eq!(manga.tags, Some(vec!["Manga".into(), "Ecchi".into()]));
+	assert_eq!(manga.tags, Some(vec!["Ecchi".into(), "Manga".into()]));
 	assert_eq!(manga.status, MangaStatus::Ongoing);
 	assert_eq!(manga.content_rating, ContentRating::Suggestive);
 	assert_eq!(manga.viewer, Viewer::RightToLeft);

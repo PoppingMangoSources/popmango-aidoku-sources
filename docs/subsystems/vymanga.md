@@ -46,7 +46,9 @@ covers. Its `p` is the latest chapter and stays off the card.
 
 `.div-manga` holds `h1` (title), `img.manga-cover-main`, `.v2-hero-head` (rating with votes,
 views, followers and the status badge) and a `dl` of `Authors`, `Artists`, `Genres` and
-`Your vote`, each `dt` followed by a `dd` of links. An unknown credit prints `--`. A series is
+`Your vote`, each `dt` followed by a `dd` of links. An unknown credit prints `--` as plain text,
+not a link, so it never reaches the credits. Credits keep the site's order without repeats;
+genres, on the page and on a home slide, are sorted alphabetically without repeats. A series is
 Completed or Ongoing, nothing else.
 
 > ⚠️ `Element::next()` gave no `dd` in `aidoku-test-runner` once whitespace sat between `</dt>`
