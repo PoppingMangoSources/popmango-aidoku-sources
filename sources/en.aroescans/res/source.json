@@ -1,0 +1,13 @@
+{
+	"info": {
+		"id": "en.aroescans",
+		"name": "Aroe Scans",
+		"version": 1,
+		"url": "https://aroescans.com",
+		"contentRating": 0,
+		"languages": [
+			"en"
+		],
+		"minAppVersion": "0.8.3"
+	}
+}
