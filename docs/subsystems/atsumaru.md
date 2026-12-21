@@ -89,7 +89,8 @@ reaches the site, unless marked.
 > ⚠️ Since December 2026 only the `-large` size has a WebP copy: `-w360.webp` and `-w240.webp`
 > answer 404 (checked on 20 feed, novel and search posters). Upstream v2 mapped every `.avif`
 > to `.webp`, so every Discover row except the featured one (which used `largeImage`) showed
-> blank covers. `cover_url` now maps any sized AVIF to `<base>-large.webp` (`fix/en.atsumaru`,
-> v3); search documents carry no large field, so the rewrite has to live there.
+> blank covers. `fix/en.atsumaru` (v3) drops the rewrite and loads the API's AVIF paths as
+> they are through `cdn_url`, as upstream's `multi.hitomi` does for its AVIF thumbnails; never
+> guess a sibling format again.
 - **Errors.** Search answers `{"message": …}`; the other endpoints answer plain text
   (`Chapter not found`) or a validation object, so only search's message is shown.
