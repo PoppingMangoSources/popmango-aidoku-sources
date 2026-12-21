@@ -10,6 +10,8 @@ import tomllib
 def without_tests(files):
     files = dict(files)
     files.pop('src/test.rs', None)
+    # A template's shared consumer tests, included by each consumer's fork-only test.rs
+    files.pop('src/source_test.rs', None)
     if 'src/lib.rs' in files:
         files['src/lib.rs'] = re.sub(rb'\n*#\[cfg\(test\)\]\nmod test;\n', b'\n', files['src/lib.rs'])
     manifest = files.get('Cargo.toml', b'').decode()

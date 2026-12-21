@@ -2,6 +2,7 @@
 # Prepare a template submission from a committed snapshot: one commit for the template, then one
 # per source that uses it, each without fork tests, at version 1 or one above upstream's. Run it as
 # scripts/pr-branch.sh --template <name> <id>... --body "<template>" --body "<id>"... [--from <ref>] [--push]
+# An update to a template upstream already has names its commit: --subject "fix(<name>): ...".
 set -euo pipefail
 root=$(git rev-parse --show-toplevel)
 tooling=$(cd "$(dirname "$0")/.." && pwd)
@@ -10,6 +11,7 @@ name=${1:?provide a template name}
 shift
 snapshot=HEAD
 push=false
+subject=""
 ids=()
 bodies=()
 while [ $# -gt 0 ]; do
@@ -17,6 +19,7 @@ while [ $# -gt 0 ]; do
         --from) snapshot=${2:?provide a ref}; shift 2 ;;
         --body) bodies+=("${2:?provide a body}"); shift 2 ;;
         --push) push=true; shift ;;
+        --subject) subject=${2:?provide a subject}; shift 2 ;;
         -*) echo "unknown option: $1" >&2; exit 1 ;;
         *) ids+=("$1"); shift ;;
     esac
@@ -73,7 +76,12 @@ PY
     git -C "$work" -c commit.gpgsign=false commit -q --no-gpg-sign -m "$subject" -m "$body"
 }
 
-add "$template" "feat: add $name template" "${bodies[0]}"
+if git cat-file -e "upstream/main:$template/Cargo.toml" 2>/dev/null; then
+    [ -n "$subject" ] || { echo "upstream already has $template; name the update with --subject" >&2; exit 1; }
+else
+    subject="feat: add $name template"
+fi
+add "$template" "$subject" "${bodies[0]}"
 # A source upstream already has moves onto the template as an update, one version above upstream's.
 for i in "${!ids[@]}"; do
     id=${ids[$i]}

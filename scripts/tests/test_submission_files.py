@@ -30,6 +30,12 @@ class SubmissionFilesTests(unittest.TestCase):
         self.assertIn('src/test.rs', files)
         self.assertEqual(without_tests(result), result)
 
+    def test_template_shared_consumer_tests_removed(self):
+        files = {'src/lib.rs': b'pub mod home;\n', 'src/source_test.rs': b'#[aidoku_test]\nfn live() {}\n'}
+        result = without_tests(files)
+        self.assertNotIn('src/source_test.rs', result)
+        self.assertEqual(result['src/lib.rs'], files['src/lib.rs'])
+
     def test_packages_only_the_test_dependency_needed_leave_the_lock(self):
         files = self.files()
         kept = (

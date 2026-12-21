@@ -148,7 +148,9 @@ upstream, is reviewed and is updated after a merge.
   `scripts/pr-branch.sh --template <name> <id>... --body "<template>" --body "<id>"... [--push]`
   (`scripts/template-branch.sh`) makes one `feat: add <name> template` commit, then one
   `feat: add <id>` commit per source in the order given, each without fork tests, formatted and
-  at version 1. It runs the template's fmt and Clippy, every source's scope, rules and package
+  at version 1. A template upstream already has goes up the same way with the new sources that
+  need its change, naming that commit with `--subject "fix(<name>): ..."` (Aroe Scans and the
+  Iken slider, 2026-12-21); fork tests, `src/source_test.rs` included, stay out. It runs the template's fmt and Clippy, every source's scope, rules and package
   checks, refuses a crate that drifted from the snapshot, preserves an existing branch as
   `chore/<name>-template-before-rebuild-<sha>` and pushes with a lease. Owner's call for
   Toonz on 2026-11-22: separate commits rather than one. Owner's correction on 2026-11-23:
