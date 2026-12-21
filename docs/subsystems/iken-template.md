@@ -2,7 +2,7 @@
 title: Iken template and consumers
 type: subsystem
 created: 2026-11-11
-updated: 2026-12-04
+updated: 2026-12-21
 sources:
   - code: templates/iken/src/lib.rs
   - code: templates/iken/src/models.rs
@@ -345,3 +345,21 @@ banner artwork uses ImageScroller and known dimensions; portrait-cover hero slid
 BigScroller. Vortex banners show at 340 by 124 (the artwork runs about 2.75:1) and request a 680px image; Hive keeps its custom script banners local, at 340 by 128.
 
 Ken Scans and Renascans moved to another API and now use [[obsidian]].
+
+## Orion Scans and Aroe Scans (December 21)
+
+`en.orionscans` and `en.aroescans` are plain consumers on main with upstream's template. Their
+fork tests include the shared `templates/iken/src/source_test.rs`, restored from `merged-sources`.
+
+> ⚠️ Aroe's hero slider is the same Iken markup as Orion's but without the `mainSlider`
+> wrapper, so the default slider selector also matches `.swiper[class~='h-[430px]'] .swiper-slide`
+> (`templates/iken/src/lib.rs:40`). Without it Aroe's home has no hero row. The slide image is
+> the series' `featuredImage`, so it stays a BigScroller.
+
+> ⚠️ Aroe lists 16 series, fewer than one 18-item page. The shared pagination test accepts a
+> catalogue smaller than one page (`templates/iken/src/source_test.rs:32`).
+
+> ⚠️ `/api/genres` lists genres that match no series and the same name twice with different
+> ids ("Fantasy" and "fantasy "). `templates/iken/scripts/update_genres.py` title-cases names,
+> drops genres whose `/api/query?genreIds=` `totalCount` is zero, keeps the id with more series
+> when names collide, and sorts by name.

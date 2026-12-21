@@ -2,7 +2,7 @@
 title: MangaThemesia consumers
 type: subsystem
 created: 2026-11-07
-updated: 2026-11-20
+updated: 2026-12-21
 sources:
   - code: templates/mangathemesia/src/imp.rs
   - code: templates/mangathemesia/src/helpers.rs
@@ -273,3 +273,19 @@ Raven merged in [882](https://github.com/Aidoku-Community/sources/pull/882); its
 > package versions stay unchanged. Future source updates start from current canonical upstream.
 
 When a shared template adds a dependency, synchronize its own lockfile and every consumer lockfile. Verify the complete graphs with `cargo metadata --locked --filter-platform wasm32-unknown-unknown`. Upstream peer-consumer changes limited to Cargo.lock may retain their versions; behavior or source/resource changes still require the normal bump. Fork publication rules remain unchanged.
+
+## Arena Scans and Aster Scans (December 21)
+
+`en.arenascans` (arenascan.com, the stock theme) and `en.asterscans` (asterscans.com, a
+`manganova` child theme with an `infotable` details block) use upstream's template unchanged
+and copy Rokari's tests. Keiyoushi's Manga Trend now serves a manga news site with no chapters,
+and Nexcomic left MangaThemesia for its own Next.js API, so neither is a consumer.
+
+> ⚠️ Genre filters come from the site's own `/manga/` form through
+> `templates/mangathemesia/scripts/update_genres.py`. Arena lists numeric ids and several names
+> twice ("Action" is 74 and 31); the script keeps the id with more series and drops terms that
+> match none. Arena's Romance id in the tests is `91`, not a slug.
+
+> ⚠️ Arena prints an empty type link (`<a href="...type=manhua"></a>`), so the template's type
+> selector reads nothing and the viewer stays Unknown. The series page has no other type
+> field, so no override was added.
