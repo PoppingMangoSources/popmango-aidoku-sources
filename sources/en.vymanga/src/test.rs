@@ -170,6 +170,11 @@ fn review_slide_fills_the_big_scroller() {
 	);
 	assert_eq!(unrated.tags, Some(vec!["18,634,033 views".into()]));
 	assert_eq!(unrated.content_rating, ContentRating::Safe);
+
+	// A series without credits shows "--" in the author slot (Killing Stalking, Solo Leveling).
+	let uncredited =
+		slide(&SLIDE.replace("  Kariya, Tetsu,  Second Writer,  Kariya, Tetsu   ", " -- "));
+	assert_eq!(uncredited.authors, None);
 }
 
 #[aidoku_test]
