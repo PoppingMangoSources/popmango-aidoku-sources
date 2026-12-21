@@ -10,37 +10,39 @@ use aidoku::{
 	},
 };
 use aidoku_test::aidoku_test;
+use helpers::parse_slide;
 use home::ROWS;
 
 const SERIES: &str = "ennead-v6u319j";
 const ACTION: &str = "Action-1-action";
 
-const SLIDE: &str = r#"<a href="https://mangavyvy.com/manga/example-series"><div class="slider-item">
-<div class="img-manga"><img class="cover-adult" src="https://example.com/cover.png"></div>
-<div><h1 class="title">Example Series</h1><p class="alternative-title">Another Name</p>
-<p> <span class="pre-title">Authors</span><span class="space">:</span> First Writer , Second, Writer , First Writer , </p>
-<p><span class="pre-title">Status</span><span class="space">:</span><span class="text-completed">Completed</span></p>
-<p><span class="pre-title">View</span><span class="space">:</span>7,782,321</p>
-<p><span class="pre-title">Genres</span><span class="space">:</span> <span class="badge label-badge">Manhwa</span> <span class="badge label-badge">Drama</span></p>
-<div class="desc"> A plain summary. </div></div></div></a>"#;
+const SLIDE: &str = r#"<article class="hero-slide tw:relative"><div class="tw:relative tw:flex">
+<a class="tw:block" href="https://mangavyvy.com/manga/example-series"><img class="lozad" data-src="https://example.com/cover.png" src="/web/img/blank.gif"></a>
+<div class="tw:min-w-0"><p class="tw:m-0"> <a href="https://mangavyvy.com/manga/example-series">Example Series</a> </p><p class="tw:text-white/70">Another Name</p>
+<ul class="tw:flex"> <li><i class="fas fa-star"></i> 7.78/10 <span>(12,478)</span></li> <li><i class="fas fa-eye"></i> 18,634,033</li> <li><span class="tw:text-sky-300">Completed</span></li> <li class="tw:hidden"><i class="fas fa-user-edit"></i>  Kariya, Tetsu,  Second Writer,  Kariya, Tetsu   </li> </ul>
+<div class="tw:hidden"> <span class="tw:rounded-full">Smut</span> <span class="tw:rounded-full">Manhwa</span> <span class="tw:rounded-full">Smut</span> </div>
+<div class="v2-desc">  A plain summary.  </div></div></div></article>"#;
 
-const SERIES_PAGE: &str = r#"<div class="div-manga"><div class="row">
-<div class="img-manga"><img class="" src="https://example.com/cover.png"></div>
-<div class="col-md-7"><h1 class="title">Example Series</h1><p>Another Name</p>
-<p> <span class="pre-title">Authors</span><span class="space">:</span> <a href="/author/a">Second, Writer</a>, <a href="/author/b">First Writer ,</a> </p>
-<p> <span class="pre-title">Artists</span><span class="space">:</span> -- </p>
-<p><span class="pre-title">Status</span><span class="space">:</span><span class="text-ongoing">Ongoing</span></p>
-<p><span class="pre-title">Genres</span><span class="space">:</span> <a class="badge label-badge" href="/genre/manga">Manga</a> <a class="badge label-badge" href="/genre/ecchi">Ecchi</a></p>
-</div></div><div class="summary"><p class="title">Summary</p><p class="content"> Two lines. </p></div></div>
+const SLIDE_GENRES: &str = r#"<div class="tw:hidden"> <span class="tw:rounded-full">Smut</span> <span class="tw:rounded-full">Manhwa</span> <span class="tw:rounded-full">Smut</span> </div>"#;
+
+const SERIES_PAGE: &str = r#"<div class="div-manga"><div class="v2-manga-hero">
+<div class="v2-hero-cover"><div class="manga-cover-frame"><img class="manga-cover-main" src="https://example.com/cover.png"></div></div>
+<div class="v2-hero-info"><div class="v2-hero-head"><h1 class="title">Example Series</h1><p>Another Name</p>
+<div><span><i class="fas fa-star"></i> <strong>7.43</strong>/10 <span>(18,713 votes)</span></span> <span><i class="fas fa-eye"></i> 32,272,934</span> <span><span class="tw:rounded-full">Ongoing</span></span></div></div>
+<dl><dt>Authors</dt><dd><a href="/author/a">Kariya, Tetsu</a> <a href="/author/b">First Writer</a> <a href="/author/a">Kariya, Tetsu</a></dd>
+<dt>Artists</dt><dd>--</dd>
+<dt>Genres</dt><dd><a href="/genre/manga">Manga</a> <a href="/genre/ecchi">Ecchi</a> <a href="/genre/manga">Manga</a></dd>
+<dt>Your vote</dt><dd></dd></dl></div></div>
+<div class="summary"><p class="title">Summary</p><div class="content"> Two lines. </div></div></div>
 <div class="list-group">
-<a class="list-chapter" href="https://example.com/r?data=9" id="chapter-212"><span>Chapter 212 : Ch 212 : S2 Finale</span><span class="chapter-new">New</span><p>2 hour ago</p></a>
-<a class="list-chapter" href="https://example.com/r?data=8" id="chapter-211"><span>Chapter 211 : Ch 211</span><p>5 minutes ago</p></a>
-<a class="list-chapter" href="https://example.com/r?data=7" id="chapter-false"><span>Extra</span><p>Dec 09, 2025</p></a>
-<a class="list-chapter" href="https://example.com/r?data=6" id="chapter-12"><span>Chapter 12 : 12 Days Later</span><p>Dec 08, 2025</p></a>
-<a class="list-chapter" href="https://example.com/r?data=5" id="chapter-0"><span>Vol.15 Chapter 136: Hometown Song</span><p>Dec 07, 2025</p></a>
-<a class="list-chapter" href="https://example.com/r?data=4" id="chapter-0"><span>Vol.2 Fifth Course: The Power of Sake</span><p>3 week ago</p></a>
-<a class="list-chapter" href="https://example.com/r?data=3" id="chapter-false"><span>Extra</span><p>Dec 05, 2025</p></a>
-<a class="list-chapter" href="https://example.com/r?data=2" id="chapter-0.75"><span>Chapter 0.75 : extra.75</span><p>Dec 04, 2025</p></a>
+<a class="list-chapter" href="https://example.com/r?data=9" id="chapter-212"> <span class="v2-ch-name"><b>Chapter 212</b>: S2 Finale </span> <span class="v2-ch-date">2 hours ago</span> </a>
+<a class="list-chapter" href="https://example.com/r?data=8" id="chapter-211" title="Uploaded by cloudx"> <span class="v2-ch-name"><b>Chapter 211</b> </span> <span class="v2-ch-date">5 minutes ago</span> </a>
+<a class="list-chapter" href="https://example.com/r?data=7" id="chapter-false"> <span class="v2-ch-name"><b>Extra</b></span> <span class="v2-ch-date">Dec 09, 2025</span> </a>
+<a class="list-chapter" href="https://example.com/r?data=6" id="chapter-12"> <span class="v2-ch-name"><b>Chapter 12</b>: 12 Days Later </span> <span class="v2-ch-date">Dec 08, 2025</span> </a>
+<a class="list-chapter" href="https://example.com/r?data=5" id="chapter-136"> <span class="v2-ch-vol">Vol.15</span> <span class="v2-ch-name"><b>Chapter 136</b>: Hometown Song </span> <span class="v2-ch-date">Dec 07, 2025</span> </a>
+<a class="list-chapter" href="https://example.com/r?data=4" id="chapter-0"> <span class="v2-ch-vol">Vol.2</span> <span class="v2-ch-name"><b>Fifth Flight: The Power of Sake (Part One)</b></span> <span class="v2-ch-date">3 weeks ago</span> </a>
+<a class="list-chapter v2-ch-extra" href="https://example.com/r?data=3" id="chapter-false"> <span class="v2-ch-name"><b>Extra</b></span> <span class="v2-ch-date">Dec 05, 2025</span> </a>
+<a class="list-chapter v2-ch-extra" href="https://example.com/r?data=2" id="chapter-0.75"> <span class="v2-ch-name"><b>Chapter 0.75</b>: Extra 75 </span> <span class="v2-ch-date">Dec 04, 2025</span> </a>
 </div>"#;
 
 // The runner keeps a value that is set to `Null`, so each default is written out.
@@ -128,10 +130,11 @@ fn review_home_rows_and_listings() {
 
 #[aidoku_test]
 fn review_slide_fills_the_big_scroller() {
-	let html = Html::parse(SLIDE).unwrap();
-	let slide = html.select_first("a").unwrap();
-	let key = manga_key(&slide.attr("href").unwrap()).unwrap();
-	let manga = parse_manga(key, &slide).unwrap();
+	let slide = |markup: &str| {
+		let html = Html::parse(markup).unwrap();
+		parse_slide(&html.select_first("article.hero-slide").unwrap()).unwrap()
+	};
+	let manga = slide(SLIDE);
 	assert_eq!(manga.key, "example-series");
 	assert_eq!(manga.title, "Example Series");
 	assert_eq!(
@@ -140,15 +143,38 @@ fn review_slide_fills_the_big_scroller() {
 	);
 	assert_eq!(
 		manga.authors,
-		Some(vec!["First Writer".into(), "Second, Writer".into()])
+		Some(vec!["Kariya, Tetsu".into(), "Second Writer".into()])
 	);
 	assert_eq!(manga.artists, None);
 	assert_eq!(manga.description.as_deref(), Some("A plain summary."));
-	assert_eq!(manga.tags, Some(vec!["Manhwa".into(), "Drama".into()]));
+	// Rating and views lead the pills; the status has its own field, never a pill.
+	assert_eq!(
+		manga.tags,
+		Some(vec![
+			"★ 7.78".into(),
+			"18,634,033 views".into(),
+			"Manhwa".into(),
+			"Smut".into()
+		])
+	);
 	assert_eq!(manga.status, MangaStatus::Completed);
 	assert_eq!(manga.content_rating, ContentRating::NSFW);
 	assert_eq!(manga.viewer, Viewer::Webtoon);
 	assert!(manga.url.unwrap().ends_with("/manga/example-series"));
+
+	// An unrated series shows no rating pill; one without genres keeps its other pills.
+	let unrated = slide(
+		&SLIDE
+			.replace("7.78/10 <span>(12,478)", "0/10 <span>(0)")
+			.replace(SLIDE_GENRES, ""),
+	);
+	assert_eq!(unrated.tags, Some(vec!["18,634,033 views".into()]));
+	assert_eq!(unrated.content_rating, ContentRating::Safe);
+
+	// A series without credits shows "--" in the author slot (Killing Stalking, Solo Leveling).
+	let uncredited =
+		slide(&SLIDE.replace("  Kariya, Tetsu,  Second Writer,  Kariya, Tetsu   ", " -- "));
+	assert_eq!(uncredited.authors, None);
 }
 
 #[aidoku_test]
@@ -158,11 +184,16 @@ fn review_series_page_details() {
 	let manga = parse_manga("example-series".into(), &info).unwrap();
 	assert_eq!(manga.title, "Example Series");
 	assert_eq!(
+		manga.cover.as_deref(),
+		Some("https://example.com/cover.png")
+	);
+	assert_eq!(
 		manga.authors,
-		Some(vec!["Second, Writer".into(), "First Writer".into()])
+		Some(vec!["Kariya, Tetsu".into(), "First Writer".into()])
 	);
 	assert_eq!(manga.artists, None);
 	assert_eq!(manga.description.as_deref(), Some("Two lines."));
+	assert_eq!(manga.tags, Some(vec!["Ecchi".into(), "Manga".into()]));
 	assert_eq!(manga.status, MangaStatus::Ongoing);
 	assert_eq!(manga.content_rating, ContentRating::Suggestive);
 	assert_eq!(manga.viewer, Viewer::RightToLeft);
@@ -188,18 +219,20 @@ fn review_chapter_keys_numbers_and_titles() {
 	assert_eq!(
 		read(0),
 		(
-			"Chapter 212 : Ch 212 : S2 Finale",
+			"Chapter 212: S2 Finale",
 			None,
 			Some(212.0),
-			Some("Ch 212 : S2 Finale")
+			Some("S2 Finale")
 		)
 	);
-	assert_eq!(read(1), ("Chapter 211 : Ch 211", None, Some(211.0), None));
+	assert_eq!(read(1), ("Chapter 211", None, Some(211.0), None));
+	assert_eq!(chapters[1].scanlators, Some(vec!["cloudx".into()]));
+	assert_eq!(chapters[0].scanlators, None);
 	assert_eq!(read(2), ("Extra#2", None, None, Some("Extra")));
 	assert_eq!(
 		read(3),
 		(
-			"Chapter 12 : 12 Days Later",
+			"Chapter 12: 12 Days Later",
 			None,
 			Some(12.0),
 			Some("12 Days Later")
@@ -217,21 +250,16 @@ fn review_chapter_keys_numbers_and_titles() {
 	assert_eq!(
 		read(5),
 		(
-			"Vol.2 Fifth Course: The Power of Sake",
+			"Vol.2 Fifth Flight: The Power of Sake (Part One)",
 			Some(2.0),
 			None,
-			Some("Fifth Course: The Power of Sake")
+			Some("Fifth Flight: The Power of Sake (Part One)")
 		)
 	);
 	assert_eq!(read(6), ("Extra", None, None, Some("Extra")));
 	assert_eq!(
 		read(7),
-		(
-			"Chapter 0.75 : extra.75",
-			None,
-			Some(0.75),
-			Some("extra.75")
-		)
+		("Chapter 0.75: Extra 75", None, Some(0.75), Some("Extra 75"))
 	);
 	assert_eq!(
 		chapters[0].url.as_deref(),
@@ -412,6 +440,42 @@ fn description_search_widens_the_results() {
 }
 
 #[aidoku_test]
+fn title_match_narrows_the_search() {
+	reset();
+	let contain = search(Some("love"), Vec::new());
+	let begin = search(Some("love"), vec![select("title_match", "1")]);
+	let end = search(Some("love"), vec![select("title_match", "2")]);
+	// A few results match on an alternative title the card doesn't show.
+	let share = |page: &MangaPageResult, matches: fn(&str) -> bool| {
+		let matching = page
+			.entries
+			.iter()
+			.filter(|manga| matches(&manga.title.to_lowercase()))
+			.count();
+		matching * 2 > page.entries.len()
+	};
+	assert!(share(&begin, |title| title.starts_with("love")));
+	assert!(share(&end, |title| title.ends_with("love")));
+	assert!(!share(&contain, |title| title.starts_with("love")));
+}
+
+#[aidoku_test]
+fn series_without_chapters_on_request() {
+	reset();
+	let newest = |filters: Vec<FilterValue>| {
+		let mut filters = filters;
+		filters.push(sort(2, false));
+		search(Some("love"), filters)
+	};
+	let with = newest(Vec::new());
+	let all = newest(vec![FilterValue::Check {
+		id: "has_chapter".into(),
+		value: 1,
+	}]);
+	assert_ne!(keys(&with), keys(&all));
+}
+
+#[aidoku_test]
 fn author_filter_and_its_match() {
 	reset();
 	let author = |name: &str| FilterValue::Text {
@@ -473,9 +537,15 @@ fn excluded_genres_setting_and_its_override() {
 		)
 		.unwrap();
 	assert!(!listing.entries.is_empty());
+	// Sorted, since a series updated between the two requests swaps places.
+	let sorted = |page: &MangaPageResult| {
+		let mut keys: Vec<String> = keys(page).into_iter().map(Into::into).collect();
+		keys.sort_unstable();
+		keys
+	};
 	assert_eq!(
-		keys(&listing),
-		keys(&search(None, vec![sort(3, false), genres(&[], &[ACTION])]))
+		sorted(&listing),
+		sorted(&search(None, vec![sort(3, false), genres(&[], &[ACTION])]))
 	);
 	// The site answers nothing when one genre is both included and excluded.
 	assert_eq!(
@@ -535,10 +605,13 @@ fn details_and_chapters() {
 	assert_eq!(unique.len(), chapters.len());
 	let finale = chapters
 		.iter()
-		.find(|chapter| chapter.key == "Chapter 212 : Ch 212 : S2 Finale")
+		.find(|chapter| chapter.key == "Chapter 212: S2 Finale")
 		.unwrap();
 	assert_eq!(finale.chapter_number, Some(212.0));
-	assert_eq!(finale.title.as_deref(), Some("Ch 212 : S2 Finale"));
+	assert_eq!(finale.title.as_deref(), Some("S2 Finale"));
+	assert!(chapters.iter().any(|chapter| {
+		chapter.key == "Vol.2 Chapter 111: Season 2 · Ch. 36" && chapter.volume_number == Some(2.0)
+	}));
 	assert!(chapters.iter().any(|chapter| chapter.key == "Extra#2"));
 	assert!(chapters.iter().all(|chapter| chapter.url.is_some()));
 }
@@ -636,6 +709,10 @@ fn home_follows_the_site() {
 			.filter(|manga| manga.description.is_some())
 			.count() > 12
 	);
+	assert!(entries.iter().all(|manga| {
+		let tags = manga.tags.as_ref().unwrap();
+		tags[0].starts_with("★ ") && tags[1].ends_with(" views")
+	}));
 
 	for (index, (sort, title)) in ROWS.iter().enumerate() {
 		let HomeComponentValue::Scroller { entries, listing } = &components[index + 1].value else {
@@ -655,7 +732,6 @@ fn home_hides_excluded_genres() {
 		_ => panic!("Popular Manga is not a big scroller"),
 	};
 	let all = popular(VyManga.get_home().unwrap());
-	let tag = all[0].tags.as_ref().unwrap()[0].clone();
 	let filters: serde_json::Value =
 		serde_json::from_str(include_str!("../res/filters.json")).unwrap();
 	let genre = filters
@@ -664,11 +740,17 @@ fn home_hides_excluded_genres() {
 		.iter()
 		.find(|filter| filter["id"] == "genre")
 		.unwrap();
-	let position = genre["options"]
-		.as_array()
+	let options = genre["options"].as_array().unwrap();
+	// The first slide's first genre, after its rating and views pills.
+	let (tag, position) = all[0]
+		.tags
+		.as_ref()
 		.unwrap()
 		.iter()
-		.position(|option| option == tag.as_str())
+		.find_map(|tag| {
+			let position = options.iter().position(|option| option == tag.as_str())?;
+			Some((tag.clone(), position))
+		})
 		.unwrap();
 	exclude(&[genre["ids"][position].as_str().unwrap()]);
 	let shown = popular(VyManga.get_home().unwrap());
