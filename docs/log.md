@@ -399,3 +399,7 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 - 2026-12-21: Archived `en.vymanga`, `en.freewebnovel`, `en.novelfull` and `en.novelping` to
   `merged-sources` after #996 and #989 merged, returned `templates/readnovelfull` to upstream's copy,
   pinned [[vymanga]] citations to `3d45597` and updated [[archives]].
+
+- 2026-12-21: Found blank `en.atsumaru` Discover covers: the CDN dropped WebP copies of the
+  medium and small poster sizes. Fixed `cover_url` on `fix/en.atsumaru` (v3) and added the trap to
+  [[atsumaru]].

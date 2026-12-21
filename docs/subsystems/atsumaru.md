@@ -2,7 +2,7 @@
 title: Atsumaru (en.atsumaru)
 type: subsystem
 created: 2026-11-20
-updated: 2026-11-20
+updated: 2026-12-21
 sources:
   - ext: https://github.com/Aidoku-Community/sources/tree/main/sources/en.atsumaru
 verified_at: 3ac574e
@@ -83,6 +83,13 @@ reaches the site, unless marked.
   prefix before every API id lookup, including pasted-link search, chapter lists and reading.
   Reader routing depends only on the series key, never URLs or other metadata.
 - **Reader** `/api/read/chapter` (pages in order, `/static/…` paths on `cdn.atsu.moe`) and
-  `/api/read/novelChapter` (`paragraphs`). Covers are AVIF with a WebP copy beside each.
+  `/api/read/novelChapter` (`paragraphs`). Covers are AVIF in three sizes (`-w240`, `-w360`,
+  `-large`) beside the original JPEG.
+
+> ⚠️ Since December 2026 only the `-large` size has a WebP copy: `-w360.webp` and `-w240.webp`
+> answer 404 (checked on 20 feed, novel and search posters). Upstream v2 mapped every `.avif`
+> to `.webp`, so every Discover row except the featured one (which used `largeImage`) showed
+> blank covers. `cover_url` now maps any sized AVIF to `<base>-large.webp` (`fix/en.atsumaru`,
+> v3); search documents carry no large field, so the rewrite has to live there.
 - **Errors.** Search answers `{"message": …}`; the other endpoints answer plain text
   (`Chapter not found`) or a validation object, so only search's message is shown.
