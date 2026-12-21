@@ -260,6 +260,16 @@ class CardRuleTests(unittest.TestCase):
             checks.check_filters_json(path)
             self.assertEqual(any('lowercase' in note for note in checks.notes), noted, options)
 
+    def test_option_names_with_line_breaks_fail(self):
+        path = self.source / 'res/filters.json'
+        for options, failed in [(["Action", "Shounen\nType"], True), (["Sci-fi  Shounen"], True),
+                                (["Action", "Shounen Type"], False)]:
+            checks.failures.clear()
+            path.write_text(json.dumps([{"type": "multi-select", "id": "genre", "isGenre": True, "canExclude": False,
+                                         "options": options, "ids": [f"{o}-id" for o in options]}], indent='\t') + '\n')
+            checks.check_filters_json(path)
+            self.assertEqual(any('line breaks or extra spaces' in f for f in checks.failures), failed, options)
+
     def test_explicitly_disabled_exclusion_passes(self):
         checks.notes.clear()
         path = self.source / 'res/filters.json'

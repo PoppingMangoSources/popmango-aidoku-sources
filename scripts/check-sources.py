@@ -168,6 +168,11 @@ def check_filters_json(path: Path, rating: object = None) -> None:
         named = [str(option) for option in item.get("options", []) if re.search("[A-Za-z]", str(option))]
         if item.get("isGenre") and len(named) > 1 and all(option == option.lower() for option in named):
             note(path, f"{name!r} lists every genre in lowercase; title-case the options and keep the site's values in ids, unless the site shows them lowercase")
+        # VyManga's captured labels kept the site's line breaks, which the app drew as tall
+        # chips floating over the next row of the genre grid.
+        spaced = [str(option) for option in item.get("options", []) if str(option) != " ".join(str(option).split())]
+        if spaced:
+            fail(path, f"{name!r} has options with line breaks or extra spaces ({spaced[0]!r}); collapse the whitespace in the names and keep the site's values in ids")
         # kkantan on MadaraDex: type, status and adult content are typical header filters.
         if (item.get("type") in ("select", "multi-select") and item.get("hideFromHeader")
                 and MAIN_FILTER.search(f"{item.get('id', '')} {item.get('title', '')}")):

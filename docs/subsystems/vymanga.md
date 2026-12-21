@@ -2,7 +2,7 @@
 title: VyManga (en.vymanga)
 type: subsystem
 created: 2026-11-17
-updated: 2026-12-20
+updated: 2026-12-21
 sources:
   - code: sources/en.vymanga/src/lib.rs
   - code: sources/en.vymanga/src/helpers.rs
@@ -12,6 +12,7 @@ sources:
   - code: sources/en.vymanga/res/filters.json
   - code: sources/en.vymanga/res/settings.json
   - code: sources/en.vymanga/res/source.json
+  - code: sources/en.vymanga/scripts/update_genres.py
   - ext: https://mangavyvy.com/search
   - ext: https://github.com/keiyoushi/extensions-source/commit/b544f722c4898b8819bcdf33c584a07152c357f4
 verified_at: 9d5440d
@@ -87,10 +88,21 @@ Probed one at a time; a missing parameter is the site's default.
 > the exclusions when the search includes it. That is also how a search overrides the
 > Excluded Genres setting.
 
-> ⚠️ `filters.json` and `settings.json` hold the same 242 genres, generated from the search
-> page's `.checkbox-genre[data-value]` (now a `span role=button`). v2 dropped `Drama Seinen`,
-> `Drana` and `and slice-of-life` and added `Necromancer`. Regenerate both together;
-> `review_genre_lists_match` fails when they differ.
+> ⚠️ `filters.json` and `settings.json` hold the same 226 genres, written together by
+> `sources/en.vymanga/scripts/update_genres.py` from the search page's
+> `.checkbox-genre[data-value]`; `review_genre_lists_match` fails when they differ. The ids
+> stay exactly as the form sends them, line breaks included.
+
+> ⚠️ Some genre labels carry line breaks (`Shounen\nType`, `MONSTERS\nACTION`), which the
+> app's filter grid drew as tall chips floating over the next row. The script collapses
+> whitespace in the names and title cases the ones the site gives all in lowercase or all in
+> capitals (keeping acronyms such as BL, NTR and OEL), as the merged Keyoapp capture does.
+
+> ⚠️ The search matches a genre by the slug after its last hyphen, so two ids with one slug
+> return the same series (`Adventure\n'` and `Adventure`, `Official Colored` and
+> `Full Colored`); the script keeps the first. Fourteen genres the form lists (`3D`, `AI`,
+> `Demon`, `ladies` among them) return nothing even with series without chapters included,
+> so the script probes each genre and leaves those out.
 
 ## Chapters
 
