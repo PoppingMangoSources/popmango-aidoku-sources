@@ -34,7 +34,7 @@ sources:
   - ext: https://github.com/Aidoku-Community/sources/commit/d88a384f99bcccff7e2e4340b5b19bd6ea66210f
   - ext: https://github.com/Aidoku-Community/sources/commit/289b5613bb47f62c6eb91de3d8b2282643586533
   - ext: https://github.com/Aidoku-Community/sources/commit/79f1619cc0d14e853619b4e13d48b5331cd099b1
-verified_at: 1625f7f
+verified_at: 295313d
 ---
 
 > ⚠️ The comments kkantan left on #900 and #905 are listed under "kkantan's review comments"
@@ -362,6 +362,13 @@ fork tests include the shared `templates/iken/src/source_test.rs`, restored from
 > (`templates/iken/src/lib.rs:40`) and a slide falls back to the banner art its own `img` renders
 > through `i0.wp.com` (`rendered_banner` in `templates/iken/src/home.rs`). Vortex's
 > `home_banner_row_holds_only_banner_art` test on `merged-sources` fails without both.
+
+> ⚠️ Vortex and Nyx now answer `/api/chapter?chapterId=` with 401 "Sign in or open the chapter
+> on the website", while Hive, Sana, Orion and Aroe still serve it. On a 401 the page list reads
+> the chapter's web page instead: `.novel-reader-content` as text, else `.comic-images-wrapper img`
+> (`templates/iken/src/imp.rs`, `get_page_list`). It needs the chapter's url, so a chapter saved
+> without one asks for a chapter list refresh. Nyx's pages first answer a 307 that sets a
+> `_1__vShield_v` cookie and redirects to the same url; the app's session follows it.
 
 > ⚠️ Aroe lists 16 series, fewer than one 18-item page. The shared pagination test accepts a
 > catalogue smaller than one page (`templates/iken/src/source_test.rs:32`).
