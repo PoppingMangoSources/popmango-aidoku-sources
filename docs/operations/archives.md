@@ -2,7 +2,7 @@
 title: Sources kept off main (merged-sources and dead-sources)
 type: operation
 created: 2026-11-20
-updated: 2026-12-19
+updated: 2026-12-21
 sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/tree/merged-sources
 verified_at: 1dae650
@@ -17,7 +17,8 @@ the MangaTaro template with MangaTaro, Rolia Scan and MKissa, VyManga, yaoi.me, 
 Toonz template with Toonz, Toonx, LewdManhwa and WebtoonClub, OniSaga, Rinko Comics and
 Temple Scan, the thirteen Madara sources from #940, Ken Scans and Rena Scans, the six Keyoapp
 sources from #950 and MangaKatana, MangaPill, NovelDex and DesireScans, MadaraDex and Marmota
-Comics, and the reworked Toonkotsu),
+Comics, the reworked Toonkotsu, and the readnovelfull template with FreeWebNovel, NovelFull and
+NovelPing),
 so they can be read and
 tested in one place.
 
@@ -81,7 +82,7 @@ and push gates reject incomplete preservation. Archive branches do not publish p
 | `en.mangataro` | merged (#911); sort fix on `feat/mangataro-template` | `e421354` | `merged-sources`; maintenance from upstream | section 3, `docs/raw/2026-11-15_mangataro.md` |
 | `en.roliascan` | merged (#911); sort fix on `feat/mangataro-template` | `e421354` | `merged-sources`; maintenance from upstream | section 3, `docs/raw/2026-11-15_mangataro.md` |
 | `en.mkissa` | merged (#910); query fix on `feat/en.mkissa` | `e421354` | `merged-sources`; maintenance from upstream | section 3, `docs/subsystems/mkissa.md` |
-| `en.vymanga` | merged (#913); site redesign fix on `main` while `fix/en.vymanga` is open | `046a7f2` | `main` again (v17, from upstream's crate); archive it after the fix merges | section 3, [[vymanga]] |
+| `en.vymanga` | merged (#913, site redesign fix #996) | `3d45597` | `merged-sources`; maintenance from upstream | section 3, [[vymanga]] |
 | `multi.yaoime` | merged (#916) | `046a7f2` | `merged-sources`; maintenance from upstream | section 3, `docs/subsystems/yaoime.md` |
 | `en.webnex` | merged (#926) | `2e52ace` | `merged-sources`; maintenance from upstream | section 3, `docs/subsystems/webnex.md`, `docs/subsystems/webnex-audit.md` |
 | `en.toonz` | merged (#927) | `9f4bbf5` | `merged-sources`; template on `main`, maintenance from upstream | section 3, `docs/subsystems/toonz.md` |
@@ -116,6 +117,9 @@ and push gates reject incomplete preservation. Archive branches do not publish p
 | `en.desirescans` | merged (#978) | `1dae650` | `merged-sources`; VineTheme on `main` is upstream's copy | section 3, [[vinetheme-template]] |
 | `en.madaradex` | merged (#981) | `1dae650` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[madara-template]] |
 | `es.marmota` | merged (#981) | `1dae650` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[madara-template]] |
+| `en.freewebnovel` | merged (#989) | `3d45597` | `merged-sources`; readnovelfull on `main` is upstream's copy | section 3 |
+| `en.novelfull` | merged (#989) | `3d45597` | `merged-sources`; readnovelfull on `main` is upstream's copy | section 3 |
+| `en.novelping` | merged (#989) | `3d45597` | `merged-sources`; readnovelfull on `main` is upstream's copy | section 3 |
 
 A review round on an open branch restores the crate on `main` from its last copy
 (`git checkout <sha> -- sources/<id>` plus its README row), fixes and tests it there with a

@@ -4,15 +4,15 @@ type: subsystem
 created: 2026-11-17
 updated: 2026-12-21
 sources:
-  - code: sources/en.vymanga/src/lib.rs
-  - code: sources/en.vymanga/src/helpers.rs
-  - code: sources/en.vymanga/src/home.rs
-  - code: sources/en.vymanga/src/settings.rs
-  - code: sources/en.vymanga/src/test.rs
-  - code: sources/en.vymanga/res/filters.json
-  - code: sources/en.vymanga/res/settings.json
-  - code: sources/en.vymanga/res/source.json
-  - code: sources/en.vymanga/scripts/update_genres.py
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/3d45597cba88c07fcf190e2a9fc6bc51188c75ae/sources/en.vymanga/src/lib.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/3d45597cba88c07fcf190e2a9fc6bc51188c75ae/sources/en.vymanga/src/helpers.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/3d45597cba88c07fcf190e2a9fc6bc51188c75ae/sources/en.vymanga/src/home.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/3d45597cba88c07fcf190e2a9fc6bc51188c75ae/sources/en.vymanga/src/settings.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/3d45597cba88c07fcf190e2a9fc6bc51188c75ae/sources/en.vymanga/src/test.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/3d45597cba88c07fcf190e2a9fc6bc51188c75ae/sources/en.vymanga/res/filters.json
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/3d45597cba88c07fcf190e2a9fc6bc51188c75ae/sources/en.vymanga/res/settings.json
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/3d45597cba88c07fcf190e2a9fc6bc51188c75ae/sources/en.vymanga/res/source.json
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/3d45597cba88c07fcf190e2a9fc6bc51188c75ae/sources/en.vymanga/scripts/update_genres.py
   - ext: https://mangavyvy.com/search
   - ext: https://github.com/keiyoushi/extensions-source/commit/b544f722c4898b8819bcdf33c584a07152c357f4
 verified_at: 9d5440d
@@ -24,7 +24,7 @@ live and the source's live tests run. Both hosts serve the same pages; the reade
 through the app's base url select (`urls` in `source.json`). It merged upstream as #913 on
 2026-11-21. In December 2026 the site moved to a new design ("v2"), which broke every
 selector; the fix (fork v17) restored the crate on `main` from upstream's copy plus the last
-fork tests ([[archives]]) and goes upstream as `fix/en.vymanga`.
+fork tests ([[archives]]), merged upstream as #996, and the crate moved to `merged-sources`.
 
 > ⚠️ The v2 pages are served with or without a `design=v2` cookie, and the old markup
 > (`.comic-item`, `.slick-detail`, `.pre-title`) is gone even behind the "Switch to classic

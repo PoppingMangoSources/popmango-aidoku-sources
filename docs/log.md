@@ -395,3 +395,7 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
   series, slide and chapter selectors, a three-section home with rating and views pills, Title
   Match and "Include series without chapters" filters, 242 genres and scanlators; recorded the
   runner's `Element::next()` gap in `testing.md`, rewrote [[vymanga]] and synced [[archives]].
+
+- 2026-12-21: Archived `en.vymanga`, `en.freewebnovel`, `en.novelfull` and `en.novelping` to
+  `merged-sources` after #996 and #989 merged, returned `templates/readnovelfull` to upstream's copy,
+  pinned [[vymanga]] citations to `3d45597` and updated [[archives]].

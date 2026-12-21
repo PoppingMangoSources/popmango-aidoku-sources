@@ -9,8 +9,6 @@ mod helpers;
 mod home;
 mod imp;
 mod markdown;
-#[cfg(test)]
-mod test;
 
 pub use imp::Impl;
 
