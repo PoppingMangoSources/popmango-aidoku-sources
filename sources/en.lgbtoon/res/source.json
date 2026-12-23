@@ -2,9 +2,9 @@
 	"info": {
 		"id": "en.lgbtoon",
 		"name": "LGBToon",
-		"version": 3,
+		"version": 4,
 		"url": "https://lgbtoon.com",
-		"contentRating": 1,
+		"contentRating": 2,
 		"languages": [
 			"en"
 		],
