@@ -2,12 +2,33 @@
 	"info": {
 		"id": "en.lgbtoon",
 		"name": "LGBToon",
-		"version": 1,
+		"version": 2,
 		"url": "https://lgbtoon.com",
 		"contentRating": 1,
 		"languages": [
 			"en"
 		],
 		"minAppVersion": "0.7.1"
+	},
+	"listings": [
+		{
+			"id": "boys-love",
+			"name": "Trending Boys' Love"
+		},
+		{
+			"id": "girls-love",
+			"name": "Trending Girls' Love"
+		},
+		{
+			"id": "chapter_updated_at:desc",
+			"name": "Recently Updated"
+		},
+		{
+			"id": "created_at:desc",
+			"name": "Recently Added"
+		}
+	],
+	"config": {
+		"supportsArtistSearch": true
 	}
 }

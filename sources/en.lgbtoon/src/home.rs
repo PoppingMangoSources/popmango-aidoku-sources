@@ -17,7 +17,9 @@ pub enum Layout {
 	Row,
 }
 
-// The site's home: trending this week, then its latest list's Hot and New tabs.
+const FEATURED_SIZE: u8 = 10;
+const ROW_SIZE: u8 = 24;
+
 pub const SECTIONS: [(&str, &str, &str, Layout); 3] = [
 	(
 		SORTS[1],
@@ -69,15 +71,15 @@ impl Home for LGBToon {
 			.iter()
 			.zip(SECTIONS)
 			.map(|(search, (.., layout))| {
-				let limit = if matches!(layout, Layout::Featured) {
-					10
+				let size = if matches!(layout, Layout::Featured) {
+					FEATURED_SIZE
 				} else {
-					24
+					ROW_SIZE
 				};
-				Ok(Request::get(search.url(1, limit))?)
+				search.request(1, size)
 			})
 			.collect::<Result<Vec<_>>>()?;
-		// The final layout removes failed-section placeholders.
+
 		let mut failure = None;
 		let mut components = Vec::new();
 		for ((search, (sort, title, subtitle, layout)), response) in searches
@@ -95,11 +97,13 @@ impl Home for LGBToon {
 					continue;
 				}
 			};
-			let listing = Some(Listing {
-				id: sort.into(),
-				name: title.into(),
-				kind: ListingKind::Default,
-			});
+			let listing = || {
+				Some(Listing {
+					id: sort.into(),
+					name: title.into(),
+					kind: ListingKind::Default,
+				})
+			};
 			let value = match layout {
 				Layout::Featured => HomeComponentValue::BigScroller {
 					entries: titles
@@ -114,14 +118,14 @@ impl Home for LGBToon {
 						.into_iter()
 						.filter_map(|title| title.into_latest())
 						.collect(),
-					listing,
+					listing: listing(),
 				},
 				Layout::Row => HomeComponentValue::Scroller {
 					entries: titles
 						.into_iter()
 						.filter_map(|title| Manga::try_from(title).ok().map(Link::from))
 						.collect(),
-					listing,
+					listing: listing(),
 				},
 			};
 			components.push(component(title, subtitle, value));

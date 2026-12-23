@@ -2,6 +2,7 @@
 	{
 		"type": "sort",
 		"id": "sort",
+		"canAscend": false,
 		"options": [
 			"Latest Updates",
 			"Trending (7 days)",
@@ -35,8 +36,8 @@
 		"options": [
 			"Use Source Setting",
 			"Any",
-			"Yaoi (BL)",
-			"Yuri (GL)"
+			"Boys' Love (BL)",
+			"Girls' Love (GL)"
 		],
 		"ids": [
 			"",
@@ -154,7 +155,14 @@
 		"type": "text",
 		"id": "author",
 		"title": "Author / Artist",
-		"placeholder": "Creator name",
+		"placeholder": "Author or artist",
+		"hideFromHeader": true
+	},
+	{
+		"type": "text",
+		"id": "keywords",
+		"title": "Keywords",
+		"placeholder": "Omegaverse, Slow Burn",
 		"hideFromHeader": true
 	}
 ]

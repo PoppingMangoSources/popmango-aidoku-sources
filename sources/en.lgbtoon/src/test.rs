@@ -8,23 +8,27 @@ use aidoku::{
 };
 use aidoku_test::aidoku_test;
 use home::{Layout, SECTIONS};
-use models::ChapterItem;
+use models::{ChapterItem, Detail, Title, synopsis_markdown};
 
 const SERIES: &str = "how-to-be-the-chosen-one";
 const HOSTED: (&str, &str) = ("01-shoot-for-the-stars", "69414bb8e65ca3a9b14186b0");
+const FALLBACK_UPLOAD: &str = "68dca46e1ec6dc083a2dd6a2";
 const UNHOSTED: &str = "6b2a2207a5276b25ff7911d6";
 
 const UPLOADS: &str = r#"[
-	{"id":"69000003aaaaaaaaaaaaaaaa","number":2,"name":"Chapter 2: The Return","source":"MANGADEX"},
-	{"id":"68000002aaaaaaaaaaaaaaaa","number":2,"name":"Ch.2","source":"COMIX"},
-	{"id":"67000001aaaaaaaaaaaaaaaa","number":1,"name":"SCANSLATION","source":"COMIX"}
+	{"id":"69000004aaaaaaaaaaaaaaaa","number":30,"name":"Chapter 30 - S1 End","source":"GROUP_A"},
+	{"id":"69000003aaaaaaaaaaaaaaaa","number":2,"name":"Chapter 2: The Return","source":"GROUP_A"},
+	{"id":"68000002aaaaaaaaaaaaaaaa","number":2,"name":"Ch.2","source":"GROUP_B"},
+	{"id":"67000001aaaaaaaaaaaaaaaa","number":1,"name":"SCANSLATION","source":"GROUP_B"},
+	{"id":"66000005aaaaaaaaaaaaaaaa","number":0,"name":"Prologue","source":"GROUP_B"},
+	{"id":"66000004aaaaaaaaaaaaaaaa","number":0,"name":"Notice","source":"GROUP_B"}
 ]"#;
 
 fn strings(values: &[&str]) -> DefaultValue {
 	DefaultValue::StringArray(values.iter().map(|value| value.to_string()).collect())
 }
 
-// The runner keeps a value that is set to `Null`, so each default is written out.
+// The runner retains a value set to `Null`, so each default is written explicitly.
 fn reset() {
 	defaults_set("subgenre", DefaultValue::String("all".into()));
 	defaults_set("format", DefaultValue::String("all".into()));
@@ -98,8 +102,36 @@ fn review_home_rows_keep_the_requested_order_and_layouts() {
 }
 
 #[aidoku_test]
-fn review_deduplication_is_off_by_default_and_keeps_the_earliest_upload() {
-	assert_eq!(uploads(false, false).len(), 3);
+fn review_filters_and_search_query_contract() {
+	reset();
+	let filters: serde_json::Value =
+		serde_json::from_str(include_str!("../res/filters.json")).unwrap();
+	assert_eq!(filters[0]["type"], "sort");
+	assert_eq!(filters[0]["canAscend"], false);
+	assert!(
+		filters
+			.as_array()
+			.unwrap()
+			.iter()
+			.any(|f| f["id"] == "keywords" && f["type"] == "text")
+	);
+
+	let mut params = SearchParams::new(Some(" Shoot ".into()));
+	params.types = vec!["manhwa".into()];
+	params.subgenre = Some("boys-love".into());
+	params.keywords = Some("omegaverse".into());
+	let url = params.url(2, 24);
+	assert!(url.contains("keyword=%20Shoot%20"));
+	assert!(url.contains("type=manhwa"));
+	assert!(url.contains("demographics=boys-love"));
+	assert!(url.contains("keywords=omegaverse"));
+	assert!(url.contains("sort=chapter_updated_at:desc"));
+	assert!(url.contains("page=2&limit=24"));
+}
+
+#[aidoku_test]
+fn review_deduplication_is_off_by_default_and_preserves_unnumbered_extras() {
+	assert_eq!(uploads(false, false).len(), 6);
 	for reversed in [false, true] {
 		let mut keys: Vec<_> = uploads(true, reversed)
 			.into_iter()
@@ -108,30 +140,96 @@ fn review_deduplication_is_off_by_default_and_keeps_the_earliest_upload() {
 		keys.sort_unstable();
 		assert_eq!(
 			keys,
-			["67000001aaaaaaaaaaaaaaaa", "68000002aaaaaaaaaaaaaaaa"]
+			[
+				"66000004aaaaaaaaaaaaaaaa",
+				"66000005aaaaaaaaaaaaaaaa",
+				"67000001aaaaaaaaaaaaaaaa",
+				"68000002aaaaaaaaaaaaaaaa",
+				"69000004aaaaaaaaaaaaaaaa",
+			]
 		);
 	}
 	let settings = include_str!("../res/settings.json");
-	assert!(settings.contains("\"key\": \"deduplicateChapters\",\n\t\t\t\t\"title\": \"Deduplicate Chapters\",\n\t\t\t\t\"default\": false"));
+	assert!(settings.contains(
+		"\"key\": \"deduplicateChapters\",\n\t\t\t\t\"title\": \"Deduplicate Chapters\",\n\t\t\t\t\"default\": false"
+	));
 }
 
 #[aidoku_test]
 fn review_chapter_names_dates_and_sources() {
 	let chapters = uploads(false, false);
-	assert_eq!(chapters[0].title.as_deref(), Some("The Return"));
-	assert_eq!(chapters[1].title, None);
+	assert_eq!(chapters[0].title.as_deref(), Some("S1 End"));
+	assert_eq!(chapters[0].chapter_number, Some(30.0));
+	assert_eq!(chapters[1].title.as_deref(), Some("The Return"));
+	assert_eq!(chapters[1].chapter_number, Some(2.0));
+	assert_eq!(chapters[1].date_uploaded, Some(0x69000003));
 	assert_eq!(chapters[2].title, None);
-	assert_eq!(chapters[0].chapter_number, Some(2.0));
-	assert_eq!(chapters[0].date_uploaded, Some(0x69000003));
-	assert_eq!(chapters[1].scanlators, Some(vec!["COMIX".into()]));
+	assert_eq!(chapters[2].scanlators, Some(vec!["GROUP_B".into()]));
+	assert_eq!(chapters[3].title, None);
+	assert_eq!(chapters[4].chapter_number, None);
+	assert_eq!(chapters[4].title.as_deref(), Some("Prologue"));
+	assert_eq!(chapters[5].chapter_number, None);
+	assert_eq!(chapters[5].title.as_deref(), Some("Notice"));
 	assert_eq!(
 		chapters[0].url.as_deref(),
-		Some("https://lgbtoon.com/title/x/chapter/69000003aaaaaaaaaaaaaaaa")
+		Some("https://lgbtoon.com/title/x/chapter/69000004aaaaaaaaaaaaaaaa")
 	);
 }
 
 #[aidoku_test]
-fn deep_links() {
+fn review_ratings_credits_and_synopsis_html() {
+	let adult: Title = serde_json::from_str(
+		r#"{"slug":"demo","title":"Demo","tags":["Manga","Adult","Smut"],"author":"Creator","is18plus":false}"#,
+	)
+	.unwrap();
+	let featured = adult.into_featured().unwrap();
+	assert_eq!(featured.content_rating, ContentRating::NSFW);
+	assert_eq!(featured.authors, None);
+
+	let detail: Detail = serde_json::from_str(
+		r#"{
+			"slug":"demo",
+			"title":"Demo",
+			"type":"manhwa",
+			"status":"releasing",
+			"contentRating":"safe",
+			"is18plus":false,
+			"genres":[{"title":"Drama"},{"title":"Mature"}],
+			"themes":[{"title":"Long Strip"}],
+			"authors":[{"title":"Mangobear, Horizon"}],
+			"artists":[{"title":"Updating"}],
+			"synopsisHtml":"<p>First&#x27;s line<br/>Second line</p><p>Next paragraph</p>",
+			"chapters":[]
+		}"#,
+	)
+	.unwrap();
+	let manga = Manga::from(detail);
+	assert_eq!(manga.content_rating, ContentRating::Suggestive);
+	assert_eq!(
+		manga.authors,
+		Some(vec!["Mangobear".into(), "Horizon".into()])
+	);
+	assert_eq!(manga.artists, None);
+	assert_eq!(
+		manga.description.as_deref(),
+		Some("First\\'s line  \nSecond line\n\nNext paragraph")
+	);
+	assert_eq!(
+		synopsis_markdown("<p>A</p><p>B</p>").as_deref(),
+		Some("A\n\nB")
+	);
+}
+
+#[aidoku_test]
+fn review_flight_text_rows_resolve_references() {
+	let flight = "1:T8,two\nline2:[\"$\",\"div\",null,{\"synopsisHtml\":\"$1\",\"literal\":\"$$5\",\"chapters\":[]}]\n";
+	let value: serde_json::Value = rsc::extract(flight, &["synopsisHtml", "chapters"]).unwrap();
+	assert_eq!(value["synopsisHtml"], "two\nline");
+	assert_eq!(value["literal"], "$5");
+}
+
+#[aidoku_test]
+fn review_deep_links() {
 	let source = LGBToon::new();
 	let link = |url: &str| source.handle_deep_link(url.into()).unwrap();
 	assert!(matches!(
@@ -227,6 +325,10 @@ fn filters_narrow_results() {
 			id: "author".into(),
 			value: "Pak Mi Nam".into(),
 		}],
+		vec![FilterValue::Text {
+			id: "keywords".into(),
+			value: "omegaverse".into(),
+		}],
 	] {
 		let found = titles(filters);
 		assert!(!found.is_empty());
@@ -274,6 +376,14 @@ fn settings_apply_and_filters_override_them() {
 	defaults_set("excludedCreators", strings(&[" pak mi nam "]));
 	let hidden = search(Some("How to Be the Chosen One"), Vec::new());
 	assert!(hidden.entries.iter().all(|manga| manga.key != SERIES));
+	let overridden = search(
+		Some("How to Be the Chosen One"),
+		vec![FilterValue::Text {
+			id: "author".into(),
+			value: "Pak Mi Nam".into(),
+		}],
+	);
+	assert!(overridden.entries.iter().any(|manga| manga.key == SERIES));
 	reset();
 }
 
@@ -285,22 +395,29 @@ fn details_from_title_page() {
 	assert!(manga.cover.is_some());
 	assert_eq!(manga.authors, Some(vec!["Pak Mi Nam".into()]));
 	assert_eq!(manga.status, MangaStatus::Ongoing);
-	assert_eq!(manga.content_rating, ContentRating::Safe);
 	assert_eq!(manga.viewer, Viewer::Webtoon);
+	assert!(
+		manga
+			.description
+			.as_deref()
+			.is_some_and(|d| d.contains("Cho Sunwon"))
+	);
 	let tags = manga.tags.unwrap();
 	assert!(tags.contains(&"Harem".into()) && tags.is_sorted());
-	// The runner's fragments have no body, so descriptions are checked in the app.
 	assert!(manga.chapters.is_none());
-}
 
-#[aidoku_test]
-fn review_flight_text_rows_resolve_references() {
-	let html = r#"<script>self.__next_f.push([1,"1:T8,two\nline2:[\"$\",\"div\",null,{\"synopsisHtml\":\"$1\",\"chapters\":[]}]\n"])</script>"#;
-	let doc = aidoku::imports::html::Html::parse(html).unwrap();
-	let value: serde_json::Value = rsc::extract(&doc, &["synopsisHtml", "chapters"]).unwrap();
-	assert_eq!(value["synopsisHtml"], "two\nline");
-	// A long synopsis on this series is such a reference.
-	assert!(update("winterfield", true, false).title == "Winterfield");
+	let winterfield = update("winterfield", true, false);
+	assert_eq!(winterfield.title, "Winterfield");
+	assert_eq!(
+		winterfield.authors,
+		Some(vec!["Mangobear".into(), "Horizon".into()])
+	);
+	assert!(
+		winterfield
+			.description
+			.as_deref()
+			.is_some_and(|d| !d.starts_with('$'))
+	);
 }
 
 #[aidoku_test]
@@ -335,24 +452,26 @@ fn unknown_series_fails() {
 }
 
 #[aidoku_test]
-fn pages_of_a_hosted_chapter() {
-	let pages = LGBToon::new()
-		.get_page_list(
-			Manga {
-				key: HOSTED.0.into(),
-				..Default::default()
-			},
-			Chapter {
-				key: HOSTED.1.into(),
-				..Default::default()
-			},
-		)
-		.unwrap();
-	assert!(!pages.is_empty());
+fn pages_of_hosted_and_fallback_chapters() {
+	for chapter_key in [HOSTED.1, FALLBACK_UPLOAD] {
+		let pages = LGBToon::new()
+			.get_page_list(
+				Manga {
+					key: HOSTED.0.into(),
+					..Default::default()
+				},
+				Chapter {
+					key: chapter_key.into(),
+					..Default::default()
+				},
+			)
+			.unwrap();
+		assert!(!pages.is_empty());
+	}
 }
 
 #[aidoku_test]
-fn unhosted_upload_fails_instead_of_opening_another_chapter() {
+fn unhosted_upload_with_no_hosted_alternative_fails() {
 	let result = LGBToon::new().get_page_list(
 		Manga {
 			key: HOSTED.0.into(),
@@ -379,10 +498,15 @@ fn home_rows() {
 			.iter()
 			.any(|manga| manga.description.is_some() && manga.tags.is_some())
 	);
+	assert!(entries.iter().all(|manga| {
+		manga
+			.authors
+			.as_ref()
+			.is_none_or(|a| !a.iter().any(|n| n == "Creator"))
+	}));
 	let HomeComponentValue::MangaChapterList { entries, .. } = &home.components[1].value else {
 		panic!("latest row");
 	};
-	// The runner's date parser can't read ISO fractions, so dates are checked in the app.
 	assert!(!entries.is_empty());
 	assert!(entries.iter().all(|entry| {
 		!entry.chapter.key.is_empty()
@@ -399,10 +523,10 @@ fn home_rows() {
 fn listings_and_unknown_listing() {
 	reset();
 	let source = LGBToon::new();
-	for sort in SORTS {
+	for id in ["boys-love", "girls-love", SORTS[0], SORTS[1], SORTS[2]] {
 		let listing = Listing {
-			id: sort.into(),
-			name: sort.into(),
+			id: id.into(),
+			name: id.into(),
 			..Default::default()
 		};
 		assert!(

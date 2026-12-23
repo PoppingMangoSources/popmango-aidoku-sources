@@ -3,6 +3,7 @@ use aidoku::{
 	AidokuError, Chapter, ContentRating, HashMap, Manga, MangaStatus, MangaWithChapter, Result,
 	Viewer,
 	alloc::{String, Vec, format, vec},
+	helpers::string::PlainText,
 	imports::{html::Html, std::parse_date_with_options},
 	prelude::*,
 };
@@ -71,8 +72,8 @@ struct Entity {
 
 #[derive(Deserialize)]
 pub struct ChapterItem {
-	id: String,
-	number: f32,
+	pub id: String,
+	pub number: f32,
 	name: Option<String>,
 	source: Option<String>,
 }
@@ -88,9 +89,31 @@ fn status(value: Option<&str>) -> MangaStatus {
 	match value.map(str::to_lowercase).as_deref() {
 		Some("ongoing" | "releasing") => MangaStatus::Ongoing,
 		Some("completed" | "finished") => MangaStatus::Completed,
-		Some("on_hiatus") => MangaStatus::Hiatus,
-		Some("discontinued") => MangaStatus::Cancelled,
+		Some("on_hiatus" | "hiatus") => MangaStatus::Hiatus,
+		Some("discontinued" | "cancelled") => MangaStatus::Cancelled,
 		_ => MangaStatus::Unknown,
+	}
+}
+
+// The site leaves `is18plus` false and `contentRating` `"safe"` even on titles tagged Adult or Smut.
+fn rating(is18plus: bool, tier: Option<&str>, tags: &[String]) -> ContentRating {
+	if is18plus
+		|| matches!(tier, Some("erotica" | "pornographic"))
+		|| tags
+			.iter()
+			.any(|tag| matches!(tag.as_str(), "Adult" | "Smut" | "Hentai"))
+	{
+		ContentRating::NSFW
+	} else if tier == Some("suggestive")
+		|| tags
+			.iter()
+			.any(|tag| matches!(tag.as_str(), "Ecchi" | "Mature" | "Sexual Violence"))
+	{
+		ContentRating::Suggestive
+	} else if tier == Some("safe") || !tags.is_empty() {
+		ContentRating::Safe
+	} else {
+		ContentRating::Unknown
 	}
 }
 
@@ -98,20 +121,99 @@ fn manga_url(slug: &str) -> String {
 	format!("{BASE_URL}/title/{slug}")
 }
 
-// The site fills empty credits with "Updating".
-fn names(values: impl Iterator<Item = String>) -> Option<Vec<String>> {
-	let mut names: Vec<String> = Vec::new();
-	for value in values {
-		let name = value.trim();
-		if !name.is_empty() && name != "Updating" && !names.iter().any(|known| known == name) {
-			names.push(name.into());
+// Missing credits arrive as `"Creator"` in `/api/titles` and `"Updating"` on detail pages.
+fn names<'a>(values: impl Iterator<Item = &'a str>) -> Option<Vec<String>> {
+	let mut out: Vec<String> = Vec::new();
+	for part in values.flat_map(|value| value.split(',')) {
+		let name = part.trim();
+		if !name.is_empty()
+			&& !matches!(name, "Creator" | "Updating")
+			&& !out.iter().any(|known| known == name)
+		{
+			out.push(name.into());
 		}
 	}
-	(!names.is_empty()).then_some(names)
+	(!out.is_empty()).then_some(out)
+}
+
+pub fn synopsis_markdown(html: &str) -> Option<String> {
+	let mut paragraphs = Vec::new();
+	for raw_p in html.split("</p>") {
+		let mut lines = Vec::new();
+		for raw_line in raw_p.split("<br") {
+			let fragment = match raw_line.starts_with(['>', ' ', '/']) {
+				true => raw_line.split_once('>').map_or("", |(_, rest)| rest),
+				false => raw_line,
+			};
+			if let Ok(doc) = Html::parse(format!("<body>{fragment}</body>"))
+				&& let Some(text) = doc.select_first("body").and_then(|body| body.text())
+				&& !text.is_empty()
+			{
+				lines.push(text.escape_markdown());
+			}
+		}
+		if !lines.is_empty() {
+			paragraphs.push(lines.join("  \n"));
+		}
+	}
+	(!paragraphs.is_empty()).then(|| paragraphs.join("\n\n"))
+}
+
+// Unnumbered prologues, notices and extras arrive with `number: 0` and a prose `name`.
+fn chapter_meta(number: f32, raw_name: Option<&str>) -> (Option<f32>, Option<String>) {
+	let Some(name) = raw_name.map(str::trim).filter(|name| {
+		!name.is_empty()
+			&& !matches!(
+				*name,
+				"OFFICIAL" | "OFFICIAL TRANSLATION" | "SCAN" | "SCANSLATION"
+			)
+	}) else {
+		return (Some(number), None);
+	};
+
+	let lower = name.to_ascii_lowercase();
+	let prefix_len = if lower.starts_with("chapter") {
+		Some(7)
+	} else if lower.starts_with("ch.") || lower.starts_with("ch ") {
+		Some(3)
+	} else {
+		None
+	};
+
+	if let Some(len) = prefix_len {
+		let rest = name[len..].trim();
+		if rest.parse::<f32>().ok() == Some(number) {
+			return (Some(number), None);
+		}
+		let after_num = match rest.find([':', '-', '–']) {
+			Some(idx) if idx == 0 || rest[..idx].trim().parse::<f32>().ok() == Some(number) => {
+				let sep_len = rest[idx..].chars().next().map_or(1, char::len_utf8);
+				rest[idx + sep_len..].trim()
+			}
+			_ => rest,
+		};
+		let title = (!after_num.is_empty() && after_num.parse::<f32>().ok() != Some(number))
+			.then(|| after_num.into());
+		return (Some(number), title);
+	}
+
+	if name.parse::<f32>().ok() == Some(number) {
+		return (Some(number), None);
+	}
+	let chapter_number = (number != 0.0).then_some(number);
+	(chapter_number, Some(name.into()))
 }
 
 impl Title {
-	pub fn by_creator(&self, creators: &[String]) -> bool {
+	pub fn has_creator(&self, lower_name: &str) -> bool {
+		self.author.as_deref().is_some_and(|author| {
+			author
+				.split(',')
+				.any(|name| name.trim().to_lowercase() == lower_name)
+		})
+	}
+
+	pub fn by_any_creator(&self, creators: &[String]) -> bool {
 		self.author.as_deref().is_some_and(|author| {
 			author
 				.split(',')
@@ -123,11 +225,13 @@ impl Title {
 		let mut tags = core::mem::take(&mut self.tags);
 		let authors = self.author.take();
 		let description = self.synopsis.take();
+		let content_rating = rating(self.is18plus, None, &tags);
 		let mut manga = Manga::try_from(self)?;
 		tags.sort_unstable();
 		tags.dedup();
+		manga.content_rating = content_rating;
 		manga.tags = Some(tags);
-		manga.authors = authors.and_then(|author| names(author.split(',').map(String::from)));
+		manga.authors = names(authors.as_deref().into_iter());
 		manga.description = description.filter(|text| !text.trim().is_empty());
 		Ok(manga)
 	}
@@ -159,16 +263,13 @@ impl TryFrom<Title> for Manga {
 		) else {
 			bail!("Series has no key or title");
 		};
+		let content_rating = rating(title.is18plus, None, &title.tags);
 		Ok(Manga {
 			key,
 			title: name,
 			cover: title.cover,
 			status: status(title.status.as_deref()),
-			content_rating: if title.is18plus {
-				ContentRating::NSFW
-			} else {
-				ContentRating::Unknown
-			},
+			content_rating,
 			..Default::default()
 		})
 	}
@@ -190,25 +291,15 @@ impl From<Detail> for Manga {
 			Some("manga") => Viewer::RightToLeft,
 			_ => Viewer::Unknown,
 		};
-		let content_rating = match detail.content_rating.as_deref() {
-			_ if detail.is18plus => ContentRating::NSFW,
-			Some("safe") => ContentRating::Safe,
-			Some("suggestive") => ContentRating::Suggestive,
-			Some("erotica" | "pornographic") => ContentRating::NSFW,
-			_ => ContentRating::Unknown,
-		};
+		let content_rating = rating(detail.is18plus, detail.content_rating.as_deref(), &tags);
 		Manga {
 			url: Some(manga_url(&detail.slug)),
 			key: detail.slug,
 			title: detail.title,
 			cover: detail.poster,
-			authors: names(detail.authors.into_iter().map(|entity| entity.title)),
-			artists: names(detail.artists.into_iter().map(|entity| entity.title)),
-			description: detail.synopsis_html.and_then(|html| {
-				Html::parse_fragment(&html)
-					.ok()
-					.and_then(|doc| doc.select_first("body").and_then(|body| body.text()))
-			}),
+			authors: names(detail.authors.iter().map(|entity| entity.title.as_str())),
+			artists: names(detail.artists.iter().map(|entity| entity.title.as_str())),
+			description: detail.synopsis_html.as_deref().and_then(synopsis_markdown),
 			tags: Some(tags),
 			status: status(detail.status.as_deref()),
 			content_rating,
@@ -219,44 +310,50 @@ impl From<Detail> for Manga {
 }
 
 pub fn chapter_list(slug: &str, items: Vec<ChapterItem>, deduplicate: bool) -> Vec<Chapter> {
-	let items = if deduplicate {
-		// Keeps the earliest upload of each number; ObjectIds sort by creation time.
-		let mut kept: Vec<ChapterItem> = Vec::new();
-		let mut positions: HashMap<u32, usize> = HashMap::new();
-		for item in items {
-			match positions.get(&item.number.to_bits()) {
-				Some(&position) => {
-					if item.id < kept[position].id {
-						kept[position] = item;
-					}
-				}
-				None => {
-					positions.insert(item.number.to_bits(), kept.len());
-					kept.push(item);
-				}
-			}
-		}
-		kept
-	} else {
-		items
-	};
-	items
+	let parsed: Vec<_> = items
 		.into_iter()
 		.filter(|item| !item.id.is_empty())
-		.map(|item| Chapter {
+		.map(|item| {
+			let (chapter_number, title) = chapter_meta(item.number, item.name.as_deref());
+			(item, chapter_number, title)
+		})
+		.collect();
+
+	let kept = if deduplicate {
+		// ObjectIds start with a Unix timestamp in hex, so the smallest id is the earliest upload.
+		let mut out: Vec<(ChapterItem, Option<f32>, Option<String>)> = Vec::new();
+		let mut positions: HashMap<u32, usize> = HashMap::new();
+		for entry in parsed {
+			match entry.1 {
+				Some(num) => match positions.get(&num.to_bits()) {
+					Some(&pos) => {
+						if entry.0.id < out[pos].0.id {
+							out[pos] = entry;
+						}
+					}
+					None => {
+						positions.insert(num.to_bits(), out.len());
+						out.push(entry);
+					}
+				},
+				None => out.push(entry),
+			}
+		}
+		out
+	} else {
+		parsed
+	};
+
+	kept.into_iter()
+		.map(|(item, chapter_number, title)| Chapter {
 			url: Some(format!("{}/chapter/{}", manga_url(slug), item.id)),
-			// Ids are ObjectIds, which begin with their creation time in hex seconds.
 			date_uploaded: item
 				.id
 				.get(..8)
 				.and_then(|time| i64::from_str_radix(time, 16).ok()),
-			// Names are "Ch.39", a source's label such as "SCANSLATION", or "Chapter 35: Title".
-			title: item
-				.name
-				.and_then(|name| Some(name.split_once(':')?.1.trim().into()))
-				.filter(|title: &String| !title.is_empty()),
 			key: item.id,
-			chapter_number: Some(item.number),
+			title,
+			chapter_number,
 			scanlators: item.source.map(|source| vec![source]),
 			..Default::default()
 		})
