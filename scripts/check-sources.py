@@ -229,6 +229,10 @@ def check_settings_json(path: Path, rating: object) -> None:
     has_login = any(item.get("type") == "login" for item in items)
     for item in items:
         check_commercial_control(path, item)
+        # kkantan on #916: "a little long winded and confusing".
+        footer = str(item.get("footer", ""))
+        if len(re.findall(r"[.!?](?:\s|$)", footer)) > max(1, len(item.get("items", []))):
+            note(path, f"the footer of {item.get('title')!r} has more sentences than settings; keep it to one short sentence for each")
         if item.get("key") == "labelNovels" and item.get("default") is not True:
             fail(path, "Label Novels defaults on")
         if item.get("key") == "labelNovels" and "content" not in item.get("refreshes", []):
@@ -303,6 +307,31 @@ LINE_RULES = [
         re.compile(r"AidokuError::Unimplemented"),
         "returns Unimplemented; leave the trait out of register_source! instead",
     ),
+]
+
+
+# Review comments merged sources still go against, so each prints a note (section 3).
+REVIEW_NOTES = [
+    (re.compile(r"MangaPageResult\s*\{\s*entries:\s*(?:Vec::new\(\)|vec!\[\]),\s*has_next_page:\s*false,?\s*\}"),
+     "builds an empty page by hand; return MangaPageResult::default() (#894)"),
+    (re.compile(r"\blet mut (\w+) = \1;"),
+     "rebinds a parameter to make it mutable; mark the parameter `mut` (#878)"),
+    (re.compile(r"if page (?:> 1|!= 1|>= 2) \{\s*return Ok\(MangaPageResult::default\(\)\)"),
+     "guards against page 2; when the feed reports has_next_page: false the app never asks for it (#955)"),
+    (re.compile(r"if [\w.!]*(?:nsfw|adult|mature)\w* \{\s*ContentRating::NSFW\s*\} else \{\s*ContentRating::Safe\s*\}", re.I),
+     "rates everything the flag misses Safe; use Unknown unless the site says it is safe (#917)"),
+    (re.compile(r"if !tags\.contains\(&?\w+\) \{\s*tags\.push\("),
+     "checks every earlier tag before each push; collect them, then sort_unstable and dedup (#915)"),
+    (re.compile(r"\b(\w+)\.reverse\(\);\s*(?:Ok\()?(?:let \w+[^=;]*= )?\1\s*\.into_iter\(\)"),
+     "reverses a vector and then iterates it; use .rev() on the iterator (#908)"),
+    (re.compile(r"\bfn (?!get_search_manga_list\b)\w+\([^)]*\bfilters: Vec<FilterValue>"),
+     "takes the filters by value; take &[FilterValue] unless it consumes them (#948)"),
+    (re.compile(r"\bfn \w*(?:date|time)\w*\(\s*\w+: (?:Option<)?String\b"),
+     "takes an owned or optional date; take &str and call it with as_deref().and_then(..) (#948)"),
+    (re.compile(r"\bconst (?:ALLOWED|VALID|SUPPORTED)_(?:HOSTS|SCHEMES|DOMAINS)\b"),
+     "lists allowed hosts or schemes; the app only sends links that match source.json (#917, #918)"),
+    (re.compile(r"\.attr\(\"[^\"]+\"\)\s*\.unwrap_or_default\(\)"),
+     "turns a missing attribute into an empty string; skip the item or keep the Option (#903)"),
 ]
 
 
@@ -573,6 +602,9 @@ def check_api_use(path: Path, text: str) -> None:
         note(path, f"line {line(match)} slices off a prefix by its length; consider strip_prefix")
     for match in WHOLE_TEXT_ESCAPED.finditer(text):
         fail(path, f"line {line(match)} escapes a whole chapter, making one paragraph of hard breaks; escape each line and join them with blank lines")
+    for pattern, message in REVIEW_NOTES:
+        for match in pattern.finditer(text):
+            note(path, f"line {line(match)} {message}")
     for match in REMAPPED_REQUEST.finditer(text):
         fail(path, f"line {line(match)} remaps a request error; Request only fails on a bad url, so use ?")
     for match in STATEMENT_EVAL_ASYNC.finditer(text):
@@ -580,6 +612,45 @@ def check_api_use(path: Path, text: str) -> None:
     for match in SCRIPT_TEXT_ONLY.finditer(text):
         if not re.search(r"\.(?:data|html)\(\)", match.group(0)):
             fail(path, f"line {line(match)} reads a <script> with .text() without .data() or .html(); SwiftSoup stores <script> as a DataNode so .text() is empty in the app")
+
+
+# `description: ...escape_markdown()` or a description helper that escapes its text.
+ESCAPED_DESCRIPTION = re.compile(
+    r"(?:\bdescription\s*(?::(?!:)|=(?!=))[^;]*?"
+    r"|\bfn \w*(?:description|synopsis|summary)\w*\((?:(?!\n\}).)*?)\.escape_markdown\(\)", re.S)
+PLAIN_DESCRIPTION = re.compile(r"//.*\bplain\b", re.I)
+
+
+def check_descriptions(source: Path, upstream: bool) -> None:
+    """kkantan on MKissa: "why are we escaping markdown?" BaeToon and LGBToon did it again."""
+    # Merged sources escape text that really is plain, so archived code only gets a note.
+    report = note if upstream else fail
+    for path in sorted((source / "src").rglob("*.rs")):
+        if path.name in ("test.rs", "tests.rs"):
+            continue
+        text = path.read_text()
+        for match in ESCAPED_DESCRIPTION.finditer(text):
+            above = "\n".join(text[: match.start()].splitlines()[-3:])
+            if not PLAIN_DESCRIPTION.search(above + match.group(0)):
+                line = text.count("\n", 0, match.end()) + 1
+                report(path, f"line {line} escapes a description's Markdown, which the details page renders; keep it as en.mkissa does, or say above it that the sampled descriptions are plain text")
+
+
+def check_filter_handling(source: Path) -> None:
+    """Filter declarations that the source's own code contradicts."""
+    path = source / "res" / "filters.json"
+    try:
+        filters = json.loads(path.read_text()) if path.exists() else []
+    except json.JSONDecodeError:
+        return
+    # A template owns the code that reads its consumers' filters.
+    if not isinstance(filters, list) or template_dependencies(source):
+        return
+    code = crate_text(source)
+    for item in filters:
+        if (isinstance(item, dict) and item.get("type") == "sort"
+                and item.get("canAscend") is not False and not re.search(r"\bascending\b", code)):
+            note(path, "the sort offers an ascending arrow the code never reads; set canAscend to false")
 
 
 def crate_text(source: Path) -> str:
@@ -940,9 +1011,6 @@ def check_reviewed_consumer(source: Path, info: dict) -> None:
             if isinstance(item, dict) and item.get("id") == "genre" and not item.get("isGenre"):
                 fail(filters_path, "reviewed genre filter must retain isGenre")
     if source_id == "multi.mangaball":
-        library = source / "src/lib.rs"
-        if library.exists() and re.search(r'\.escape_markdown\s*\(', library.read_text()):
-            fail(library, "MangaBall descriptions are already Markdown; do not escape their formatting")
         settings = source / "src/settings.rs"
         if settings.exists() and re.search(
             r'defaults_get::<Vec<String>>\("languages"\)\s*\.filter\(\|\w+\|\s*!\w+\.is_empty\(\)\)',
@@ -1002,6 +1070,8 @@ def check_source(source_id: str, base: str | None, upstream: bool = False) -> No
     languages = info.get("info", {}).get("languages", [])
     check_rust(source, len(languages) == 1)
     check_naming(source)
+    check_descriptions(source, upstream)
+    check_filter_handling(source)
     check_script_files(source)
 
     version = info.get("info", {}).get("version")

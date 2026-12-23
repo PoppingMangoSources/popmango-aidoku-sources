@@ -270,10 +270,11 @@ is short-lived, so a cache dies with it.
 - `MangaList` rows also show the **manga's tags** when it has any, so a row's manga carries
   none.
 - The details page and text pages render **Markdown** (`en.hentai2read` says so for
-  descriptions), so escape plain text with `escape_markdown` and turn `<em>`/`<strong>` into
-  `*`/`**`, as `en.novelbuddy`, `en.chikari` and `en.freewebnovel` do. Sample the site's
-  descriptions first: where they already carry Markdown, keep it unescaped (kkantan on #910,
-  MKissa). A `BigScroller` shows its
+  descriptions). Sample the site's descriptions before writing the conversion: where they carry
+  Markdown, keep it unescaped with hard line breaks, as `en.mkissa` does (kkantan on #910).
+  Only where the samples are plain text, use `escape_markdown` and say so in a comment above it,
+  which `check-sources.py` asks for. Turn `<em>`/`<strong>` into `*`/`**`, as `en.novelbuddy`,
+  `en.chikari` and `en.freewebnovel` do. A `BigScroller` shows its
   entries' descriptions verbatim (`Text(description)` in the app's `HomeBigScrollerView.swift`),
   so escape on the details path only: escaped text there shows every backslash
   (`en.novelarchive`, found by the owner in the app). Walking text nodes needs

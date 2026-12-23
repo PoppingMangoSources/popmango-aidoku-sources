@@ -109,6 +109,8 @@ that shipped:
 - [ ] Synopsis parsing covers short and expanded layouts plus missing/empty text. Credit lists
       split verified separators, trim/omit blanks and deduplicate within each role in site order.
       HTML descriptions keep paragraphs and `<br>` breaks the way merged sources render them.
+- [ ] Descriptions sampled before converting them: Markdown the site sends stays unescaped, and
+      `escape_markdown` is only for text shown to be plain, with a comment saying so (kkantan on #910)
 - [ ] A template consumer names its rows and headings only; the template owns every selector
       and markup variant. No `""` stands for "none": use an `Option` or a variant without the
       value (`check-sources.py` notes it)

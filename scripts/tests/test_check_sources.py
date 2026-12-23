@@ -332,19 +332,67 @@ class CardRuleTests(unittest.TestCase):
             checks.check_reviewed_consumer(self.source, {})
             self.assertEqual(bool(checks.failures), fails)
 
-    def test_reviewed_markdown_descriptions_are_not_escaped(self):
-        self.source = self.source.rename(self.source.with_name("multi.mangaball"))
+    def test_escaped_descriptions_fail_unless_said_to_be_plain(self):
+        (self.source / "src").mkdir()
+        library = self.source / "src/models.rs"
+        for body, fails in [
+            # As BaeToon, LGBToon and Swarm went to main.
+            ('Manga {\n\tdescription: detail.description.and_then(|text| {\n\t\tlet lines: Vec<String> = text\n\t\t\t.split("\\n")\n\t\t\t.map(|line| line.escape_markdown())\n\t\t\t.collect();\n', True),
+            ('pub fn synopsis_markdown(html: &str) -> Option<String> {\n\tfor part in html.split("<br") {\n\t\tlines.push(text.escape_markdown());\n\t}\n}\n', True),
+            ('manga.description = self\n\t.description\n\t.map(|text| text.escape_markdown());\n', True),
+            ('// The sampled descriptions are plain text.\nmanga.description = text.map(|text| text.escape_markdown());\n', False),
+            ('manga.description = text.filter(|text| !text.is_empty());\nlet page = line.escape_markdown();\n', False),
+            ('fn description(text: &str) -> String {\n\ttext.into()\n}\n\nfn paragraph(text: &str) -> String {\n\ttext.escape_markdown()\n}\n', False),
+        ]:
+            library.write_text(body)
+            for upstream, found in ((False, checks.failures), (True, checks.notes)):
+                checks.failures.clear()
+                checks.notes.clear()
+                checks.check_descriptions(self.source, upstream)
+                self.assertEqual(any("escapes a description" in item for item in found), fails, body)
+
+    def test_unread_ascending_sort_is_noted(self):
         (self.source / "src").mkdir()
         (self.source / "Cargo.toml").write_text("[dependencies]\n")
+        filters = self.source / "res/filters.json"
         library = self.source / "src/lib.rs"
-        for expression, fails in [
-            ('details.description.map(|text| text.escape_markdown())', True),
-            ('manga.copy_from(details)', False),
+        for extra, body, noted in [
+            ("", "FilterValue::Sort { index, .. } => {}\n", True),
+            (', "canAscend": false', "FilterValue::Sort { index, .. } => {}\n", False),
+            ("", "FilterValue::Sort { index, ascending, .. } => {}\n", False),
         ]:
-            checks.failures.clear()
-            library.write_text(expression)
-            checks.check_reviewed_consumer(self.source, {})
-            self.assertEqual(bool(checks.failures), fails)
+            checks.notes.clear()
+            filters.write_text('[{"type": "sort", "id": "sort"' + extra + ', "options": ["New"]}]\n')
+            library.write_text(body)
+            checks.check_filter_handling(self.source)
+            self.assertEqual(any("ascending arrow" in item for item in checks.notes), noted, body)
+
+    def test_long_settings_footers_are_noted(self):
+        path = self.source / "res/settings.json"
+        for footer, noted in [("Hides titles. The site does this too. Search ignores it.", True), ("Hides titles.", False)]:
+            checks.notes.clear()
+            path.write_text('[\n\t{"type": "group", "title": "Content", "footer": "' + footer + '", "items": [{"type": "switch", "key": "hide"}]}\n]\n')
+            checks.check_settings_json(path, 0)
+            self.assertEqual(any("more sentences" in item for item in checks.notes), noted, footer)
+
+    def test_review_notes(self):
+        for fails, passes in [
+            ('MangaPageResult {\n\tentries: Vec::new(),\n\thas_next_page: false,\n}', 'MangaPageResult {\n\tentries: Vec::new(),\n\thas_next_page: more,\n}'),
+            ('let mut manga = manga;', 'let mut manga = manga.clone();'),
+            ('if page > 1 {\n\treturn Ok(MangaPageResult::default());\n}', 'if page > 1 {\n\tquery.push("page", None);\n}'),
+            ('if self.is_nsfw {\n\tContentRating::NSFW\n} else {\n\tContentRating::Safe\n}', 'if self.is_nsfw {\n\tContentRating::NSFW\n} else {\n\tContentRating::Unknown\n}'),
+            ('if !tags.contains(&tag) {\n\ttags.push(tag);\n}', 'if !tags.is_empty() {\n\ttags.push(tag);\n}'),
+            ('chapters.reverse();\nchapters.into_iter()', 'chapters.reverse();\nOk(chapters)'),
+            ('fn browse(page: i32, filters: Vec<FilterValue>)', 'fn get_search_manga_list(&self, query: Option<String>, page: i32, filters: Vec<FilterValue>)'),
+            ('fn timestamp(date: Option<String>) -> Option<i64>', 'fn timestamp(date: &str) -> Option<i64>'),
+            ('const ALLOWED_HOSTS: [&str; 1] = ["a.b"];', 'const IMAGE_HOSTS: [&str; 1] = ["a.b"];'),
+            ('link.attr("href").unwrap_or_default()', 'link.attr("href")?'),
+        ]:
+            messages = {message for pattern, message in checks.REVIEW_NOTES if pattern.search(fails)}
+            self.assertEqual(len(messages), 1, fails)
+            self.assertTrue(any(messages.copy().pop() in item for item in self.api_use(fails)), fails)
+            self.assertFalse(any(messages.copy().pop() in item for item in self.api_use(passes)), passes)
+        self.assertEqual(len(checks.REVIEW_NOTES), 10)
 
     def madara_consumer(self):
         (self.source / "src").mkdir()
