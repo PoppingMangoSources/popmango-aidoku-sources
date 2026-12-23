@@ -1,7 +1,8 @@
 use crate::api::BASE_URL;
 use aidoku::{
-	AidokuError, Chapter, ContentRating, Manga, MangaStatus, MangaWithChapter, Result, Viewer,
-	alloc::{String, Vec, collections::BTreeSet, format, vec},
+	AidokuError, Chapter, ContentRating, HashMap, Manga, MangaStatus, MangaWithChapter, Result,
+	Viewer,
+	alloc::{String, Vec, format, vec},
 	helpers::string::PlainText,
 	imports::std::parse_date_with_options,
 	prelude::*,
@@ -40,7 +41,6 @@ pub struct SidebarHot {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Title {
-	// Home's sidebar names the link `href`.
 	#[serde(alias = "href")]
 	series_href: Option<String>,
 	title: Option<String>,
@@ -75,9 +75,16 @@ pub struct Detail {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ChapterItem {
+	#[serde(default)]
+	id: String,
 	number: String,
 	title: Option<String>,
+	datetime: Option<String>,
+	#[serde(default)]
+	pages_count: u32,
+	source_name: Option<String>,
 	#[serde(default)]
 	sources: Vec<Upload>,
 }
@@ -87,6 +94,8 @@ pub struct ChapterItem {
 struct Upload {
 	id: String,
 	datetime: Option<String>,
+	#[serde(default)]
+	pages_count: u32,
 	source_name: Option<String>,
 }
 
@@ -108,25 +117,79 @@ fn status(value: Option<&str>) -> MangaStatus {
 	}
 }
 
+fn rating(adult: bool, tags: &[String], full_tags: bool) -> ContentRating {
+	if adult
+		|| tags
+			.iter()
+			.any(|tag| matches!(tag.as_str(), "Adult" | "Smut" | "Hentai"))
+	{
+		ContentRating::NSFW
+	} else if tags
+		.iter()
+		.any(|tag| matches!(tag.as_str(), "Ecchi" | "Mature" | "Sexual Violence"))
+	{
+		ContentRating::Suggestive
+	} else if full_tags {
+		ContentRating::Safe
+	} else {
+		ContentRating::Unknown
+	}
+}
+
 fn date(value: &str) -> Option<i64> {
 	parse_date_with_options(value, "yyyy-MM-dd'T'HH:mm:ss.SSSXXX", "en_US_POSIX", "UTC")
 }
 
-// The last path segment, `<slug>-<id>` for a series.
 pub fn key(href: &str) -> Option<&str> {
 	href.rsplit('/').next().filter(|key| !key.is_empty())
 }
 
-// The site credits unknown authors as "Korean Creator" and repeats names across roles.
+// Missing credits arrive as `"Korean Creator"`, and credits can repeat across roles.
 fn names(value: Option<String>) -> Option<Vec<String>> {
-	let mut names: Vec<String> = Vec::new();
+	let mut out: Vec<String> = Vec::new();
 	for name in value?.split(',').map(str::trim) {
-		if !name.is_empty() && name != "Korean Creator" && !names.iter().any(|known| known == name)
-		{
-			names.push(name.into());
+		if !name.is_empty() && name != "Korean Creator" && !out.iter().any(|known| known == name) {
+			out.push(name.into());
 		}
 	}
-	(!names.is_empty()).then_some(names)
+	(!out.is_empty()).then_some(out)
+}
+
+fn chapter_title(raw_title: Option<&str>, number: Option<f32>) -> Option<String> {
+	let title = raw_title?.trim();
+	if title.is_empty() {
+		return None;
+	}
+	let lower = title.to_ascii_lowercase();
+	let prefix_len = if lower.starts_with("chapter") {
+		Some(7)
+	} else if lower.starts_with("ch.") || lower.starts_with("ch ") {
+		Some(3)
+	} else if lower.starts_with("c.") || lower.starts_with("c ") {
+		Some(2)
+	} else {
+		None
+	};
+	if let Some(len) = prefix_len {
+		let rest = title[len..].trim();
+		if rest.is_empty() || (number.is_some() && rest.parse::<f32>().ok() == number) {
+			return None;
+		}
+		let after_num = match rest.find([':', '-', '–']) {
+			Some(idx)
+				if idx == 0
+					|| (number.is_some() && rest[..idx].trim().parse::<f32>().ok() == number) =>
+			{
+				let sep_len = rest[idx..].chars().next().map_or(1, char::len_utf8);
+				rest[idx + sep_len..].trim()
+			}
+			_ => rest,
+		};
+		return (!after_num.is_empty()
+			&& (number.is_none() || after_num.parse::<f32>().ok() != number))
+			.then(|| after_num.into());
+	}
+	(number.is_none() || title.parse::<f32>().ok() != number).then(|| title.into())
 }
 
 impl Title {
@@ -134,7 +197,15 @@ impl Title {
 		self.tags.iter().any(|tag| tags.contains(tag))
 	}
 
-	pub fn by_author(&self, authors: &[String]) -> bool {
+	pub fn has_author(&self, lower_name: &str) -> bool {
+		self.author.as_deref().is_some_and(|author| {
+			author
+				.split(',')
+				.any(|name| name.trim().to_lowercase() == lower_name)
+		})
+	}
+
+	pub fn by_any_author(&self, authors: &[String]) -> bool {
 		self.author.as_deref().is_some_and(|author| {
 			author
 				.split(',')
@@ -146,9 +217,11 @@ impl Title {
 		let mut tags = core::mem::take(&mut self.tags);
 		let authors = self.author.take();
 		let description = self.synopsis.take();
+		let content_rating = rating(false, &tags, true);
 		let mut manga = Manga::try_from(self)?;
 		tags.sort_unstable();
 		tags.dedup();
+		manga.content_rating = content_rating;
 		manga.tags = Some(tags);
 		manga.authors = names(authors);
 		manga.description = description.filter(|text| !text.trim().is_empty());
@@ -179,11 +252,13 @@ impl TryFrom<Title> for Manga {
 		) else {
 			bail!("Series has no key or title");
 		};
+		let content_rating = rating(false, &title.tags, false);
 		Ok(Manga {
 			key: key.into(),
 			title: name,
 			cover: title.cover,
 			status: status(title.status.as_deref()),
+			content_rating,
 			..Default::default()
 		})
 	}
@@ -194,16 +269,7 @@ impl From<Detail> for Manga {
 		let mut tags = detail.tags;
 		tags.sort_unstable();
 		tags.dedup();
-		let content_rating = if detail.adult_content {
-			ContentRating::NSFW
-		} else if tags
-			.iter()
-			.any(|tag| matches!(tag.as_str(), "Ecchi" | "Mature" | "Sexual Violence"))
-		{
-			ContentRating::Suggestive
-		} else {
-			ContentRating::Safe
-		};
+		let content_rating = rating(detail.adult_content, &tags, true);
 		let key = format!("{}-{}", detail.slug, detail.id);
 		Manga {
 			url: Some(format!("{BASE_URL}/title-detail/{key}")),
@@ -212,14 +278,19 @@ impl From<Detail> for Manga {
 			cover: detail.cover_normal,
 			authors: names(detail.author),
 			artists: names(detail.artist),
-			description: detail
-				.description
-				.filter(|text| !text.trim().is_empty())
-				.map(|text| text.trim().escape_markdown()),
+			description: detail.description.and_then(|text| {
+				let paragraphs: Vec<String> = text
+					.replace("\r\n", "\n")
+					.split("\n\n")
+					.map(str::trim)
+					.filter(|paragraph| !paragraph.is_empty())
+					.map(|paragraph| paragraph.escape_markdown())
+					.collect();
+				(!paragraphs.is_empty()).then(|| paragraphs.join("\n\n"))
+			}),
 			tags: Some(tags),
 			status: status(detail.status.as_deref()),
 			content_rating,
-			// Everything on the site is a webtoon.
 			viewer: Viewer::Webtoon,
 			..Default::default()
 		}
@@ -230,13 +301,18 @@ pub fn chapter_list(items: Vec<ChapterItem>, blocked: &[String], mode: &str) -> 
 	let mut chapters = Vec::new();
 	for item in items {
 		let number = item.number.trim().parse::<f32>().ok();
-		// Titles are "Chapter <number>" unless the chapter has a name of its own.
-		let title = item.title.filter(|title| {
-			let rest = title.strip_prefix("Chapter ").unwrap_or(title).trim();
-			!rest.is_empty() && rest.parse::<f32>().ok() != number
-		});
-		let mut uploads: Vec<Upload> = item
-			.sources
+		let title = chapter_title(item.title.as_deref(), number);
+		let candidates = if item.sources.is_empty() {
+			vec![Upload {
+				id: item.id,
+				datetime: item.datetime,
+				pages_count: item.pages_count,
+				source_name: item.source_name,
+			}]
+		} else {
+			item.sources
+		};
+		let mut uploads: Vec<Upload> = candidates
 			.into_iter()
 			.filter(|upload| !upload.id.is_empty())
 			.filter(|upload| {
@@ -246,13 +322,23 @@ pub fn chapter_list(items: Vec<ChapterItem>, blocked: &[String], mode: &str) -> 
 					.is_none_or(|name| !blocked.contains(&name.trim().to_lowercase()))
 			})
 			.collect();
-		// Ids are ObjectIds, so the smallest is the earliest upload.
-		uploads.sort_unstable_by(|a, b| a.id.cmp(&b.id));
+		// Prefer complete uploads over truncated stubs, breaking ties by earliest ObjectId.
+		uploads.sort_unstable_by(|a, b| {
+			b.pages_count
+				.cmp(&a.pages_count)
+				.then_with(|| a.id.cmp(&b.id))
+		});
 		match mode {
 			"chapter" => uploads.truncate(1),
 			"source" => {
-				let mut seen = BTreeSet::new();
-				uploads.retain(|upload| seen.insert(upload.source_name.clone()));
+				let mut seen: HashMap<String, ()> = HashMap::new();
+				uploads.retain(|upload| match upload.source_name.as_deref() {
+					Some(name) => {
+						let normalized = name.trim().to_lowercase();
+						normalized.is_empty() || seen.insert(normalized, ()).is_none()
+					}
+					None => true,
+				});
 			}
 			_ => {}
 		}

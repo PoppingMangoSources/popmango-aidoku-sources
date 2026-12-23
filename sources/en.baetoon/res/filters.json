@@ -2,6 +2,7 @@
 	{
 		"type": "sort",
 		"id": "sort",
+		"canAscend": false,
 		"options": [
 			"Recently Added",
 			"Latest Updates",

@@ -2,7 +2,6 @@
 mod api;
 mod home;
 mod models;
-mod rsc;
 mod settings;
 #[cfg(test)]
 mod test;
@@ -14,46 +13,10 @@ use aidoku::{
 	imports::net::Request,
 	prelude::*,
 };
-use api::{BASE_URL, SORTS, SearchParams};
-use models::{Detail, Reader, chapter_list, key};
+use api::{BASE_URL, Path, SORTS, SearchParams, detail, parse_path, reader};
+use models::{chapter_list, key};
 
 struct BaeToon;
-
-enum Path<'a> {
-	Series(&'a str),
-	Chapter(&'a str),
-}
-
-fn parse_path(url: &str) -> Option<Path<'_>> {
-	let path = url.strip_prefix(BASE_URL)?.split(['?', '#']).next()?;
-	let path = path.trim_end_matches('/');
-	if let Some(key) = path.strip_prefix("/title-detail/") {
-		(!key.is_empty() && !key.contains('/')).then_some(Path::Series(key))
-	} else {
-		let id = path.strip_prefix("/chapter-detail/")?;
-		(!id.is_empty() && !id.contains('/')).then_some(Path::Chapter(id))
-	}
-}
-
-fn detail(key: &str) -> Result<Detail> {
-	rsc::extract(
-		&Request::get(format!("{BASE_URL}/title-detail/{key}"))?.html()?,
-		&["description", "chapters"],
-	)
-	.ok_or_else(|| error!("BaeToon did not return this series"))
-}
-
-fn reader(id: &str) -> Result<Reader> {
-	let reader: Reader = rsc::extract(
-		&Request::get(format!("{BASE_URL}/chapter-detail/{id}"))?.html()?,
-		&["pages", "seriesHref"],
-	)
-	.ok_or_else(|| error!("BaeToon did not return this chapter"))?;
-	if reader.id != id {
-		bail!("BaeToon opened another chapter in place of this one");
-	}
-	Ok(reader)
-}
 
 impl Source for BaeToon {
 	fn new() -> Self {
@@ -102,14 +65,14 @@ impl Source for BaeToon {
 					search.tag = Some(value);
 				}
 				FilterValue::Text { id, value } => match id.as_str() {
-					"author" => search.author = Some(value),
+					"author" | "artist" => search.author = Some(value),
 					"keywords" => search.keywords = Some(value),
 					_ => {}
 				},
 				_ => {}
 			}
 		}
-		// A genre chosen in a search overrides its exclusion in settings.
+		// A genre selected in search overrides its exclusion in settings.
 		if let Some(tag) = &search.tag {
 			search.exclusions.tags.retain(|excluded| excluded != tag);
 		}
@@ -140,8 +103,8 @@ impl Source for BaeToon {
 
 	fn get_page_list(&self, _manga: Manga, chapter: Chapter) -> Result<Vec<Page>> {
 		let pages = reader(&chapter.key)?.pages;
-		if pages.is_empty() || pages.iter().any(String::is_empty) {
-			bail!("This chapter is missing pages");
+		if pages.is_empty() || pages.iter().any(|url| url.trim().is_empty()) {
+			bail!("This chapter has missing pages");
 		}
 		Ok(pages
 			.into_iter()
@@ -163,7 +126,6 @@ impl ListingProvider for BaeToon {
 }
 
 impl ImageRequestProvider for BaeToon {
-	// The image hosts refuse requests the site didn't refer.
 	fn get_image_request(&self, url: String, _context: Option<PageContext>) -> Result<Request> {
 		Ok(Request::get(url)?.header("Referer", &format!("{BASE_URL}/")))
 	}
@@ -173,7 +135,6 @@ impl DeepLinkHandler for BaeToon {
 	fn handle_deep_link(&self, url: String) -> Result<Option<DeepLinkResult>> {
 		Ok(match parse_path(&url) {
 			Some(Path::Series(key)) => Some(DeepLinkResult::Manga { key: key.into() }),
-			// A chapter link doesn't name its series, so the chapter page is asked for it.
 			Some(Path::Chapter(id)) => {
 				let reader = reader(id)?;
 				key(&reader.series_href).map(|manga_key| DeepLinkResult::Chapter {

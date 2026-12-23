@@ -2,12 +2,25 @@
 	"info": {
 		"id": "en.baetoon",
 		"name": "BaeToon",
-		"version": 1,
+		"version": 2,
 		"url": "https://baetoon.com",
 		"contentRating": 1,
 		"languages": [
 			"en"
 		],
 		"minAppVersion": "0.7.1"
+	},
+	"listings": [
+		{
+			"id": "recent-add",
+			"name": "Recently Added"
+		},
+		{
+			"id": "lastest-updates",
+			"name": "Latest Updates"
+		}
+	],
+	"config": {
+		"supportsArtistSearch": true
 	}
 }
