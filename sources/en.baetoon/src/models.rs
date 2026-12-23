@@ -3,7 +3,6 @@ use aidoku::{
 	AidokuError, Chapter, ContentRating, HashMap, Manga, MangaStatus, MangaWithChapter, Result,
 	Viewer,
 	alloc::{String, Vec, format, vec},
-	helpers::string::PlainText,
 	imports::std::parse_date_with_options,
 	prelude::*,
 };
@@ -155,43 +154,6 @@ fn names(value: Option<String>) -> Option<Vec<String>> {
 	(!out.is_empty()).then_some(out)
 }
 
-fn chapter_title(raw_title: Option<&str>, number: Option<f32>) -> Option<String> {
-	let title = raw_title?.trim();
-	if title.is_empty() {
-		return None;
-	}
-	let lower = title.to_ascii_lowercase();
-	let prefix_len = if lower.starts_with("chapter") {
-		Some(7)
-	} else if lower.starts_with("ch.") || lower.starts_with("ch ") {
-		Some(3)
-	} else if lower.starts_with("c.") || lower.starts_with("c ") {
-		Some(2)
-	} else {
-		None
-	};
-	if let Some(len) = prefix_len {
-		let rest = title[len..].trim();
-		if rest.is_empty() || (number.is_some() && rest.parse::<f32>().ok() == number) {
-			return None;
-		}
-		let after_num = match rest.find([':', '-', '–']) {
-			Some(idx)
-				if idx == 0
-					|| (number.is_some() && rest[..idx].trim().parse::<f32>().ok() == number) =>
-			{
-				let sep_len = rest[idx..].chars().next().map_or(1, char::len_utf8);
-				rest[idx + sep_len..].trim()
-			}
-			_ => rest,
-		};
-		return (!after_num.is_empty()
-			&& (number.is_none() || after_num.parse::<f32>().ok() != number))
-			.then(|| after_num.into());
-	}
-	(number.is_none() || title.parse::<f32>().ok() != number).then(|| title.into())
-}
-
 impl Title {
 	pub fn has_any_tag(&self, tags: &[String]) -> bool {
 		self.tags.iter().any(|tag| tags.contains(tag))
@@ -278,16 +240,11 @@ impl From<Detail> for Manga {
 			cover: detail.cover_normal,
 			authors: names(detail.author),
 			artists: names(detail.artist),
-			description: detail.description.and_then(|text| {
-				let paragraphs: Vec<String> = text
-					.replace("\r\n", "\n")
-					.split("\n\n")
-					.map(str::trim)
-					.filter(|paragraph| !paragraph.is_empty())
-					.map(|paragraph| paragraph.escape_markdown())
-					.collect();
-				(!paragraphs.is_empty()).then(|| paragraphs.join("\n\n"))
-			}),
+			// Descriptions are Markdown already, except that a single newline is a line break.
+			description: detail
+				.description
+				.map(|text| text.trim().lines().collect::<Vec<_>>().join("  \n"))
+				.filter(|text| !text.is_empty()),
 			tags: Some(tags),
 			status: status(detail.status.as_deref()),
 			content_rating,
@@ -301,7 +258,11 @@ pub fn chapter_list(items: Vec<ChapterItem>, blocked: &[String], mode: &str) -> 
 	let mut chapters = Vec::new();
 	for item in items {
 		let number = item.number.trim().parse::<f32>().ok();
-		let title = chapter_title(item.title.as_deref(), number);
+		let title = item.title.filter(|title| {
+			let rest = title.trim();
+			let rest = rest.strip_prefix("Chapter ").unwrap_or(rest);
+			!rest.is_empty() && rest.parse::<f32>().ok() != number
+		});
 		let candidates = if item.sources.is_empty() {
 			vec![Upload {
 				id: item.id,

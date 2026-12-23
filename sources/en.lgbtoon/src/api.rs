@@ -159,36 +159,32 @@ pub fn pages(slug: &str, chapter_id: &str) -> Result<Vec<Page>> {
 	let mut reader: Reader = rsc::extract(&flight, &["chapterId", "initialPages"])
 		.ok_or_else(|| error!("LGBToon did not return this chapter"))?;
 
-	// Unhosted uploads redirect to an unrelated chapter; try sibling uploads of the same number.
-	if reader.chapter_id != chapter_id
-		&& let Some(detail) = rsc::extract::<Detail>(&flight, &["synopsisHtml", "chapters"])
-		&& let Some(target) = detail.chapters.iter().find(|item| item.id == chapter_id)
-	{
-		for candidate in detail
-			.chapters
+	// Unhosted uploads redirect to another chapter; accept or fetch only an upload of this one.
+	if reader.chapter_id != chapter_id {
+		let chapters = rsc::extract::<Detail>(&flight, &["synopsisHtml", "chapters"])
+			.map(|detail| detail.chapters)
+			.unwrap_or_default();
+		let uploads: Vec<&str> = chapters
 			.iter()
-			.filter(|item| item.number == target.number && item.id != chapter_id)
-			.take(MAX_CHAPTER_FALLBACKS)
-		{
-			if let Ok(alt_flight) = rsc::fetch(&format!("/title/{slug}/chapter/{}", candidate.id))
-				&& let Some(alt_reader) =
-					rsc::extract::<Reader>(&alt_flight, &["chapterId", "initialPages"])
-				&& alt_reader.chapter_id == candidate.id
-			{
-				reader = alt_reader;
-				break;
-			}
+			.find(|item| item.id == chapter_id)
+			.into_iter()
+			.flat_map(|target| chapters.iter().filter(|item| item.is_same_chapter(target)))
+			.map(|item| item.id.as_str())
+			.filter(|id| *id != chapter_id)
+			.collect();
+		if !uploads.contains(&reader.chapter_id.as_str()) {
+			reader = uploads
+				.into_iter()
+				.take(MAX_CHAPTER_FALLBACKS)
+				.find_map(|id| {
+					let flight = rsc::fetch(&format!("/title/{slug}/chapter/{id}")).ok()?;
+					rsc::extract::<Reader>(&flight, &["chapterId", "initialPages"])
+						.filter(|reader| reader.chapter_id == id)
+				})
+				.ok_or_else(|| {
+					error!("LGBToon doesn't host this upload; try another source for this chapter")
+				})?;
 		}
-		if reader.chapter_id != chapter_id
-			&& !detail
-				.chapters
-				.iter()
-				.any(|item| item.number == target.number && item.id == reader.chapter_id)
-		{
-			bail!("LGBToon doesn't host this upload; try another source for this chapter");
-		}
-	} else if reader.chapter_id != chapter_id {
-		bail!("LGBToon doesn't host this upload; try another source for this chapter");
 	}
 
 	if reader.initial_pages.is_empty()

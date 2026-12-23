@@ -9,7 +9,7 @@ use aidoku::{
 use aidoku_test::aidoku_test;
 use api::Exclusions;
 use home::build_home;
-use models::{ChapterItem, Home as HomeData};
+use models::{ChapterItem, Detail, Home as HomeData};
 
 const SERIES: &str = "overgeared-68516516702284f83417b77b";
 const CHAPTER: &str = "6b253ef641dc5171e85a9ade";
@@ -20,7 +20,7 @@ const UPLOADS: &str = r#"[
 		{"id":"69000002aaaaaaaaaaaaaaaa","datetime":"2026-01-02T00:00:00.000Z","pagesCount":1,"sourceName":"ALPHA"},
 		{"id":"69000004aaaaaaaaaaaaaaaa","datetime":"2026-01-04T00:00:00.000Z","pagesCount":25,"sourceName":"beta"}
 	]},
-	{"number":"1.5","title":"Chapter 1.5: The Return","sources":[
+	{"number":"1.5","title":"The Return","sources":[
 		{"id":"69000001aaaaaaaaaaaaaaaa","datetime":"2026-01-01T00:00:00.000Z","pagesCount":18,"sourceName":"Beta"}
 	]}
 ]"#;
@@ -264,6 +264,22 @@ fn review_chapter_titles_and_sources() {
 		named.url.as_deref(),
 		Some("https://baetoon.com/chapter-detail/69000001aaaaaaaaaaaaaaaa")
 	);
+}
+
+#[aidoku_test]
+fn review_descriptions_keep_the_sites_markdown() {
+	let described = |text: &str| {
+		let detail: Detail = serde_json::from_value(serde_json::json!({
+			"id": "1", "slug": "demo", "title": "Demo", "description": text
+		}))
+		.unwrap();
+		Manga::from(detail).description
+	};
+	assert_eq!(
+		described("Grid's *luck*\r\n**Links:**\n\n---\n- [Kakao](https://a.b/c_d) ").as_deref(),
+		Some("Grid's *luck*  \n**Links:**  \n  \n---  \n- [Kakao](https://a.b/c_d)")
+	);
+	assert_eq!(described(" \n"), None);
 }
 
 #[aidoku_test]

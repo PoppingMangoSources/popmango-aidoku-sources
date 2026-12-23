@@ -212,12 +212,69 @@ fn review_ratings_credits_and_synopsis_html() {
 	assert_eq!(manga.artists, None);
 	assert_eq!(
 		manga.description.as_deref(),
-		Some("First\\'s line  \nSecond line\n\nNext paragraph")
+		Some("First's line  \nSecond line  \n  \nNext paragraph")
 	);
 	assert_eq!(
 		synopsis_markdown("<p>A</p><p>B</p>").as_deref(),
-		Some("A\n\nB")
+		Some("A  \n  \nB")
 	);
+}
+
+#[aidoku_test]
+fn review_synopsis_keeps_the_sites_markdown() {
+	let kept = "*\"Six months...\"* After a stand.\n\n---\n**Links:**\n- [Lezhin](https://a.b/c_d)";
+	let synopsis = synopsis_markdown(&format!("<p>{kept}</p>")).unwrap();
+	assert_eq!(synopsis, kept.replace('\n', "  \n"));
+	assert_eq!(
+		synopsis_markdown("<p><b>Graduation.</b>\nEsper & Guide <i>now</i></p>").as_deref(),
+		Some("**Graduation.**  \nEsper & Guide *now*")
+	);
+	assert_eq!(synopsis_markdown("<p> \n</p>"), None);
+}
+
+#[aidoku_test]
+fn review_chapter_names_drop_the_number_they_repeat() {
+	let title = |number: f32, name: &str| {
+		let items = serde_json::from_value(serde_json::json!([
+			{"id": "69000004aaaaaaaaaaaaaaaa", "number": number, "name": name}
+		]))
+		.unwrap();
+		chapter_list("x", items, false).remove(0).title
+	};
+	assert_eq!(title(97.0, "Vol.1 Ch.97"), None);
+	assert_eq!(title(29.8, "Chapter 29.800000000000004"), None);
+	assert_eq!(title(-1.0, "Chapter -1"), None);
+	assert_eq!(title(51.0, "Chapter 51 SS END").as_deref(), Some("SS END"));
+	assert_eq!(
+		title(5.5, "Chapter 05.5 - MelonBooks Leaflet").as_deref(),
+		Some("MelonBooks Leaflet")
+	);
+	assert_eq!(
+		title(12.0, "Chapter: 100 Years Later").as_deref(),
+		Some("100 Years Later")
+	);
+	assert_eq!(
+		title(42.5, "Volume 9 Extras").as_deref(),
+		Some("Volume 9 Extras")
+	);
+}
+
+#[aidoku_test]
+fn review_fallback_uploads_are_the_same_chapter() {
+	let items: Vec<ChapterItem> = serde_json::from_str(
+		r#"[
+			{"id":"1","number":0,"name":"Prologue"},
+			{"id":"2","number":0,"name":"Notice"},
+			{"id":"3","number":0,"name":"Prologue"},
+			{"id":"4","number":0,"name":"Chapter 0"},
+			{"id":"5","number":2,"name":"Chapter 2: The Return"},
+			{"id":"6","number":2,"name":"SCANSLATION"}
+		]"#,
+	)
+	.unwrap();
+	let same = |a: usize, b: usize| items[a].is_same_chapter(&items[b]);
+	assert!(same(0, 2) && same(4, 5));
+	assert!(!same(0, 1) && !same(0, 3) && !same(3, 4));
 }
 
 #[aidoku_test]

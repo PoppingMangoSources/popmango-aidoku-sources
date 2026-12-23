@@ -3,7 +3,6 @@ use aidoku::{
 	AidokuError, Chapter, ContentRating, HashMap, Manga, MangaStatus, MangaWithChapter, Result,
 	Viewer,
 	alloc::{String, Vec, format, vec},
-	helpers::string::PlainText,
 	imports::{html::Html, std::parse_date_with_options},
 	prelude::*,
 };
@@ -73,7 +72,7 @@ struct Entity {
 #[derive(Deserialize)]
 pub struct ChapterItem {
 	pub id: String,
-	pub number: f32,
+	number: f32,
 	name: Option<String>,
 	source: Option<String>,
 }
@@ -136,27 +135,37 @@ fn names<'a>(values: impl Iterator<Item = &'a str>) -> Option<Vec<String>> {
 	(!out.is_empty()).then_some(out)
 }
 
+fn line_text(line: &str) -> Option<String> {
+	if line.contains(['&', '<']) {
+		Html::parse(format!("<div id=text>{line}</div>"))
+			.ok()?
+			.select_first("#text")?
+			.text()
+	} else {
+		Some(line.trim().into())
+	}
+}
+
+// The site stores Markdown inside one `<p>`, with newlines as its line breaks.
 pub fn synopsis_markdown(html: &str) -> Option<String> {
-	let mut paragraphs = Vec::new();
-	for raw_p in html.split("</p>") {
-		let mut lines = Vec::new();
-		for raw_line in raw_p.split("<br") {
-			let fragment = match raw_line.starts_with(['>', ' ', '/']) {
-				true => raw_line.split_once('>').map_or("", |(_, rest)| rest),
-				false => raw_line,
-			};
-			if let Ok(doc) = Html::parse(format!("<body>{fragment}</body>"))
-				&& let Some(text) = doc.select_first("body").and_then(|body| body.text())
-				&& !text.is_empty()
-			{
-				lines.push(text.escape_markdown());
-			}
-		}
-		if !lines.is_empty() {
-			paragraphs.push(lines.join("  \n"));
+	let mut text = String::from(html);
+	for (tags, markdown) in [
+		(["<br>", "<br/>", "<br />"].as_slice(), "\n"),
+		(&["</p>"], "\n\n"),
+		(&["<b>", "</b>", "<strong>", "</strong>"], "**"),
+		(&["<i>", "</i>", "<em>", "</em>"], "*"),
+	] {
+		for tag in tags {
+			text = text.replace(tag, markdown);
 		}
 	}
-	(!paragraphs.is_empty()).then(|| paragraphs.join("\n\n"))
+	let lines: Vec<_> = text
+		.lines()
+		.map(|line| line_text(line).unwrap_or_default())
+		.collect();
+	let text = lines.join("  \n");
+	let text = text.trim();
+	(!text.is_empty()).then(|| text.into())
 }
 
 // Unnumbered prologues, notices and extras arrive with `number: 0` and a prose `name`.
@@ -171,6 +180,13 @@ fn chapter_meta(number: f32, raw_name: Option<&str>) -> (Option<f32>, Option<Str
 		return (Some(number), None);
 	};
 
+	let name = match name
+		.strip_prefix("Vol.")
+		.and_then(|rest| rest.split_once(' '))
+	{
+		Some((_, rest)) if rest.starts_with("Ch.") => rest,
+		_ => name,
+	};
 	let lower = name.to_ascii_lowercase();
 	let prefix_len = if lower.starts_with("chapter") {
 		Some(7)
@@ -185,15 +201,17 @@ fn chapter_meta(number: f32, raw_name: Option<&str>) -> (Option<f32>, Option<Str
 		if rest.parse::<f32>().ok() == Some(number) {
 			return (Some(number), None);
 		}
-		let after_num = match rest.find([':', '-', '–']) {
-			Some(idx) if idx == 0 || rest[..idx].trim().parse::<f32>().ok() == Some(number) => {
-				let sep_len = rest[idx..].chars().next().map_or(1, char::len_utf8);
-				rest[idx + sep_len..].trim()
-			}
-			_ => rest,
+		let digits = rest
+			.find(|c: char| !c.is_ascii_digit() && c != '.')
+			.unwrap_or(rest.len());
+		let title = if rest[..digits].parse::<f32>().ok() == Some(number) {
+			&rest[digits..]
+		} else {
+			rest
 		};
-		let title = (!after_num.is_empty() && after_num.parse::<f32>().ok() != Some(number))
-			.then(|| after_num.into());
+		let title = title.trim_start_matches([' ', ':', '-', '–']);
+		let title =
+			(!title.is_empty() && title.parse::<f32>().ok() != Some(number)).then(|| title.into());
 		return (Some(number), title);
 	}
 
@@ -202,6 +220,14 @@ fn chapter_meta(number: f32, raw_name: Option<&str>) -> (Option<f32>, Option<Str
 	}
 	let chapter_number = (number != 0.0).then_some(number);
 	(chapter_number, Some(name.into()))
+}
+
+impl ChapterItem {
+	pub fn is_same_chapter(&self, other: &Self) -> bool {
+		let (number, title) = chapter_meta(self.number, self.name.as_deref());
+		let (other_number, other_title) = chapter_meta(other.number, other.name.as_deref());
+		number == other_number && (number.is_some() || title == other_title)
+	}
 }
 
 impl Title {
