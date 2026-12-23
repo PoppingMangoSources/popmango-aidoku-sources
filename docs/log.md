@@ -403,3 +403,10 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 - 2026-12-21: Found blank `en.atsumaru` Discover covers: the CDN dropped WebP copies of the
   medium and small poster sizes. Fixed `cover_url` on `fix/en.atsumaru` (v3) and added the trap to
   [[atsumaru]].
+
+- 2026-12-23: Stopped escaping Markdown in `en.baetoon` and `en.lgbtoon` descriptions (v3) and limited
+  LGBToon's upload fallback to the same chapter; read every `standards.md` row against both sources,
+  moved a dozen from prose to `check-sources.py` and reworded the row that told details to escape.
+  Synced [[source-checks]] with its current line numbers and checked [[readme-and-site]],
+  [[obsidian-kkantan-rows]], [[rinkocomics]], [[keyoapp-template]] and [[obsidian]]. `multi.swarm`
+  still escapes, and its page endpoint answered 400 "Invalid payload" for ten of ten chapters.

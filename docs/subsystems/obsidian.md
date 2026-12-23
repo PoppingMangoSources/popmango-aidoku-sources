@@ -16,7 +16,7 @@ sources:
   - ext: https://kencomics.com
   - ext: https://renascans.net
   - ext: https://github.com/keiyoushi/extensions-source/tree/main/lib-multisrc/renascans
-verified_at: dd006b4
+verified_at: efa5501
 ---
 
 Ken Scans (`kencomics.com`) and Renascans (`renascans.net`) left the Iken API for one

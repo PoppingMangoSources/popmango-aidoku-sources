@@ -2,7 +2,7 @@
 title: Keyoapp template
 type: subsystem
 created: 2026-11-08
-updated: 2026-12-05
+updated: 2026-12-23
 sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/81e42e5312cda0aed39d174c3dcf3b2797f858c0/templates/keyoapp/src/lib.rs
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/81e42e5312cda0aed39d174c3dcf3b2797f858c0/templates/keyoapp/src/imp.rs
@@ -38,7 +38,7 @@ sources:
   - ext: https://github.com/Aidoku-Community/sources/pull/865
   - ext: https://github.com/Aidoku-Community/sources/pull/824
   - ext: https://github.com/Aidoku-Community/sources/pull/666
-verified_at: 5cd51cfa
+verified_at: efa5501
 ---
 
 Keyoapp and all ten consumers merged in [888](https://github.com/Aidoku-Community/sources/pull/888)
@@ -208,8 +208,8 @@ chapter deep links) passed against Grim, Mist, Eris, Kewn and Timelesstoons on 2
 > first).
 
 > ⚠️ The submission branch is `feat/keyoapp-template`. `check-upstream-scope.py` validates a
-> `feat/<template>-template` branch through one of its changed consumers, and the pre-push hook
-> verifies every crate it changes.
+> `feat/<template>-template` or `fix/<template>` branch through one of its changed consumers, and
+> the pre-push hook verifies every crate it changes.
 
 ## Review against merged sources
 

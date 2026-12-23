@@ -11,7 +11,7 @@ sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/bbc09e058d9683095783d0cdc5dc4290af390d78/sources/en.kenscans/src/lib.rs
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/bbc09e058d9683095783d0cdc5dc4290af390d78/sources/en.renascans/src/lib.rs
   - code: .claude/skills/aidoku-source/references/standards.md
-verified_at: a702a5b
+verified_at: efa5501
 ---
 
 # Obsidian template against every kkantan row

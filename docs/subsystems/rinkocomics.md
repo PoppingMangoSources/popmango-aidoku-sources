@@ -12,7 +12,7 @@ sources:
   - ext: https://github.com/Aidoku-Community/sources/pull/935
   - code: scripts/check-sources.py
   - ext: https://rinkocomics.com/comic/
-verified_at: 1cd00a8d
+verified_at: efa5501
 ---
 
 Rinko Comics runs the ComicWorld WordPress theme and serves both comics (`/comic/<slug>/`,

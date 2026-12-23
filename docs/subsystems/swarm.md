@@ -2,7 +2,7 @@
 title: Swarm (multi.swarm)
 type: subsystem
 created: 2026-11-19
-updated: 2026-11-27
+updated: 2026-12-23
 sources:
   - code: sources/multi.swarm/src/lib.rs
   - code: sources/multi.swarm/src/api.rs
@@ -67,3 +67,9 @@ suite runs. Probed on 2026-11-19.
 > setting applies until one is; All, or Safe and NSFW together, is the site's All
 > (`lib.rs`, `ratings_follow_the_setting_and_filter`). Aidoku never sends a multi-select with
 > nothing picked, so an empty selection needs no arm.
+
+> ⚠️ On 2026-12-23 `/api/sp` answered 400 `{"error":"Invalid payload"}` for every chapter tried: four
+> from the latest feed and six Solo Leveling uploads, encrypted as `encrypt_payload` does. Lists and
+> details still load, so only the reader looks broken. `review-source.sh multi.swarm` fails until the
+> payload is matched to the site again. Its descriptions also still go through `escape_markdown`,
+> which `check-sources.py` now fails; fix both in one version.
