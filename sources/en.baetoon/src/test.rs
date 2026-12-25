@@ -11,7 +11,7 @@ use api::Exclusions;
 use home::build_home;
 use models::{ChapterItem, Detail, Home as HomeData};
 
-const SERIES: &str = "overgeared-68516516702284f83417b77b";
+const SERIES: &str = "68516516702284f83417b77b";
 const CHAPTER: &str = "6b253ef641dc5171e85a9ade";
 
 const UPLOADS: &str = r#"[
@@ -27,38 +27,38 @@ const UPLOADS: &str = r#"[
 
 const HOME_FIXTURE: &str = r#"{
 	"spotlight": [{
-		"seriesHref": "/title-detail/alpha-1",
+		"id": "alpha-1",
 		"title": "Alpha",
 		"cover": "https://img.example/1.webp",
 		"tags": ["Manhwa", "Mature", "Action"],
-		"author": "Korean Creator, Writer A",
+		"author": "Korean Creator, Writer A, Korean Studio",
 		"synopsis": "Hero summary",
 		"status": "Ongoing"
 	}],
 	"hotToday": [
-		{"seriesHref": "/title-detail/t-1", "title": "T1"},
-		{"seriesHref": "/title-detail/t-2", "title": "T2"},
-		{"seriesHref": "/title-detail/t-3", "title": "T3"},
-		{"seriesHref": "/title-detail/t-4", "title": "T4"},
-		{"seriesHref": "/title-detail/t-5", "title": "T5"},
-		{"seriesHref": "/title-detail/t-6", "title": "T6"},
-		{"seriesHref": "/title-detail/t-7", "title": "T7"},
-		{"seriesHref": "/title-detail/t-8", "title": "T8"},
-		{"seriesHref": "/title-detail/t-9", "title": "T9"},
-		{"seriesHref": "/title-detail/t-10", "title": "T10"},
-		{"seriesHref": "/title-detail/t-11", "title": "T11"}
+		{"id": "t-1", "title": "T1"},
+		{"id": "t-2", "title": "T2"},
+		{"id": "t-3", "title": "T3"},
+		{"id": "t-4", "title": "T4"},
+		{"id": "t-5", "title": "T5"},
+		{"id": "t-6", "title": "T6"},
+		{"id": "t-7", "title": "T7"},
+		{"id": "t-8", "title": "T8"},
+		{"id": "t-9", "title": "T9"},
+		{"id": "t-10", "title": "T10"},
+		{"id": "t-11", "title": "T11"}
 	],
 	"latestUpdates": [{
-		"seriesHref": "/title-detail/latest-1",
+		"id": "latest-1",
 		"title": "Latest One",
 		"chapterHref": "/chapter-detail/69000001aaaaaaaaaaaaaaaa",
 		"latestChapterNum": 12,
 		"updatedAt": "2026-12-22T00:00:00.000Z"
 	}],
 	"sidebarHot": {
-		"allTime": [{"href": "/title-detail/hot-1", "title": "Hot One", "tags": ["Action"]}]
+		"allTime": [{"id": "hot-1", "title": "Hot One", "tags": ["Action"]}]
 	},
-	"recentAdded": [{"seriesHref": "/title-detail/new-1", "title": "New One"}]
+	"recentAdded": [{"id": "new-1", "title": "New One"}]
 }"#;
 
 fn strings(values: &[&str]) -> DefaultValue {
@@ -283,6 +283,22 @@ fn review_descriptions_keep_the_sites_markdown() {
 }
 
 #[aidoku_test]
+fn review_keys_are_the_sites_ids_and_placeholder_credits_are_dropped() {
+	let detail: Detail = serde_json::from_value(serde_json::json!({
+		"id": "68516516702284f83417b77b", "slug": "some-title", "title": "Demo",
+		"author": "Korean Creator", "artist": "Korean Studio"
+	}))
+	.unwrap();
+	let manga = Manga::from(detail);
+	assert_eq!(manga.key, SERIES);
+	assert_eq!(
+		manga.url.as_deref(),
+		Some("https://baetoon.com/title-detail/some-title-68516516702284f83417b77b")
+	);
+	assert_eq!((manga.authors, manga.artists), (None, None));
+}
+
+#[aidoku_test]
 fn review_deep_link_paths() {
 	assert!(matches!(
 		parse_path("https://baetoon.com/title-detail/overgeared-68516516702284f83417b77b?x=1"),
@@ -293,6 +309,7 @@ fn review_deep_link_paths() {
 		Some(Path::Chapter(key)) if key == CHAPTER
 	));
 	assert!(parse_path("https://baetoon.com/advanced-search").is_none());
+	assert!(parse_path("https://baetoon.com/title-detail/a/b").is_none());
 	assert!(parse_path("https://baetoon.com/title-detail/").is_none());
 }
 
@@ -431,6 +448,19 @@ fn details_from_title_api() {
 	assert!(tags.contains(&"Action".into()) && tags.is_sorted());
 	assert!(manga.description.is_some_and(|text| text.contains("Grid")));
 	assert!(manga.chapters.is_none());
+}
+
+#[aidoku_test]
+fn search_details_and_older_keys_agree_on_the_id() {
+	reset();
+	for card in search(None, Vec::new()).entries.into_iter().take(3) {
+		assert!(!card.key.contains('-'));
+		assert_eq!(update(&card.key, true, false).key, card.key);
+	}
+	// Titles saved before the key was the bare id still open.
+	let saved = update("overgeared-68516516702284f83417b77b", true, true);
+	assert_eq!(saved.key, SERIES);
+	assert!(saved.chapters.is_some_and(|chapters| !chapters.is_empty()));
 }
 
 #[aidoku_test]
