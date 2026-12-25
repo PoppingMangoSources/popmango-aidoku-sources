@@ -13,7 +13,6 @@ use models::{ChapterItem, Detail, Title, synopsis_markdown};
 const SERIES: &str = "how-to-be-the-chosen-one";
 const HOSTED: (&str, &str) = ("01-shoot-for-the-stars", "69414bb8e65ca3a9b14186b0");
 const FALLBACK_UPLOAD: &str = "68dca46e1ec6dc083a2dd6a2";
-const UNHOSTED: &str = "6b2a2207a5276b25ff7911d6";
 
 const UPLOADS: &str = r#"[
 	{"id":"69000004aaaaaaaaaaaaaaaa","number":30,"name":"Chapter 30 - S1 End","source":"GROUP_A"},
@@ -172,7 +171,7 @@ fn review_chapter_names_dates_and_sources() {
 	assert_eq!(chapters[5].title.as_deref(), Some("Notice"));
 	assert_eq!(
 		chapters[0].url.as_deref(),
-		Some("https://lgbtoon.com/title/x/chapter/69000004aaaaaaaaaaaaaaaa")
+		Some("https://lgbtoon.com/title/x/chapter/30")
 	);
 }
 
@@ -297,6 +296,17 @@ fn review_deep_links() {
 		link("https://lgbtoon.com/title/01-shoot-for-the-stars/chapter/69414bb8e65ca3a9b14186b0?x=1"),
 		Some(DeepLinkResult::Chapter { manga_key, key }) if manga_key == HOSTED.0 && key == HOSTED.1
 	));
+	let Some(DeepLinkResult::Chapter { manga_key, key }) =
+		link("https://lgbtoon.com/title/winterfield/chapter/43")
+	else {
+		panic!("a link by number opens its chapter");
+	};
+	let chapters = update(&manga_key, false, true).chapters.unwrap();
+	let opened = chapters
+		.into_iter()
+		.find(|chapter| chapter.key == key)
+		.unwrap();
+	assert_eq!(opened.chapter_number, Some(43.0));
 	assert!(link("https://lgbtoon.com/browse").is_none());
 	assert!(link("https://lgbtoon.com/title/").is_none());
 }
@@ -509,8 +519,8 @@ fn unknown_series_fails() {
 }
 
 #[aidoku_test]
-fn pages_of_hosted_and_fallback_chapters() {
-	for chapter_key in [HOSTED.1, FALLBACK_UPLOAD] {
+fn pages_open_whichever_upload_is_ready() {
+	for chapter_key in [HOSTED.1, FALLBACK_UPLOAD, "6b2a2207a5276b25ff7911d6"] {
 		let pages = LGBToon::new()
 			.get_page_list(
 				Manga {
@@ -527,15 +537,40 @@ fn pages_of_hosted_and_fallback_chapters() {
 	}
 }
 
+// Each image path names the chapter it belongs to: `/storage/<series>/<volume>/<number>/...`.
 #[aidoku_test]
-fn unhosted_upload_with_no_hosted_alternative_fails() {
+fn latest_chapters_open_the_chapter_asked_for() {
+	reset();
+	let chapters = update("winterfield", false, true).chapters.unwrap();
+	for chapter in chapters.into_iter().take(6) {
+		let number = chapter.chapter_number.unwrap();
+		let pages = LGBToon::new()
+			.get_page_list(
+				Manga {
+					key: "winterfield".into(),
+					..Default::default()
+				},
+				Chapter {
+					key: chapter.key,
+					..Default::default()
+				},
+			)
+			.unwrap();
+		assert!(pages.iter().all(|page| {
+			matches!(&page.content, aidoku::PageContent::Url(url, _) if url.contains(&format!("/{number}/")))
+		}));
+	}
+}
+
+#[aidoku_test]
+fn unlisted_chapter_fails() {
 	let result = LGBToon::new().get_page_list(
 		Manga {
 			key: HOSTED.0.into(),
 			..Default::default()
 		},
 		Chapter {
-			key: UNHOSTED.into(),
+			key: "000000000000000000000000".into(),
 			..Default::default()
 		},
 	);
