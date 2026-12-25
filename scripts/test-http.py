@@ -21,6 +21,11 @@ class Responses(http.server.BaseHTTPRequestHandler):
         if self.path.startswith("/metadata/"):
             kind = parts[2]
             body = f'<div class="postbody"><h1 class="entry-title">Title</h1><div class="tsinfo"><span class="type">{kind}</span></div><div class="comments"><span>Author discussed this story.</span><span>Artist discussed this story.</span></div></div>'
+        if self.path.startswith("/type-link/"):
+            body = f'<div class="postbody"><h1 class="entry-title">Title</h1><a class="type" href="/manga/?order=title&amp;type={parts[2]}"></a></div>'
+        if self.path.startswith("/genres/"):
+            tags = "".join(f"<a>{tag}</a>" for tag in parts[2].split(","))
+            body = f'<div class="postbody"><h1 class="entry-title">Title</h1><div class="mgen">{tags}</div></div>'
         if self.path in {"/novel", "/novel-cached", "/novel-bad-base64", "/novel-bad-utf8"}:
             script = 'ts_reader.run({"is_novel":true,"images":[]})'
             body = '<div id="readerarea"><p><strong>First<br>Second</strong></p><p><em>Third</em></p></div>'

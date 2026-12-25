@@ -2,13 +2,15 @@
 
 use super::*;
 use aidoku::{
-	DeepLinkHandler, DeepLinkResult, FilterValue, Home, Manga, MangaPageResult,
+	ContentRating, DeepLinkHandler, DeepLinkResult, FilterValue, Home, HomeComponentValue, Manga,
+	MangaPageResult,
 	alloc::{String, Vec, vec},
 };
 use aidoku_test::aidoku_test;
 
-// The site's genre id for Romance, from res/filters.json.
+// The site's genre ids, from res/filters.json.
 const ROMANCE: &str = "91";
+const ADULT: &str = "125";
 
 fn source() -> MangaThemesia<ArenaScans> {
 	MangaThemesia::new()
@@ -120,6 +122,23 @@ fn status_type_and_genre_filters_narrow_results() {
 }
 
 #[aidoku_test]
+fn adult_genres_rate_a_series_nsfw() {
+	let adult = search(
+		None,
+		1,
+		vec![FilterValue::MultiSelect {
+			id: "genre[]".into(),
+			included: vec![ADULT.into()],
+			excluded: vec![],
+		}],
+	);
+	for card in adult.entries.into_iter().take(3) {
+		let manga = source().get_manga_update(card, true, false).unwrap();
+		assert_eq!(manga.content_rating, ContentRating::NSFW, "{}", manga.key);
+	}
+}
+
+#[aidoku_test]
 fn details_chapters_and_pages_load() {
 	let manga = source()
 		.get_manga_update(first_series(), true, true)
@@ -170,7 +189,45 @@ fn an_unknown_series_fails() {
 }
 
 #[aidoku_test]
-fn home_has_sections() {
+fn review_home_rows_follow_the_site() {
 	let home = source().get_home().unwrap();
-	assert!(!home.components.is_empty());
+	let titles: Vec<_> = home
+		.components
+		.iter()
+		.map(|component| component.title.as_deref().unwrap())
+		.collect();
+	assert_eq!(
+		titles,
+		[
+			"Featured",
+			"Popular Today",
+			"New Series",
+			"Latest Update",
+			"Completed Series",
+			"Recommendation",
+		]
+	);
+	for (index, component) in home.components.iter().enumerate() {
+		match &component.value {
+			HomeComponentValue::Scroller { entries, .. } => {
+				assert_ne!(index, 3);
+				assert!(entries.len() >= 4);
+				assert!(
+					entries
+						.iter()
+						.all(|link| link.subtitle.is_none() && link.image_url.is_some())
+				);
+			}
+			HomeComponentValue::MangaChapterList { entries, .. } => {
+				assert_eq!(index, 3);
+				assert!(entries.len() >= 4);
+				assert!(entries.iter().all(|entry| {
+					entry.manga.key.starts_with("/manga/")
+						&& entry.chapter.key.starts_with('/')
+						&& entry.chapter.chapter_number.is_some()
+				}));
+			}
+			_ => panic!("unexpected row"),
+		}
+	}
 }

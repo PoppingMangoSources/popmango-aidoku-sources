@@ -35,17 +35,20 @@ def title(name):
 
 def form_genres(base_url):
 	page = fetch(f"{base_url}/manga/")
-	pattern = r'<input[^>]*name="genre\[\]"[^>]*value="([^"]*)"[^>]*>\s*<label[^>]*>([^<]*)</label>'
+	pattern = r'<input[^>]*name="genre\[\]"[^>]*value="([^"]*)"[^>]*>\s*<(?:label|span)[^>]*>([^<]*)</'
 	for value, label in re.findall(pattern, page):
 		name = " ".join(html.unescape(label).split())
 		if value and name:
 			yield html.unescape(value), title(name)
 
 
-# Series on the first page of a genre's results; the form lists some terms that match none
+# Series a genre matches, or those on its first page where the site shows no total; the form lists
+# some terms that match none
 def series_count(base_url, genre_id):
 	query = urllib.parse.urlencode({"genre[]": genre_id})
-	return fetch(f"{base_url}/manga/?{query}").count('class="bsx"')
+	page = fetch(f"{base_url}/manga/?{query}")
+	total = re.search(r"<strong>([\d,]+) series</strong>", page)
+	return int(total[1].replace(",", "")) if total else page.count('class="bsx"')
 
 
 def main(path, base_url):
