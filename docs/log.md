@@ -410,3 +410,6 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
   Synced [[source-checks]] with its current line numbers and checked [[readme-and-site]],
   [[obsidian-kkantan-rows]], [[rinkocomics]], [[keyoapp-template]] and [[obsidian]]. `multi.swarm`
   still escapes, and its page endpoint answered 400 "Invalid payload" for ten of ten chapters.
+
+- 2026-12-25: Arena's new theme, its 18+ rating and the template's genre ratings in
+  [[mangathemesia-consumers]]; review rows for Arena, BaeToon and LGBToon in `standards.md`.

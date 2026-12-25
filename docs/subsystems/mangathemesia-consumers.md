@@ -2,7 +2,7 @@
 title: MangaThemesia consumers
 type: subsystem
 created: 2026-11-07
-updated: 2026-12-21
+updated: 2026-12-25
 sources:
   - code: templates/mangathemesia/src/imp.rs
   - code: templates/mangathemesia/src/helpers.rs
@@ -26,7 +26,7 @@ sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/ce4c29829e74a69ca10d9061551ef968a0fe6c1f/sources/en.madarascans/src/test.rs
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/ce4c29829e74a69ca10d9061551ef968a0fe6c1f/sources/en.evascans/src/test.rs
   - ext: https://github.com/Aidoku/Aidoku/blob/main/Aidoku/Features/Source/Home/HomeComponents/HomeChapterListView.swift
-verified_at: 2cc379c
+verified_at: 9226436
 ---
 
 > ⚠️ Scythe Scans, the template's last consumer on main, moved to
@@ -276,9 +276,10 @@ When a shared template adds a dependency, synchronize its own lockfile and every
 
 ## Arena Scans and Aster Scans (December 21)
 
-`en.arenascans` (arenascan.com, the stock theme) and `en.asterscans` (asterscans.com, a
-`manganova` child theme with an `infotable` details block) use upstream's template unchanged
-and copy Rokari's tests. Keiyoushi's Manga Trend now serves a manga news site with no chapters,
+`en.arenascans` (arenascan.com) and `en.asterscans` (asterscans.com, a `manganova` child theme
+with an `infotable` details block) copy Rokari's tests. Arena changed from the stock theme to a
+child theme with `mrc-` classes on 2026-12-25; the template reads its browse cards, slider and
+home panels. `arenascans.org` is a separate Madara site and not this source. Keiyoushi's Manga Trend now serves a manga news site with no chapters,
 and Nexcomic left MangaThemesia for its own Next.js API, so neither is a consumer.
 
 > ⚠️ Genre filters come from the site's own `/manga/` form through
@@ -286,6 +287,9 @@ and Nexcomic left MangaThemesia for its own Next.js API, so neither is a consume
 > twice ("Action" is 74 and 31); the script keeps the id with more series and drops terms that
 > match none. Arena's Romance id in the tests is `91`, not a slug.
 
-> ⚠️ Arena prints an empty type link (`<a href="...type=manhua"></a>`), so the template's type
-> selector reads nothing and the viewer stays Unknown. The series page has no other type
-> field, so no override was added.
+> ⚠️ Arena prints an empty type link (`<a href="...type=manhua"></a>`) on many series, so the
+> template falls back to the link's `type` value for the viewer.
+
+> ⚠️ Arena is rated 2 because adult titles fill its lists (kkantan on the pull request). The
+> template rates a series NSFW from an Adult, Erotica, Hentai or Smut genre and Suggestive from
+> Ecchi or Mature, in any case.

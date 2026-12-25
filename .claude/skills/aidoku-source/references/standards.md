@@ -737,8 +737,19 @@ Another assistant had edited both after they were first published; the owner's s
 | What was flagged | The rule | |
 |---|---|---|
 | `escape_markdown` on both sites' descriptions, with a test that expected `First\\'s` | Read what a test asserts against the site's own text before trusting it: this one protected the bug. LGBToon keeps Markdown inside a single `<p>`, so its line breaks are raw newlines that `text()` on the whole element would flatten; decode each line on its own. | F |
-| LGBToon opened any upload with the same `number` when the chosen one isn't hosted | A shared placeholder is not an identity. Prologues, notices and extras all arrive as chapter 0 (44 of 71 sampled series have several), so match those by name as well before opening one for another. | R |
+| LGBToon opened any upload with the same `number` when the chosen one didn't open | A shared placeholder is not an identity. Prologues, notices and extras all arrive as chapter 0 (44 of 71 sampled series have several), so match those by name as well before opening one for another. | R |
 | 40 lines parsing `Ch.`, `c.` and `N: Title` on BaeToon | Tally the names the API sends before parsing them: all 15,600 sampled chapters are `Chapter N`, so a title that repeats the number is dropped and anything else is kept. LGBToon does send `Vol.1 Ch.97` and `Chapter 51 SS END`, so its parser strips the number it repeats. | R |
+
+### From #998, #999, #1010 and #1011 (December 25)
+
+| What was flagged | The rule | |
+|---|---|---|
+| Arena's home shows adult series, and "series with the "adult" tag are also not classified as nsfw" (#999) | The MangaThemesia template rated a title NSFW only when the site printed `.restrictcontainer`, so rate by its genres as well, ignoring case: Adult, Erotica, Hentai and Smut are NSFW, Ecchi and Mature are Suggestive. When adult titles reach the home page and its cards carry no genres to filter by, rate the source 2. | R |
+| BaeToon keyed series by the site's `<slug>-<id>` path ("would it be better to just use the ids from the api?", #1010) | When the API answers to the id alone, the id is the key and the slug only builds `url`: a slug can change with the title. Take it from every link too, so cards, details, pasted links and deep links agree. | R |
+| "Korean Studio" kept as an artist beside a filtered "Korean Creator" (#1010) | Tally placeholder credits for each role separately: BaeToon sends one for authors and another for artists. | R |
+| "it appears many chapters do not load for me" (LGBToon, #1011) | Request what the site's own links request. LGBToon links chapters by number, and an upload's id opens another chapter until someone has opened its number, so ids that failed had been written off as not hosted. The same mistake put ids in `Chapter.url` and left links by number unresolved. A test that expects a failure needs the site's own reader to fail as well. | R |
+| Arena's site changed its theme while its PR was open, so browse, search and home returned nothing (seen in our live tests and a keiyoushi fix) | Rerun the live tests before answering review on a source, not only the ones a comment touches. A new card for the same theme goes in the template's selector lists; so do its home rows. Recheck the chapter date format too: an unread date becomes today without an error. | R |
+| A page list that needs `Chapter.url` can be asked for without it (#998, `chapter.url` missing outside a series page) | Reader routing should work from keys. kkantan let Iken's stay ("see if any issues come up later, rather than changing key format"), so don't change a merged key format for it alone. | R |
 
 ## Product rules
 
