@@ -128,3 +128,9 @@ PR 950 (the Keyoapp template update with six sources, `f099422`) and PR 956 (Man
 - `en.timelesstoons`
 - `en.writerscans`
 - `en.mangakatana`
+
+## Aster Scans
+
+PR 1000 (Aster Scans, `8df7757`) merged into canonical upstream on 2026-12-24. The complete fork snapshot is main `df174a8343e2d222bb91e1ea09815b199f67dca4`, including the source's tests. The MangaThemesia template stays on main for Arena Scans; the copy here is main's at that snapshot.
+
+- `en.asterscans`

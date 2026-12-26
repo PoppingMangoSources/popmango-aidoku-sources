@@ -140,6 +140,22 @@ fn review_http_viewer_override_preserves_default_type_mapping() {
 	let Some(base) = option_env!("AIDOKU_HTTP_TEST_URL") else {
 		panic!("run scripts/test-http.py");
 	};
+	for (path, expected) in [
+		("type-link/manhwa", Viewer::Webtoon),
+		("type-link/manga", Viewer::RightToLeft),
+	] {
+		let params = Params {
+			base_url: base.into(),
+			series_type_selector: ".type".into(),
+			..Default::default()
+		};
+		let manga = Manga {
+			key: format!("/{path}"),
+			..Default::default()
+		};
+		let manga = Site.get_manga_update(&params, manga, true, false).unwrap();
+		assert_eq!(manga.viewer, expected);
+	}
 	for (kind, expected) in [
 		("Manga", Viewer::RightToLeft),
 		("Manhwa", Viewer::Webtoon),
@@ -165,6 +181,39 @@ fn review_http_viewer_override_preserves_default_type_mapping() {
 				.unwrap();
 			assert_eq!(manga.viewer, override_viewer.unwrap_or(expected));
 		}
+	}
+}
+
+#[aidoku_test]
+#[ignore]
+fn review_http_rating_reads_genres_in_any_case() {
+	let Some(base) = option_env!("AIDOKU_HTTP_TEST_URL") else {
+		panic!("run scripts/test-http.py");
+	};
+	let params = Params {
+		base_url: base.into(),
+		series_genre_selector: ".mgen a".into(),
+		..Default::default()
+	};
+	for (genres, expected) in [
+		("Action,Adult", aidoku::ContentRating::NSFW),
+		("smut,mature", aidoku::ContentRating::NSFW),
+		("Drama,Mature", aidoku::ContentRating::Suggestive),
+		("ecchi", aidoku::ContentRating::Suggestive),
+		("Action,Drama", aidoku::ContentRating::Safe),
+	] {
+		let manga = Site
+			.get_manga_update(
+				&params,
+				Manga {
+					key: format!("/genres/{genres}"),
+					..Default::default()
+				},
+				true,
+				false,
+			)
+			.unwrap();
+		assert_eq!(manga.content_rating, expected, "{genres}");
 	}
 }
 
