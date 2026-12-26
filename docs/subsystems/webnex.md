@@ -2,7 +2,7 @@
 title: WebNex (en.webnex)
 type: subsystem
 created: 2026-11-20
-updated: 2026-11-23
+updated: 2026-12-26
 sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/2e52acec2d185e608a3f3f390f5566d91fd7e715/sources/en.webnex/src/lib.rs
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/2e52acec2d185e608a3f3f390f5566d91fd7e715/sources/en.webnex/src/helpers.rs
@@ -13,7 +13,7 @@ sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/2e52acec2d185e608a3f3f390f5566d91fd7e715/sources/en.webnex/res/filters.json
   - ext: https://webnex.cc/browse
   - ext: https://github.com/keiyoushi/extensions-source/tree/main/src/en/webnex
-verified_at: 2e52ace
+verified_at: 70db750
 ---
 
 WebNex (`webnex.cc`) is a Next.js app without a general catalogue JSON API: every page is server-rendered HTML
@@ -153,16 +153,28 @@ Reader shelves, Busiest groups and Latest comments are not series lists and are 
 
 ## Reader
 
-> ⚠️ `/read/<key>/pages` (the reader props' `pagesUrl`) answers 403 "Open this chapter on
-> webnex.cc to read." without the `wnx_reader_v2` cookie. The chapter page writes it from
-> `<script data-wnx-reader>`, and only for a page request: `Accept: text/html` (or
-> `Sec-Fetch-Mode: navigate` with `Sec-Fetch-Dest: document`); without either the script is
-> absent. The list then needs that cookie and the chapter page as `Referer`
-> (`sources/en.webnex/src/reader.rs:9`). No web view is involved.
+> ⚠️ `/read/<key>/pages` answers 403 "Open this chapter on webnex.cc to read." without the
+> `wnx_reader_v3` cookie, and an unknown chapter 404 with an empty list. Until December 2026 the
+> cookie stood in the page as a plain string; now the site scrambles the script that writes it
+> differently for every request (names, constants and the order of its steps), so
+> `helpers::script_cookie` runs it in a `JsContext` instead of searching it
+> (`sources/en.webnex/src/helpers.rs`). That context has no `document`, so `DOCUMENT_JS` supplies
+> what the script reads: `createElement`, `innerHTML` to `textContent`, `href` to `pathname`, and
+> the `cookie` setter. All 48 scripts sampled on 2026-12-26 used only those.
 
-> ⚠️ The "Opening series" interstitial sets a `wnx_` cookie the same way and reloads;
-> `helpers::parse_response` retries with it. It could not be reproduced on 2026-11-20, so
-> that path is checked only by the script-cookie fixture test.
+> ⚠️ The script comes from `/read/<key>/open`, the route the site's own reader calls after a 403.
+> It needs the chapter page as `Referer` (403 without) and is about 2 KB against the page's 59 KB.
+> Reading it as text also matters for tests: the runner HTML-escapes `Element::html()` of a script
+> and has no `data()`, so a script holding `<u>` or `&#x77;` cannot run there.
+
+> ⚠️ The list is `{"v":3,"s":salt,"d":base64}`, XORed with a mulberry32 stream seeded by the FNV-1a
+> hash of `<salt>|/read/<key>` (`sources/en.webnex/src/models.rs`, `decode_pages`), as the site's
+> bundle does. The site asks for it with `?f=3`. `pagesUrl` was `/read/<key>/pages` on 25 chapters
+> of 25 series, and the site's preloader builds it from the chapter link the same way.
+
+> ⚠️ The "Opening series" interstitial set a `wnx_` cookie from its own script and reloaded;
+> `helpers::parse_response` still retries with it, now by running that script. It could not be
+> reproduced on 2026-11-20 or 2026-12-26.
 
 ## Review evidence (20 November 2026)
 
@@ -211,3 +223,9 @@ pushed to the branch. On approval, kkantan noted on `sources/en.webnex/src/home.
 `.unwrap_or_default()` on strings in Aidoku data models; that rule is now recorded in section 3
 and enforced by `scripts/check-sources.py`. The complete crate and tests now live on
 `merged-sources` (archived from `main` at `2e52ace`).
+
+## Reader update (26 December 2026)
+
+The site's new reader cookie and encoded page list broke every chapter with "Webnex did not open
+the chapter". The crate is back on `main` from upstream's copy at `9171c4a` plus the archived
+tests (v32) until the fix is merged upstream.

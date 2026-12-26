@@ -84,7 +84,7 @@ and push gates reject incomplete preservation. Archive branches do not publish p
 | `en.mkissa` | merged (#910); query fix on `feat/en.mkissa` | `e421354` | `merged-sources`; maintenance from upstream | section 3, `docs/subsystems/mkissa.md` |
 | `en.vymanga` | merged (#913, site redesign fix #996) | `3d45597` | `merged-sources`; maintenance from upstream | section 3, [[vymanga]] |
 | `multi.yaoime` | merged (#916) | `046a7f2` | `merged-sources`; maintenance from upstream | section 3, `docs/subsystems/yaoime.md` |
-| `en.webnex` | merged (#926) | `2e52ace` | `merged-sources`; maintenance from upstream | section 3, `docs/subsystems/webnex.md`, `docs/subsystems/webnex-audit.md` |
+| `en.webnex` | merged (#926); reader fix on `main` since 2026-12-26 | `2e52ace` | `merged-sources`; maintenance from upstream | section 3, `docs/subsystems/webnex.md`, `docs/subsystems/webnex-audit.md` |
 | `en.toonz` | merged (#927) | `9f4bbf5` | `merged-sources`; template on `main`, maintenance from upstream | section 3, `docs/subsystems/toonz.md` |
 | `en.toonx` | merged (#927) | `9f4bbf5` | `merged-sources`; template on `main`, maintenance from upstream | section 3, `docs/subsystems/toonz.md` |
 | `en.lewdmanhwa` | merged (#927) | `9f4bbf5` | `merged-sources`; template on `main`, maintenance from upstream | section 3, `docs/subsystems/toonz.md` |
