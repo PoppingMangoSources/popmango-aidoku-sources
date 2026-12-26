@@ -13,7 +13,7 @@ sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/2e52acec2d185e608a3f3f390f5566d91fd7e715/sources/en.webnex/res/filters.json
   - ext: https://webnex.cc/browse
   - ext: https://github.com/keiyoushi/extensions-source/tree/main/src/en/webnex
-verified_at: c0faeb1
+verified_at: 1d84622
 ---
 
 WebNex (`webnex.cc`) is a Next.js app without a general catalogue JSON API: every page is server-rendered HTML
@@ -178,7 +178,10 @@ Reader shelves, Busiest groups and Latest comments are not series lists and are 
 > It shares neither the cookie nor the decoding with the plain way, so one site change can't break
 > both. A 404 or a connection error skips it. It is a user script on a real load rather than a
 > script put into fetched HTML, because the series gate below reloads the page, which would drop the
-> latter. In Chromium it matched the plain way's list on 9 of 9 chapters, 3 of them after a forced
+> latter. The page reveals its reader with `requestAnimationFrame`, which never fires in a web view
+> that is never on screen, so v33 waited out its deadline on every chapter in the app; v34 runs
+> frames from a timer. Hidden WebKitGTK reproduced it: v33 loaded 0 of 2 chapters and v34 12 of 12, in
+> 1 to 2 s. In Chromium it matched the plain way's list on 9 of 9 chapters, 3 of them after a forced
 > reload, in 0.5 to 1.2 s (2026-12-26). The test runner stubs web views, so the app is the only
 > place it can be tried end to end.
 
@@ -238,4 +241,5 @@ and enforced by `scripts/check-sources.py`. The complete crate and tests now liv
 
 The site's new reader cookie and encoded page list broke every chapter with "Webnex did not open
 the chapter". The crate is back on `main` from upstream's copy at `9171c4a` plus the archived
-tests (v32) until the fix is merged upstream. v33 adds the web view fallback.
+tests (v32) until the fix is merged upstream. v33 adds the web view fallback and
+v34 makes it work off screen.
