@@ -13,7 +13,7 @@ sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/2e52acec2d185e608a3f3f390f5566d91fd7e715/sources/en.webnex/res/filters.json
   - ext: https://webnex.cc/browse
   - ext: https://github.com/keiyoushi/extensions-source/tree/main/src/en/webnex
-verified_at: 70db750
+verified_at: c0faeb1
 ---
 
 WebNex (`webnex.cc`) is a Next.js app without a general catalogue JSON API: every page is server-rendered HTML
@@ -130,8 +130,8 @@ Reader shelves, Busiest groups and Latest comments are not series lists and are 
 > because an untagged Korean "Manga" title measured 800 by 14,941. An untagged Japanese strip
 > (800 by 5,000) still opens right to left: nothing on its page tells it from the paged ones.
 
-> ⚠️ Without the web view, the newest imports are `child_nodes`, `kind` and `get_url`, so
-> `minAppVersion` is 0.8.3 (v17); it was 0.8.4 only for the old reader's `add_user_script`.
+> ⚠️ The reader's fallback uses `add_user_script`, so `minAppVersion` is 0.8.4 again (v33). Without
+> it the newest imports are `child_nodes`, `kind` and `get_url`, which need 0.8.3 (v17 to v32).
 
 ## Chapters
 
@@ -171,6 +171,16 @@ Reader shelves, Busiest groups and Latest comments are not series lists and are 
 > hash of `<salt>|/read/<key>` (`sources/en.webnex/src/models.rs`, `decode_pages`), as the site's
 > bundle does. The site asks for it with `?f=3`. `pagesUrl` was `/read/<key>/pages` on 25 chapters
 > of 25 series, and the site's preloader builds it from the chapter link the same way.
+
+> ⚠️ When the cookie script can't be run, the list can't be read or the site answers 403,
+> `captured_pages` (`sources/en.webnex/src/reader.rs`) opens the real chapter in a web view and
+> copies the list as the site's own reader decodes it through `JSON.parse`, as merged MKissa does.
+> It shares neither the cookie nor the decoding with the plain way, so one site change can't break
+> both. A 404 or a connection error skips it. It is a user script on a real load rather than a
+> script put into fetched HTML, because the series gate below reloads the page, which would drop the
+> latter. In Chromium it matched the plain way's list on 9 of 9 chapters, 3 of them after a forced
+> reload, in 0.5 to 1.2 s (2026-12-26). The test runner stubs web views, so the app is the only
+> place it can be tried end to end.
 
 > ⚠️ The "Opening series" interstitial set a `wnx_` cookie from its own script and reloaded;
 > `helpers::parse_response` still retries with it, now by running that script. It could not be
@@ -228,4 +238,4 @@ and enforced by `scripts/check-sources.py`. The complete crate and tests now liv
 
 The site's new reader cookie and encoded page list broke every chapter with "Webnex did not open
 the chapter". The crate is back on `main` from upstream's copy at `9171c4a` plus the archived
-tests (v32) until the fix is merged upstream.
+tests (v32) until the fix is merged upstream. v33 adds the web view fallback.

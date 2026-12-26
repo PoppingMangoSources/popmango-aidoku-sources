@@ -416,3 +416,5 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - 2026-12-26: Webnex's scrambled reader cookie and encoded page list in [[webnex]]; the source is
   back on `main` (v32) until the fix is merged upstream.
+
+- 2026-12-26: Webnex's web view fallback and its app 0.8.4 minimum in [[webnex]] (v33).
