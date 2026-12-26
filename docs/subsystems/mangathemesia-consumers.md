@@ -2,7 +2,7 @@
 title: MangaThemesia consumers
 type: subsystem
 created: 2026-11-07
-updated: 2026-12-25
+updated: 2026-12-26
 sources:
   - code: templates/mangathemesia/src/imp.rs
   - code: templates/mangathemesia/src/helpers.rs
@@ -277,7 +277,8 @@ When a shared template adds a dependency, synchronize its own lockfile and every
 ## Arena Scans and Aster Scans (December 21)
 
 `en.arenascans` (arenascan.com) and `en.asterscans` (asterscans.com, a `manganova` child theme
-with an `infotable` details block) copy Rokari's tests. Arena changed from the stock theme to a
+with an `infotable` details block) copy Rokari's tests. Aster merged in #1000 on 2026-12-24 and moved to
+`merged-sources` from main `df174a8`; Arena stays on main. Arena changed from the stock theme to a
 child theme with `mrc-` classes on 2026-12-25; the template reads its browse cards, slider and
 home panels. `arenascans.org` is a separate Madara site and not this source. Keiyoushi's Manga Trend now serves a manga news site with no chapters,
 and Nexcomic left MangaThemesia for its own Next.js API, so neither is a consumer.

@@ -2,7 +2,7 @@
 title: Atsumaru (en.atsumaru)
 type: subsystem
 created: 2026-11-20
-updated: 2026-12-21
+updated: 2026-12-26
 sources:
   - ext: https://github.com/Aidoku-Community/sources/tree/main/sources/en.atsumaru
 verified_at: 3ac574e
@@ -94,3 +94,14 @@ reaches the site, unless marked.
 > guess a sibling format again.
 - **Errors.** Search answers `{"message": …}`; the other endpoints answer plain text
   (`Chapter not found`) or a validation object, so only search's message is shown.
+
+> ⚠️ On 2026-12-26 Cloudflare answered 403 "Sorry, you have been blocked" on every path, covers included,
+> to `AtsuAndroid/1.0.61 (Google Pixel 9; Android 16)`, the exact user agent of upstream v3, while the
+> same string with another phone or version passed. Home hid it behind "Atsumaru didn't answer", so
+> return the last section's own error. A user agent containing "Aidoku" is refused too, so one must
+> always be set; a phone Safari one also passes.
+
+> ⚠️ The search index renamed the type `Manwha` to `Manhwa` (0 titles against 14,098 on 2026-12-26).
+> v3 still sends the old spelling, so a Content Types selection short of all of them finds no manhwa in
+> search. The home feeds accept both spellings. They also accept `includedTags`, which filters by genre
+> on the server where v3 narrows each page afterwards.

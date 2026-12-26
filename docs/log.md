@@ -421,3 +421,14 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - 2026-12-26: Webnex's fallback never loaded in the app because a web view that is off screen draws no
   frames; recorded the trap in [[webnex]], `standards.md` and `testing.md`, with a checker note.
+
+- 2026-12-26: Added `scripts/check-webview.py`, its offline test and the **Hidden web view** workflow, which
+  run reader scripts in a WebKit view that is never shown; recorded them in [[source-checks]],
+  `testing.md`, `aidoku-host.md`, `submission.md` and `standards.md`, and the owner's confirmation in
+  [[webnex]].
+
+- 2026-12-26: Archived `en.asterscans` to `merged-sources` after #1000 merged; updated [[archives]] and
+  [[mangathemesia-consumers]].
+
+- 2026-12-26: Atsumaru's site began refusing the exact identity the source sent, and its index renamed a
+  type; recorded both in [[atsumaru]].
