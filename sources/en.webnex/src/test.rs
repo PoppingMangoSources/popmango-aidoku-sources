@@ -1,8 +1,9 @@
 use super::*;
-use crate::models::ReaderPages;
+use crate::models::{ReaderPages, reader_pages};
 use aidoku::{
 	ContentRating, Home, HomeComponent, HomeComponentValue, LinkValue, Viewer,
-	alloc::string::ToString, imports::html::Html,
+	alloc::string::ToString,
+	imports::{html::Html, js::JsContext},
 };
 use aidoku_test::aidoku_test;
 
@@ -524,14 +525,7 @@ fn review_key_only_links_and_complete_page_lists() {
 			"{script}"
 		);
 	}
-	let result = |urls: &[&str]| {
-		ReaderPages {
-			pages: urls.iter().map(|s| (*s).into()).collect(),
-			..Default::default()
-		}
-		.into_pages("/read/x")
-	};
-	assert!(result(&[]).is_err());
+	let result = |urls: &[&str]| reader_pages(urls.iter().map(|s| (*s).into()).collect());
 	assert!(result(&["/image/1", ""]).is_err());
 	assert_eq!(
 		result(&["/image/1", "https://images.webnex.cc/p2"])
@@ -542,27 +536,66 @@ fn review_key_only_links_and_complete_page_lists() {
 }
 
 #[aidoku_test]
-fn review_encoded_page_lists_decode_for_their_chapter_only() {
-	let pages = |path: &str| {
-		serde_json::from_str::<ReaderPages>(
-			r#"{"v":3,"s":"p6319v152i4b6z41","d":"BrxwFsIDNXRxkGw362exW+SuDydVSlN/ev2Moze0X30sK78sIFHx0Eig1MHyQg=="}"#,
+fn review_unreadable_page_lists_go_to_the_web_view() {
+	let urls = |json: &str, path: &str| {
+		serde_json::from_str::<ReaderPages>(json)
+			.unwrap()
+			.into_urls(path)
+	};
+	let encoded = r#"{"v":3,"s":"p6319v152i4b6z41","d":"BrxwFsIDNXRxkGw362exW+SuDydVSlN/ev2Moze0X30sK78sIFHx0Eig1MHyQg=="}"#;
+	let listed = [
+		"/api/image/1".to_string(),
+		"https://images.webnex.cc/p2".to_string(),
+	];
+	assert_eq!(urls(encoded, "/read/x").unwrap().unwrap(), listed);
+	assert_eq!(
+		urls(
+			r#"{"pages":["/api/image/1","https://images.webnex.cc/p2"]}"#,
+			"/read/x"
 		)
 		.unwrap()
-		.into_pages(path)
-	};
-	let urls: Vec<_> = pages("/read/x")
-		.unwrap()
-		.into_iter()
-		.map(|page| page.content)
-		.collect();
-	assert_eq!(
-		urls,
-		[
-			aidoku::PageContent::url(format!("{BASE_URL}/api/image/1")),
-			aidoku::PageContent::url("https://images.webnex.cc/p2"),
-		]
+		.unwrap(),
+		listed
 	);
-	assert!(pages("/read/y").is_err());
+	for (json, path) in [
+		(encoded, "/read/y"),
+		(r#"{"v":4,"s":"salt","d":"!"}"#, "/read/x"),
+		(r#"{"v":4,"k":"another shape"}"#, "/read/x"),
+		(r#"{"pages":[]}"#, "/read/x"),
+	] {
+		assert_eq!(urls(json, path).unwrap(), None, "{json}");
+	}
+	assert!(urls(r#"{"pages":[],"message":"Not out yet."}"#, "/read/x").is_err());
+}
+
+#[aidoku_test]
+fn review_the_web_view_keeps_only_a_list_of_page_images() {
+	let script = include_str!("reader.rs")
+		.split_once("r#\"")
+		.and_then(|(_, rest)| rest.split_once("\"#;"))
+		.unwrap()
+		.0;
+	let captured = |calls: &str| {
+		JsContext::new()
+			.eval(&format!(
+				"var window = {{}}; function Response() {{}} Response.prototype.json = function () {{ return {{ then: function (next) {{ return next(JSON.parse('{{\"pages\":[\"https://a/1\"]}}')); }} }}; }}; {script} {calls}; window.__aidokuPages ?? 'pending'"
+			))
+			.unwrap()
+	};
+	for ignored in [
+		"JSON.parse('null')",
+		"JSON.parse('[]')",
+		"JSON.parse('{\"pages\":3}')",
+		"JSON.parse('[\"/read/one\",\"/read/two\"]')",
+		"JSON.parse('[\"https://images.webnex.cc/1\",4]')",
+	] {
+		assert_eq!(captured(ignored), "pending", "{ignored}");
+	}
+	assert_eq!(
+		captured("JSON.parse('[\"/api/image/1\",\"https://images.webnex.cc/2\"]')"),
+		r#"["/api/image/1","https://images.webnex.cc/2"]"#
+	);
+	assert_eq!(captured("new Response().json()"), r#"["https://a/1"]"#);
 }
 
 #[aidoku_test]
@@ -830,7 +863,11 @@ fn live_page_list_loads_from_the_chapter_cookie() {
 		key: "dd3udismvi-zzzzzzzz".into(),
 		..Default::default()
 	};
-	assert!(Webnex.get_page_list(Manga::default(), missing).is_err());
+	let error = Webnex.get_page_list(Manga::default(), missing).unwrap_err();
+	assert_eq!(
+		format!("{error:?}"),
+		r#"Message("Webnex has no pages for this chapter")"#
+	);
 }
 
 #[aidoku_test]

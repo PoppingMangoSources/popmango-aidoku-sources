@@ -34,49 +34,48 @@ pub struct SeriesRef {
 	pub href: String,
 }
 
-#[derive(Default, Deserialize)]
+#[derive(Deserialize)]
 pub struct ReaderPages {
 	#[serde(default)]
-	pub pages: Vec<String>,
+	pages: Vec<String>,
 	#[serde(rename = "s")]
-	pub salt: Option<String>,
+	salt: Option<String>,
 	#[serde(rename = "d")]
-	pub data: Option<String>,
-	pub message: Option<String>,
+	data: Option<String>,
+	message: Option<String>,
 }
 
 impl ReaderPages {
-	pub fn into_pages(self, path: &str) -> Result<Vec<Page>> {
-		let pages = match self.salt.zip(self.data) {
-			Some((salt, data)) => decode_pages(&salt, &data, path)
-				.ok_or_else(|| error!("Webnex returned an unreadable page list"))?,
-			None => self.pages,
+	// `None` when the site sent a list this source can't read.
+	pub fn into_urls(self, path: &str) -> Result<Option<Vec<String>>> {
+		let urls = match self.salt.zip(self.data) {
+			Some((salt, data)) => decode_pages(&salt, &data, path),
+			None => Some(self.pages),
 		};
-		if pages.is_empty() {
-			bail!(
-				"{}",
-				self.message
-					.as_deref()
-					.unwrap_or("Webnex returned no pages for this chapter")
-			);
+		match (urls, self.message) {
+			(Some(urls), _) if !urls.is_empty() => Ok(Some(urls)),
+			(_, Some(message)) => bail!("{message}"),
+			_ => Ok(None),
 		}
-		pages
-			.into_iter()
-			.map(|url| {
-				let url = if url.starts_with('/') && !url.starts_with("//") {
-					format!("{BASE_URL}{url}")
-				} else if url.starts_with("https://") {
-					url
-				} else {
-					bail!("Webnex returned an invalid page URL");
-				};
-				Ok(Page {
-					content: PageContent::url(url),
-					..Default::default()
-				})
-			})
-			.collect()
 	}
+}
+
+pub fn reader_pages(urls: Vec<String>) -> Result<Vec<Page>> {
+	urls.into_iter()
+		.map(|url| {
+			let url = if url.starts_with('/') && !url.starts_with("//") {
+				format!("{BASE_URL}{url}")
+			} else if url.starts_with("https://") {
+				url
+			} else {
+				bail!("Webnex returned an invalid page URL");
+			};
+			Ok(Page {
+				content: PageContent::url(url),
+				..Default::default()
+			})
+		})
+		.collect()
 }
 
 // The list is XORed with a mulberry32 stream, seeded by the FNV-1a hash of its salt and chapter path.
