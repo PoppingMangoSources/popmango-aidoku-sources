@@ -87,7 +87,11 @@ for i in "${!ids[@]}"; do
     id=${ids[$i]}
     if upstream=$(git show "upstream/main:sources/$id/res/source.json" 2>/dev/null); then
         version=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["info"]["version"] + 1)' <<<"$upstream")
-        add "sources/$id" "feat($id): use the $name template" "${bodies[$((i + 1))]}" "$version"
+        update="feat($id): use the $name template"
+        if git show "upstream/main:sources/$id/Cargo.toml" | grep "templates/$name\"" >/dev/null; then
+            update="fix($id): update for the $name template"
+        fi
+        add "sources/$id" "$update" "${bodies[$((i + 1))]}" "$version"
     else
         add "sources/$id" "feat: add $id" "${bodies[$((i + 1))]}"
     fi
