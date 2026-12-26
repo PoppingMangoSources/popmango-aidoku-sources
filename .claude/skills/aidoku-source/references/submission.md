@@ -98,6 +98,9 @@ upstream, is reviewed and is updated after a merge.
   step once failed on that. `check.yaml` runs it on every push and
   **Action runtimes** (`action-runtimes.yaml`) every Monday, since deprecations arrive without a
   push. Its tests are in `scripts/tests/test_check_workflows.py`.
+- `scripts/check-webview.py` opens a page in a WebKit view that is never shown, as the app does, with a
+  source's user script (`testing.md`). **Hidden web view** (`webview.yaml`) runs
+  `scripts/tests/test_hidden_webview.py` on it when a source, a template or the checker changes.
 - `scripts/check-rule-tests.py` disables each `fail()` and `note()` in `check-sources.py` in turn
   and runs its tests; a rule whose tests still pass has no case that can fail, and the script
   fails naming it. Rules for single reviewed sources archived off main are listed in its

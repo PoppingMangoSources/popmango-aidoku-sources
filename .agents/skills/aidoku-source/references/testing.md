@@ -41,11 +41,23 @@ Running them:
   red run can be the site or the network. Read the failing assertion before blaming either.
 - The runner simulates most of the app, not all of it: WebView calls return `-1`, and the
   layout of a home page or how a component renders can only be seen in the app.
-- To try a web view script outside the app, use WebKitGTK (`gir1.2-webkit2-4.1`, `python3-gi`,
-  `xvfb`) and a `WebKit2.WebView` that is never added to a window: like the app's, it reports
-  `document.visibilityState` as `hidden`, `innerWidth` as 0 and draws no frames. Run the failing
-  version first and see it fail. Chromium passed `en.webnex` v33 while the app and this both
-  loaded nothing.
+- To try a web view script outside the app, run `scripts/check-webview.py` before giving the owner
+  a build. It opens the page in a WebKitGTK view that is never added to a window: like the app's, it
+  is hidden, has an `innerWidth` of 0 and draws no frames.
+
+  ```sh
+  apt-get install -y gir1.2-webkit2-4.1 python3-gi xvfb
+  xvfb-run -a /usr/bin/python3 scripts/check-webview.py sources/en.webnex/src/reader.rs CAPTURE_SCRIPT \
+      https://webnex.cc/read/<chapter> --result "window.__aidokuPages ?? 'pending'"
+  ```
+
+  Run it with `--without-script` or the failing version first and see it fail. Chromium passed
+  `en.webnex` v33 while the app and this both loaded nothing. As root, set
+  `WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1`. It is WebKit but not WKWebView, so the owner still
+  tries the build in the app.
+- `scripts/tests/test_hidden_webview.py` needs no site: it fails a source or template that adds a user
+  script without making frames run in that view. It skips without WebKitGTK;
+  `.github/workflows/webview.yaml` (**Hidden web view**) installs it and always runs the test.
 - The runner's `parse_date` converts the format to chrono's and drops quoted literals and
   fractional seconds, so an ISO format such as `"yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"` (the app parses
   it, `en.novelbuddy` ships it) returns `None` there (verified on `en.novelarchive`). Check such

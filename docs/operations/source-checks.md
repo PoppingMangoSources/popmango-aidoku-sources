@@ -2,7 +2,7 @@
 title: Source checks (check-sources.py)
 type: operation
 created: 2026-10-31
-updated: 2026-12-23
+updated: 2026-12-26
 sources:
   - code: scripts/check-sources.py
   - code: scripts/check-upstream-scope.py
@@ -47,6 +47,9 @@ sources:
   - code: scripts/tests/test_live_test_report.py
   - code: scripts/tests/test_archive_gates.py
   - code: scripts/tests/test_workflow_guards.py
+  - code: scripts/check-webview.py
+  - code: scripts/tests/test_hidden_webview.py
+  - code: .github/workflows/webview.yaml
 verified_at: efa5501
 ---
 
@@ -89,6 +92,17 @@ CI, so Keyoapp coverage remains active after its fork sources were archived.
 > fresh evidence and updated tests. Loopback tests do not establish WebView/cookie parity.
 > Minimum app versions are checked on built packages; do not infer linked imports solely
 > from Rust text when feature gating could remove them.
+
+## Web view readers
+
+`scripts/check-webview.py` holds `HiddenWebView`, a WebKitGTK view outside any window, so its pages
+are hidden, zero pixels wide and draw no frames, like the app's. `scripts/tests/test_hidden_webview.py`
+first proves that a page waiting for a frame never starts in it, then injects the script of every file
+that calls `add_user_script(` and requires the frame to run. It covers `templates/madara/src/web.rs`
+and Webnex's reader. The push hook and `check.yaml` skip it without WebKitGTK;
+`.github/workflows/webview.yaml` installs it and sets `REQUIRE_WEBKIT`, which turns a missing
+library into a failure. The static half is the `requestAnimationFrame` note in
+`scripts/check-sources.py`.
 
 ## Archive and live-test evidence
 

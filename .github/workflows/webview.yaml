@@ -1,0 +1,42 @@
+name: Hidden web view
+# Aidoku never shows its web view, so a page in it draws no frames and a reader that waits for one
+# loads nothing. Chromium draws them regardless. This runs each reader's script in a WebKitGTK view
+# that is never shown, which behaves like the app's.
+on:
+  push:
+    branches:
+      - "**"
+    paths:
+      - "sources/*/src/**"
+      - "templates/*/src/**"
+      - "scripts/check-webview.py"
+      - "scripts/tests/test_hidden_webview.py"
+      - ".github/workflows/webview.yaml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Reader scripts in a hidden WebKit view
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install WebKitGTK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gir1.2-webkit2-4.1 python3-gi xvfb
+      - name: Run the reader scripts
+        env:
+          REQUIRE_WEBKIT: "1"
+          # The runner's kernel denies WebKit's own sandbox, and only pages from this repository load.
+          WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS: "1"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: xvfb-run -a /usr/bin/python3 -m unittest discover -s scripts/tests -p test_hidden_webview.py -v

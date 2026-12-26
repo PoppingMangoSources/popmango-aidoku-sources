@@ -182,8 +182,8 @@ Reader shelves, Busiest groups and Latest comments are not series lists and are 
 > that is never on screen, so v33 waited out its deadline on every chapter in the app; v34 runs
 > frames from a timer. Hidden WebKitGTK reproduced it: v33 loaded 0 of 2 chapters and v34 12 of 12, in
 > 1 to 2 s. In Chromium it matched the plain way's list on 9 of 9 chapters, 3 of them after a forced
-> reload, in 0.5 to 1.2 s (2026-12-26). The test runner stubs web views, so the app is the only
-> place it can be tried end to end.
+> reload, in 0.5 to 1.2 s (2026-12-26). The test runner stubs web views, so try a
+> change with `scripts/check-webview.py` and then in the app; the owner confirmed v34's web view there.
 
 > ⚠️ The "Opening series" interstitial set a `wnx_` cookie from its own script and reloaded;
 > `helpers::parse_response` still retries with it, now by running that script. It could not be
@@ -242,4 +242,5 @@ and enforced by `scripts/check-sources.py`. The complete crate and tests now liv
 The site's new reader cookie and encoded page list broke every chapter with "Webnex did not open
 the chapter". The crate is back on `main` from upstream's copy at `9171c4a` plus the archived
 tests (v32) until the fix is merged upstream. v33 adds the web view fallback and
-v34 makes it work off screen.
+v34 makes it work off screen, which the owner confirmed in the app. `fix/en.webnex` carries v34 as
+one commit on upstream (version 2, app 0.8.4).

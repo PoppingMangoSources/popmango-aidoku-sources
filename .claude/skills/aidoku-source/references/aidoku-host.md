@@ -228,12 +228,15 @@ filter doesn't count.
 - `aidoku verify` requires `minAppVersion` 0.9.0 for `webview_eval_async`, `webview_get_cookies`
   and `webview_delete_cookie`, and 0.8.4 for `webview_set_rule_list`,
   `webview_add_user_script` and `context_eval_async` (`crates/cli/src/commands/verify.rs`).
-- The web view is never on screen and behaves as if its frame were zero (inferred from MadaraDex
-  in the app): `innerWidth` reads 0, `IntersectionObserver` callbacks never report a page visible
-  and `requestAnimationFrame` never fires, so lazy loaders and canvas readers wait forever while
-  Chromium and the runner pass. `templates/madara/src/web.rs` (`VIEWPORT`) sets a 390px viewport,
+- The web view is never on screen and its frame is zero (`WKWebView(frame: .zero)`, never added to
+  a window): `innerWidth` reads 0, `document.hidden` is true, `IntersectionObserver` callbacks never
+  report a page visible and `requestAnimationFrame` never fires. Lazy loaders, canvas readers and
+  Next.js pages, which reveal streamed parts on a frame, wait forever while Chromium and the runner
+  pass (MadaraDex and Webnex v33 in the app; Webnex v34, with frames from a timer, loads there).
+  `scripts/check-webview.py` opens a page under the same conditions. `templates/madara/src/web.rs` (`VIEWPORT`) sets a 390px viewport,
   an observer that reports every target visible and a timer-backed `requestAnimationFrame` before
-  the site's scripts run; `scripts/tests/test_madara_reader.py` reproduces it with a zero-size iframe.
+  the site's scripts run; `scripts/tests/test_madara_reader.py` checks its layout with a zero-size iframe, and
+  `scripts/tests/test_hidden_webview.py` runs every reader's script in a hidden WebKit view.
 - Merged web view users: `en.comix` (one `WebView` kept in a `RefCell`, `load_html_blocking`
   then `eval`, 0.8.4), `en.toonkotsu` (every reader request inside the web view, 0.9.0) and the
   Madara template's reader for `en.madaradex` (`eval` polling, 0.8.4, #981).
