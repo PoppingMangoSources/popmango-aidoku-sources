@@ -98,10 +98,16 @@ reaches the site, unless marked.
 > ⚠️ On 2026-12-26 Cloudflare answered 403 "Sorry, you have been blocked" on every path, covers included,
 > to `AtsuAndroid/1.0.61 (Google Pixel 9; Android 16)`, the exact user agent of upstream v3, while the
 > same string with another phone or version passed. Home hid it behind "Atsumaru didn't answer", so
-> return the last section's own error. A user agent containing "Aidoku" is refused too, so one must
-> always be set; a phone Safari one also passes.
+> return the last section's own error. A user agent containing "Aidoku" is refused too.
+
+> ⚠️ Test identities with the source's own client, not `curl`. `curl` got 200 with a phone Safari user
+> agent and with `AtsuAndroid` alone, while the test runner got 403 for both; only
+> `AtsuAndroid/<version>` passed there. `/api/android/latest` names the app's current version
+> (`versionName`, 1.0.66 on 2026-12-26), so v4 (`fix/en.atsumaru`) asks for it once per launch, starting
+> from a known version because the lookup needs one too. If the site blocks that known version, the
+> lookup and its fallback both fail and `APP_VERSION` has to be raised.
 
 > ⚠️ The search index renamed the type `Manwha` to `Manhwa` (0 titles against 14,098 on 2026-12-26).
 > v3 still sends the old spelling, so a Content Types selection short of all of them finds no manhwa in
-> search. The home feeds accept both spellings. They also accept `includedTags`, which filters by genre
+> search; v4 sends the new one and keeps the saved setting. The home feeds accept both spellings. They also accept `includedTags`, which filters by genre
 > on the server where v3 narrows each page afterwards.
