@@ -109,5 +109,6 @@ reaches the site, unless marked.
 
 > ⚠️ The search index renamed the type `Manwha` to `Manhwa` (0 titles against 14,098 on 2026-12-26).
 > v3 still sends the old spelling, so a Content Types selection short of all of them finds no manhwa in
-> search; v4 sends the new one and keeps the saved setting. The home feeds accept both spellings. They also accept `includedTags`, which filters by genre
+> search. v4 uses the new spelling everywhere and drops saved values the site no longer offers, so anyone
+> who had customized Content Types ticks Manhwa again once. The home feeds accept both spellings. They also accept `includedTags`, which filters by genre
 > on the server where v3 narrows each page afterwards.
