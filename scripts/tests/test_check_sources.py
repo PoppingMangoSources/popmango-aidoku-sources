@@ -671,6 +671,7 @@ class CardRuleTests(unittest.TestCase):
             'remaps a request': 'Request::get(url)\n\t.map_err(|_| error!("bad"))?;\n',
             'escapes a whole chapter': 'content: PageContent::text(text.escape_markdown()),\n',
             'statements to eval_async': 'web_view.eval_async(&format!("return await window.state.result;"))?;\n',
+            'without a timer-backed requestAnimationFrame': 'view.add_user_script(script)?;\n',
             'defaults Listing.name with unwrap_or_default': 'Listing {\n\tid,\n\tname: title.clone().unwrap_or_default(),\n\t..Default::default()\n};\n',
             'defaults Manga.title with unwrap_or_default': 'Manga {\n\tkey,\n\ttitle: heading.text().unwrap_or_default(),\n\t..Default::default()\n};\n',
             'defaults Link.title with unwrap_or_default': 'Link {\n\ttitle: name.unwrap_or_default(),\n\t..Default::default()\n};\n',
@@ -705,6 +706,7 @@ class CardRuleTests(unittest.TestCase):
             'let text = lines.map(|line| line.escape_markdown()).collect::<Vec<_>>().join("\\n\\n");\n'
             'content: PageContent::text(text),\n'
             'web_view.eval_async(&format!("window.state.open({path})"))?;\n'
+            'const SETUP: &str = "window.requestAnimationFrame = (run) => setTimeout(run, 16);";\nview.add_user_script(script)?;\n'
         )
         self.assertEqual(self.api_use(text), [])
 

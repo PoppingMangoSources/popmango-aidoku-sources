@@ -596,6 +596,13 @@ fn review_the_web_view_keeps_only_a_list_of_page_images() {
 		r#"["/api/image/1","https://images.webnex.cc/2"]"#
 	);
 	assert_eq!(captured("new Response().json()"), r#"["https://a/1"]"#);
+	// The hidden web view draws no frames of its own.
+	assert_eq!(
+		captured(
+			"var performance = { now: Date.now }; var setTimeout = function (run) { run(); }; window.requestAnimationFrame(function () { JSON.parse('[\"https://a/1\"]'); })"
+		),
+		r#"["https://a/1"]"#
+	);
 }
 
 #[aidoku_test]

@@ -609,6 +609,9 @@ def check_api_use(path: Path, text: str) -> None:
         fail(path, f"line {line(match)} remaps a request error; Request only fails on a bad url, so use ?")
     for match in STATEMENT_EVAL_ASYNC.finditer(text):
         fail(path, f"line {line(match)} passes statements to eval_async; the app awaits one expression, so pass the promise itself")
+    # en.webnex v33 waited forever in the app: the hidden web view never draws the frame React starts on.
+    if (match := re.search(r"\.add_user_script\(", text)) and "requestAnimationFrame" not in text:
+        note(path, f"line {line(match)} adds a user script without a timer-backed requestAnimationFrame; the web view is never on screen, so a page that starts on a frame never does")
     for match in SCRIPT_TEXT_ONLY.finditer(text):
         if not re.search(r"\.(?:data|html)\(\)", match.group(0)):
             fail(path, f"line {line(match)} reads a <script> with .text() without .data() or .html(); SwiftSoup stores <script> as a DataNode so .text() is empty in the app")

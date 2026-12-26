@@ -13,8 +13,10 @@ use aidoku::{
 	prelude::*,
 };
 
-// Runs before the site's scripts and keeps the page list once the reader has decoded it.
+// Runs before the site's scripts and keeps the page list once the reader has decoded it. The web
+// view is never on screen, so it draws no frames, and the page starts its reader on one.
 const CAPTURE_SCRIPT: &str = r#"{
+	window.requestAnimationFrame = (run) => setTimeout(() => run(performance.now()), 16);
 	const keep = (value) => {
 		const pages = value?.pages ?? value;
 		if (Array.isArray(pages) && pages.length && pages.every((page) => /^(https:\/\/|\/api\/image\/)/.test(page)))

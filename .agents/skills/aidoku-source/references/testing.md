@@ -41,6 +41,11 @@ Running them:
   red run can be the site or the network. Read the failing assertion before blaming either.
 - The runner simulates most of the app, not all of it: WebView calls return `-1`, and the
   layout of a home page or how a component renders can only be seen in the app.
+- To try a web view script outside the app, use WebKitGTK (`gir1.2-webkit2-4.1`, `python3-gi`,
+  `xvfb`) and a `WebKit2.WebView` that is never added to a window: like the app's, it reports
+  `document.visibilityState` as `hidden`, `innerWidth` as 0 and draws no frames. Run the failing
+  version first and see it fail. Chromium passed `en.webnex` v33 while the app and this both
+  loaded nothing.
 - The runner's `parse_date` converts the format to chrono's and drops quoted literals and
   fractional seconds, so an ISO format such as `"yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"` (the app parses
   it, `en.novelbuddy` ships it) returns `None` there (verified on `en.novelarchive`). Check such
