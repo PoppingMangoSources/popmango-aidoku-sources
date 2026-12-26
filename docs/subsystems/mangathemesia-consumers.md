@@ -92,6 +92,11 @@ and `/series` path. Hades Scans, in maintenance on 2026-11-08, has no crate yet.
 > remaining consumers in this batch are rated 0. Adult/Smut genre names alone do not require
 > increasing a source rating.
 
+> ⚠️ Lagoon's `lagoonscans.net` is a landing page that links to the current site, `lagoonscans.com` on
+> 2026-12-26. It forwards deep paths such as `/manga/` there, but answers its own page for `/` and
+> `/?s=`, so a source pointed at it opens in a browser yet shows an empty home and search. Point the
+> source at the site the page's Start Reading button names.
+
 > ⚠️ Eva's images go through WordPress.com's proxy (`i1.wp.com/evascans.net/…`), which answers 404
 > to Python's and curl's default clients but 200 to a browser user agent, as the app sends. Fetch
 > its assets with a browser user agent, or from evascans.net directly.
