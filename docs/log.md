@@ -432,3 +432,6 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - 2026-12-26: Atsumaru's site began refusing the exact identity the source sent, and its index renamed a
   type; recorded both in [[atsumaru]].
+
+- 2026-12-28: Added [[mangahub]] for the new source, described Temple Scan's relaunched site in
+  [[templescan]] and MangaFree's move to Eggplants in [[madara-template]].

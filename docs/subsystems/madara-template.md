@@ -269,7 +269,8 @@ individual home cards would change the public helper API without evidence of a m
 bottleneck, so that optional refactor was left out. These are separate from the nine existing
 checker advisories; the audit does not certify every inherited source as defect-free.
 
-MangaFree returned HTTP 200 for home, `adult=1` and `adult=0`; adult-only had no catalogue
+MangaFree became Eggplants (`eggplants.net`) in December 2026; its series paths are the same, so
+`en.mangafree` keeps its id. Before the move, MangaFree returned HTTP 200 for home, `adult=1` and `adult=0`; adult-only had no catalogue
 cards, while `adult=0` had ten. No known adult title was established for an exclusion
 comparison, so this does not justify changing the catalogue rating. Device rendering,
 cookies and unprobed live filter effects remain outside this code audit.

@@ -2,7 +2,7 @@
 title: Temple Scan (en.templescan)
 type: subsystem
 created: 2026-11-28
-updated: 2026-12-01
+updated: 2026-12-28
 sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/en.templescan/src/helpers.rs
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/en.templescan/src/lib.rs
@@ -13,6 +13,31 @@ sources:
   - ext: https://templetoons.com/comics
 verified_at: 8d573cae
 ---
+
+## The relaunched site (26 December 2026)
+
+Temple Scan moved to `templecomic.com` with new pages. `fix/en.templescan` rewrites the source for it;
+series and chapter keys are unchanged.
+
+- Pages still need the four browser headers described below.
+- `/comics` carries the whole catalogue (321 series) in its Flight data under `_d`, and a series
+  page carries its details under `_s`.
+- Chapters: `GET /api/comic/<slug>/chapters?take=200[&cursor=]`. One with `price` above 0 is locked,
+  and its reader page has no token.
+- Reader: the page's `"token"` goes to `/api/chapter-images?t=`, which answers `{images: []}`. The
+  old key mapping and token scrambling are gone.
+- Novels: `/novels` takes `status`, `sort` (`created`, `trending`, `title`), `order`, `tags` and
+  `page`. A page has 23 because an ad takes the 24th place. `/comic/<slug>` redirects a novel to
+  `/novel/<slug>`, and the text is in `article.novel-prose`.
+- Home, in the owner's order: Featured, Trending Series (ranked, weekly), One Shot, Latest Updates,
+  New Series, Staff Picks.
+
+> ⚠️ `media.templecomic.com` answers 403 to the old site's `Referer` and 200 to the new one or none,
+> so the version before the rewrite loses its images as well as its pages.
+
+## The old site
+
+Everything below describes templetoons.com before the relaunch.
 
 Temple Scan (templetoons.com) is a Next.js app: the catalogue, details and reader data come
 from the page's RSC Flight payload, with obfuscated keys (`rsc.rs`) and scrambled reader

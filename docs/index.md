@@ -28,6 +28,7 @@ traps found in them. It grows as work touches new areas.
 - Working on Temple Scan: [[templescan]] (archived)
 - Working on MangaPill: [[mangapill]]
 - Working on MangaKatana: [[mangakatana]]
+- Working on MangaHub: [[mangahub]]
 
 ---
 
@@ -57,7 +58,8 @@ _(none yet)_
 - [[swarm]] -- Swarm's API, local exclusions, encrypted page request, languages and uploads
 - [[onisaga]] -- OniSaga's JSON RPC API, home shelves, Zod limits, age cookie and signed reader manifests (archived)
 - [[rinkocomics]] -- Rinko Comics' paid-chapter permalinks, load-more AJAX, runner-safe fact reading and genre slugs (archived)
-- [[templescan]] -- Temple Scan's browser-header check, why the Verify setting went, and image headers that 403 (archived)
+- [[templescan]] -- Temple Scan's relaunched site: page data, chapter and reader endpoints, novels, home rows (archived)
+- [[mangahub]] -- MangaHub's GraphQL queries, reader key, hidden genres and what is unverified
 - [[madara-template]] -- the Madara template: home rows in page order, the sort parameter, GET paging over load-more, locked and text chapters, and the Zin/Zaza clones
 - [[webnex]] -- WebNex's streamed shelves, browse parameters that alias, chapter and year presets, section visibility and the plain-request reader (archived)
 - [[xcomic]] -- XCOMIC's GraphQL API, editions, feeds and filters (upstream only)
