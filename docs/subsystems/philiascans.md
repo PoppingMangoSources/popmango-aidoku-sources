@@ -45,7 +45,8 @@ and the reader. Browsing has no working API, so it reads the page's flight data 
 ## Banners
 
 The artwork has no watermark. The site adds its own banner pages, one or two at either end of a
-chapter, so only the outer two pages at each end are checked:
+chapter. **Hide Watermark**, under Experimental and off by default like the merged `en.chikari`
+setting, removes them. Only the outer two pages at each end are checked:
 
 - An unencrypted page is dropped when the third page in from that end is encrypted, or when it is
   under `/media/promo/`. In 220 chapters every page this drops was an ad, a credits or recruiting
