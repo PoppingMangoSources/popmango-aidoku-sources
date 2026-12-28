@@ -2,7 +2,7 @@
 	"info": {
 		"id": "en.mangahub",
 		"name": "MangaHub",
-		"version": 1,
+		"version": 2,
 		"url": "https://mangahub.io",
 		"contentRating": 1,
 		"languages": [
@@ -22,10 +22,6 @@
 		{
 			"id": "NEW",
 			"name": "New Manga"
-		},
-		{
-			"id": "COMPLETED",
-			"name": "Completed Manga"
 		}
 	]
 }
