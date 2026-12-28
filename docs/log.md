@@ -435,3 +435,5 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - 2026-12-28: Added [[mangahub]] for the new source, described Temple Scan's relaunched site in
   [[templescan]] and MangaFree's move to Eggplants in [[madara-template]].
+
+- 2026-12-28: Added [[paradisescans]], [[philiascans]] and [[springtoons]] for the three new sources.

@@ -29,6 +29,7 @@ traps found in them. It grows as work touches new areas.
 - Working on MangaPill: [[mangapill]]
 - Working on MangaKatana: [[mangakatana]]
 - Working on MangaHub: [[mangahub]]
+- Working on Paradise Scans, Philia Scans or Spring Toons: [[paradisescans]], [[philiascans]], [[springtoons]]
 
 ---
 
@@ -60,6 +61,9 @@ _(none yet)_
 - [[rinkocomics]] -- Rinko Comics' paid-chapter permalinks, load-more AJAX, runner-safe fact reading and genre slugs (archived)
 - [[templescan]] -- Temple Scan's relaunched site: page data, chapter and reader endpoints, novels, home rows (archived)
 - [[mangahub]] -- MangaHub's GraphQL queries, reader key, hidden genres and what is unverified
+- [[paradisescans]] -- Paradise Scans' JSON API, its unrated series and locked new chapters
+- [[philiascans]] -- Philia Scans' flight data, encrypted pages, web view key and banner pages
+- [[springtoons]] -- Spring Toons' page data, filters and chapter numbering
 - [[madara-template]] -- the Madara template: home rows in page order, the sort parameter, GET paging over load-more, locked and text chapters, and the Zin/Zaza clones
 - [[webnex]] -- WebNex's streamed shelves, browse parameters that alias, chapter and year presets, section visibility and the plain-request reader (archived)
 - [[xcomic]] -- XCOMIC's GraphQL API, editions, feeds and filters (upstream only)
