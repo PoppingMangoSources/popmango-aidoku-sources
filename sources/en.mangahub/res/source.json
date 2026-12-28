@@ -22,6 +22,10 @@
 		{
 			"id": "NEW",
 			"name": "New Manga"
+		},
+		{
+			"id": "COMPLETED",
+			"name": "Completed Manga"
 		}
 	]
 }
