@@ -1,0 +1,18 @@
+[
+	{
+		"type": "group",
+		"title": "Chapters",
+		"footer": "Just Updated still shows new chapters, which start out locked.",
+		"items": [
+			{
+				"type": "switch",
+				"key": "hideLocked",
+				"title": "Hide Locked Chapters",
+				"default": true,
+				"refreshes": [
+					"content"
+				]
+			}
+		]
+	}
+]
