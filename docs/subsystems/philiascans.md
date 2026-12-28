@@ -34,7 +34,13 @@ and the reader. Browsing has no working API, so it reads the page's flight data 
   the script replaces `requestAnimationFrame`; without that the reader never starts.
 - Plain requests don't get the key: `/api/reader/access-token` answers with a token, but
   `/api/chapters/{id}/page-keys` answered 404 with it, and again with a second token (2026-12-28).
-- Every chapter tried on 2026-12-28 was encrypted, so every chapter opens the web view once.
+- Every chapter tried on 2026-12-28 was encrypted, so every chapter needs the web view.
+- The web view stays open between chapters, as merged `en.mkissa` keeps its own. The next chapter,
+  of any series, is opened with the site's own router (`window.next.router.push`), and keys are
+  kept by chapter id because the site asks for each only once per page load. If the open page gives
+  no key in 8 seconds, a new web view loads the chapter from scratch.
+- Timed in a hidden WebKit view on Linux: about 3 seconds for the first chapter, 2 for later ones,
+  none for a chapter opened before.
 - Most page links are on `media.philiascans.org`, the rest on the main host. The source uses each
   link as the site gives it, like the site's own reader. The media host refuses requests from this
   sandbox, so only pages on the main host were read here.
