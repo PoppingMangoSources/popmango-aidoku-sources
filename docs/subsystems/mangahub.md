@@ -7,7 +7,7 @@ sources:
   - code: sources/en.mangahub/src
   - code: sources/en.mangahub/res
   - ext: https://mangahub.io
-verified_at: 4c693d72
+verified_at: eb1db93a
 ---
 
 MangaHub (`mangahub.io`) is a React site over a GraphQL API at `POST /graphql`. It is not
