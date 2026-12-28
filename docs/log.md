@@ -437,3 +437,6 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
   [[templescan]] and MangaFree's move to Eggplants in [[madara-template]].
 
 - 2026-12-28: Added [[paradisescans]], [[philiascans]] and [[springtoons]] for the three new sources.
+
+- 2026-12-28: Recorded in [[philiascans]] that the site encrypts some banner pages and that plain
+  requests get no chapter key.

@@ -7,7 +7,7 @@ sources:
   - code: sources/en.philiascans/src
   - code: sources/en.philiascans/res
   - ext: https://philiascans.org
-verified_at: 3349c62b
+verified_at: 478441c2
 ---
 
 Philia Scans (`philiascans.org`) is a Next.js site with a JSON API at `/api` for details, chapters
@@ -32,6 +32,8 @@ and the reader. Browsing has no working API, so it reads the page's flight data 
   opens the chapter in the app's hidden web view, lets the site's reader run as it is, and keeps the
   key that reader receives, the way merged `en.webnex` does. A hidden web view draws no frames, so
   the script replaces `requestAnimationFrame`; without that the reader never starts.
+- Plain requests don't get the key: `/api/reader/access-token` answers with a token, but
+  `/api/chapters/{id}/page-keys` answered 404 with it, and again with a second token (2026-12-28).
 - Every chapter tried on 2026-12-28 was encrypted, so every chapter opens the web view once.
 - Most page links are on `media.philiascans.org`, the rest on the main host. The source uses each
   link as the site gives it, like the site's own reader. The media host refuses requests from this
@@ -42,6 +44,12 @@ and the reader. Browsing has no working API, so it reads the page's flight data 
 
 ## Banners
 
-The artwork has no watermark. The site adds its own banner pages at the start or end of a
-chapter. They are never encrypted, so an outer page is dropped when it is unencrypted beside an
-encrypted one, or when it is under `/media/promo/`. A banner that is encrypted would stay.
+The artwork has no watermark. The site adds its own banner pages, one or two at either end of a
+chapter, so only the outer two pages at each end are checked:
+
+- An unencrypted page is dropped when the third page in from that end is encrypted, or when it is
+  under `/media/promo/`. In 220 chapters every page this drops was an ad, a credits or recruiting
+  page, or blank.
+- Some banners are encrypted like the story. Their width and height are readable without the key,
+  so the source asks for the first six bytes and compares them with the site's banner sizes. A new
+  banner in another size would stay until its size is added.
