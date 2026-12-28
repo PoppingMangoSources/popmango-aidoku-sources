@@ -111,7 +111,7 @@ def check_source_json(path: Path, source_id: str, base: str | None = None) -> di
     for listing in info.get("listings", []):
         name = listing.get("name", "")
         if source_id.startswith(("en.", "multi.")) and LOWERCASE_WORD.search(name):
-            note(path, f'listing "{name}" has a lowercase word; capitalize every word')
+            fail(path, f'listing "{name}" is not in title case; capitalize its main words')
         if LONG_LISTING_NAME.search(name):
             note(path, f'listing "{name}" ends like a home heading; the reviewer asked MangaBall\'s listings to match the site\'s own titles ("Latest Updates", "Recently Added"), so check what the site calls it')
     return info
@@ -286,9 +286,11 @@ def check_icon(path: Path) -> None:
 
 
 SECTION_BANNER = re.compile(r"^\s*//+\s*[-=*#~]{3,}")
-# Owner's correction on MangaHub: every word of a section title starts with a capital.
+# Owner's correction on MangaHub: section titles are in title case; small words inside stay lowercase.
 SECTION_TITLE = re.compile(r'(?:\btitle:\s*Some\(\s*|^\s*\(?)"([A-Z][^"{}\n]*)"(?=\.into\(\)|,)', re.M)
-LOWERCASE_WORD = re.compile(r"(?:^|\s)[a-z]")
+LOWERCASE_WORD = re.compile(
+    r"^[a-z]|\s(?!(?:a|an|and|as|at|but|by|for|from|in|nor|of|on|or|the|to|via|vs|with)\b)[a-z]"
+)
 PAGE_SIZE = re.compile(r"page_size:\s*Some\((\d+)\)")
 CHAPTER_LANGUAGE = re.compile(r"\blanguage:\s*Some\(")
 # Rules from review comments on other contributors' PRs (AGENTS.md / CLAUDE.md section 3).
@@ -740,7 +742,7 @@ def check_rust(source: Path, single_language: bool) -> None:
                 for title in SECTION_TITLE.finditer(body):
                     if LOWERCASE_WORD.search(title.group(1)):
                         at = body.count("\n", 0, title.start(1)) + 1
-                        note(path, f'line {at} titles a section "{title.group(1)}"; capitalize every word')
+                        fail(path, f'line {at} titles a section "{title.group(1)}"; capitalize its main words')
             for match_obj in re.finditer(r"\bChapter\s*\{((?:[^{}]|\{[^{}]*\})*)\}", body):
                 for field in re.finditer(r"\b(url|language):\s*Some\(", match_obj.group(1)):
                     at = body.count("\n", 0, match_obj.start(1) + field.start()) + 1

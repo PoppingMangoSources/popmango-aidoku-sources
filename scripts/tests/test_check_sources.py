@@ -120,29 +120,30 @@ class CardRuleTests(unittest.TestCase):
         text = 'let a: Link = manga.into();\nLink { title, subtitle: None, image_url, value }\n'
         self.assertEqual(self.cards(text), [])
 
-    def test_section_titles_capitalize_every_word(self):
+    def test_section_titles_are_in_title_case(self):
         home = self.source / 'src/home.rs'
         home.parent.mkdir()
-        for text, noted in (
+        for text, fails in (
             ('\t\t\ttitle: Some("Popular manga updates".into()),\n', True),
             ('\t(\n\t\t"Latest manga",\n\t\trow,\n\t),\n', True),
             ('\t\t\ttitle: Some("Popular Manga Updates".into()),\n\t("Top 10 Trending", row),\n', False),
+            ('\t("Top 10 in All", row),\n\t("Start a New Series", row),\n', False),
             ('\t\tbail!("No home section could be read");\n', False),
         ):
             with self.subTest(text=text):
-                checks.notes.clear()
+                checks.failures.clear()
                 home.write_text(text)
                 checks.check_rust(self.source, True)
-                self.assertEqual(any('capitalize every word' in f for f in checks.notes), noted)
+                self.assertEqual(any('capitalize its main words' in f for f in checks.failures), fails)
 
-    def test_listing_names_capitalize_every_word(self):
+    def test_listing_names_are_in_title_case(self):
         path = self.source / 'res/source.json'
-        for name, noted in (('New manga', True), ('New Manga', False)):
+        for name, fails in (('New manga', True), ('on Site', True), ('New Manga', False), ('Most Viewed in 90 Days', False)):
             with self.subTest(name=name):
-                checks.notes.clear()
+                checks.failures.clear()
                 path.write_text(json.dumps({'info': {'id': 'en.example', 'minAppVersion': '0.7.1'}, 'listings': [{'id': 'a', 'name': name}]}, indent='\t') + '\n')
                 checks.check_source_json(path, 'en.example')
-                self.assertEqual(any('capitalize every word' in f for f in checks.notes), noted)
+                self.assertEqual(any('capitalize its main words' in f for f in checks.failures), fails)
 
     def test_section_subtitle_is_not_a_row(self):
         text = 'HomeComponent {\n\ttitle: Some(name),\n\tsubtitle: Some("Climbing fast".into()),\n\tvalue,\n}\n'
