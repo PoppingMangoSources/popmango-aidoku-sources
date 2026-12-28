@@ -33,6 +33,10 @@ pub fn fetch<T: DeserializeOwned>(path: &str) -> Result<T> {
 	parse(api_request(path)?.send()?)
 }
 
+pub fn image_request(url: &str) -> Result<Request> {
+	Ok(Request::get(url)?.header("Referer", &format!("{BASE_URL}/")))
+}
+
 // With the header, a page answers with only its data. The catalogue wants the cookie its own
 // script sets before it filters by more than one genre.
 pub fn page_request(path: &str) -> Result<Request> {

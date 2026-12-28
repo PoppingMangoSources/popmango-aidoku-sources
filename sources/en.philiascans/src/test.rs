@@ -2,7 +2,7 @@ use super::*;
 use crate::{
 	home::{Feeds, finished},
 	models::{Card, PageData},
-	reader::{decrypt, drop_banners},
+	reader::{decrypt, drop_banners, encrypted_size},
 	rsc::extract,
 };
 use aidoku::{ContentRating, MangaStatus, Viewer};
@@ -112,25 +112,44 @@ fn review_home_rows_come_from_their_own_sections() {
 
 #[aidoku_test]
 fn review_only_banner_pages_are_dropped() {
-	for (urls, kept) in [
-		// Banners around encrypted story pages
-		(vec!["a.webp", "b_s.webp", "c_s.webp", "d.webp"], 1..3),
-		// The site's own banner folder, beside an unencrypted page
-		(vec!["a.webp", "b.webp", "/api/media/promo/1/c.webp"], 0..2),
-		// Story pages without encryption stay, at the edges and in the middle
-		(
-			vec!["a.webp", "b.webp", "c_s.webp", "d.webp", "e.webp"],
-			0..5,
-		),
-		(vec!["a.webp", "b.webp"], 0..2),
-		(vec!["a_s.webp", "b.webp", "c_s.webp"], 0..3),
-		(vec!["a.webp"], 0..1),
-	] {
-		let mut list = pages(&urls);
-		drop_banners(&mut list);
-		let positions: Vec<i32> = list.iter().map(|page| page.position).collect();
-		assert_eq!(positions, kept.collect::<Vec<_>>());
-	}
+	const E: &str = "story_s.webp";
+	const PLAIN: &str = "plain.webp";
+	const PROMO: &str = "/api/media/promo/1/c.webp";
+	let kept = |urls: &[&str], sizes: &[(i32, (u32, u32))]| {
+		let mut list = pages(urls);
+		drop_banners(&mut list, &sizes.iter().copied().collect());
+		list.iter().map(|page| page.position).collect::<Vec<_>>()
+	};
+	// One or two plain banners around encrypted story pages
+	assert_eq!(kept(&[PLAIN, E, E, E, PLAIN], &[]), [1, 2, 3]);
+	assert_eq!(kept(&[PLAIN, PLAIN, E, E, PLAIN, PLAIN], &[]), [2, 3]);
+	assert_eq!(kept(&[E, PLAIN, E, E, PLAIN, E], &[]), [0, 2, 3, 5]);
+	// Story pages the site didn't encrypt stay, at an end and in the middle
+	assert_eq!(kept(&[PLAIN; 5], &[]), [0, 1, 2, 3, 4]);
+	assert_eq!(kept(&[E, E, E, PLAIN, PLAIN, PLAIN], &[]).len(), 6);
+	assert_eq!(kept(&[E, E, PLAIN, E, E], &[]).len(), 5);
+	assert_eq!(kept(&[PLAIN, PLAIN, PLAIN, PROMO], &[]), [0, 1, 2]);
+	assert_eq!(kept(&[E], &[]), [0]);
+	// Encrypted banners go by size, at any scale the site uses
+	let sizes = [
+		(0, (5040, 2160)),
+		(1, (1440, 2048)),
+		(4, (619, 347)),
+		(5, (526, 833)),
+	];
+	assert_eq!(kept(&[E; 6], &sizes), [1, 2, 3]);
+	let sizes = [
+		(0, (1600, 1728)),
+		(1, (800, 1266)),
+		(4, (800, 1000)),
+		(5, (1350, 1920)),
+	];
+	assert_eq!(kept(&[E; 6], &sizes), [2, 3, 4, 5]);
+	assert_eq!(
+		encrypted_size(&[0xff, 0x04, 0x04, 0x28, 0x06, 0x94]),
+		Some((1064, 1684))
+	);
+	assert_eq!(encrypted_size(b"RIFF0000"), None);
 }
 
 // Encrypted by openssl with an invented key

@@ -1,5 +1,5 @@
 use crate::{
-	helpers::{BASE_URL, absolute_url, fetch},
+	helpers::{BASE_URL, absolute_url, fetch, image_request},
 	models::{PageData, PageKeys, Reader},
 };
 use aes::{
@@ -7,7 +7,7 @@ use aes::{
 	cipher::{BlockCipherEncrypt, KeyInit},
 };
 use aidoku::{
-	Page, PageContent, PageContext, Result,
+	HashMap, Page, PageContent, PageContext, Result,
 	alloc::{String, Vec, string::ToString},
 	imports::{
 		js::{WebView, WebViewUserScript},
@@ -34,9 +34,21 @@ const CAPTURE_SCRIPT: &str = r#"{
 	};
 }"#;
 
-// Encrypted files start with this, then the width and height as two 16-bit numbers
+// Encrypted files start with this, then the width and height as two 16-bit numbers, unencrypted
 const MAGIC: [u8; 2] = [0xff, 0x04];
 const SIZE_LEN: usize = 4;
+
+// The site's own banners. It reuses the first three at several scales.
+const BANNER_SHAPES: [(u32, u32); 3] = [(3360, 1440), (2912, 1632), (1064, 1684)];
+const BANNER_SIZES: [(u32, u32); 5] = [
+	(1000, 1300),
+	(950, 1236),
+	(1200, 1500),
+	(1600, 1728),
+	(1596, 761),
+];
+
+const OUTER: usize = 2;
 
 const BLOCK_LEN: usize = 16;
 const BATCH: usize = 8;
@@ -47,7 +59,8 @@ pub fn pages(manga_key: &str, chapter_key: &str) -> Result<Vec<Page>> {
 		bail!("This chapter is locked; unlock it on the Philia Scans website to read it");
 	}
 	let mut pages = reader.chapter.pages;
-	drop_banners(&mut pages);
+	let sizes = outer_sizes(&pages);
+	drop_banners(&mut pages, &sizes);
 	let key = if pages.iter().any(PageData::is_encrypted) {
 		Some(captured_key(manga_key, chapter_key)?)
 	} else {
@@ -93,22 +106,73 @@ fn captured_key(manga_key: &str, chapter_key: &str) -> Result<String> {
 	bail!("Philia Scans did not open this chapter; try again in a moment")
 }
 
-// The site opens and closes most chapters with its own banner. It never encrypts them, but some
-// story pages aren't encrypted either, so an outer page counts only beside an encrypted one.
-pub fn drop_banners(pages: &mut Vec<PageData>) {
-	let banner = |outer: &PageData, inner: &PageData| {
-		outer.is_promo() || (!outer.is_encrypted() && inner.is_encrypted())
+fn is_banner_size((width, height): (u32, u32)) -> bool {
+	BANNER_SIZES.contains(&(width, height))
+		|| BANNER_SHAPES.into_iter().any(|(w, h)| {
+			// A scaled copy is off by up to a pixel
+			(width * h).abs_diff(height * w) <= w.max(h)
+		})
+}
+
+pub fn encrypted_size(data: &[u8]) -> Option<(u32, u32)> {
+	let [w1, w0, h1, h0] = *data.strip_prefix(&MAGIC)?.first_chunk::<SIZE_LEN>()?;
+	Some((
+		u16::from_be_bytes([w1, w0]).into(),
+		u16::from_be_bytes([h1, h0]).into(),
+	))
+}
+
+// The sizes of the encrypted pages among the outer two at each end, by position. A page that
+// doesn't answer is left out, which keeps it in the chapter.
+fn outer_sizes(pages: &[PageData]) -> HashMap<i32, (u32, u32)> {
+	let last = pages.len().saturating_sub(OUTER);
+	let (positions, requests): (Vec<_>, Vec<_>) = pages
+		.iter()
+		.enumerate()
+		.filter(|(index, page)| (*index < OUTER || *index >= last) && page.is_encrypted())
+		.filter_map(|(_, page)| {
+			let request = image_request(&absolute_url(page.url.clone()))
+				.ok()?
+				.header("Range", "bytes=0-5");
+			Some((page.position, request))
+		})
+		.unzip();
+	positions
+		.into_iter()
+		.zip(Request::send_all(requests))
+		.filter_map(|(position, response)| {
+			let data = response.ok()?.get_data().ok()?;
+			Some((position, encrypted_size(&data)?))
+		})
+		.collect()
+}
+
+// Banners sit among the outer two pages at either end. The site leaves most of them unencrypted
+// beside an encrypted story; some story pages aren't encrypted either, but then the pages next
+// to them aren't. An encrypted banner is told by its size.
+pub fn drop_banners(pages: &mut Vec<PageData>, sizes: &HashMap<i32, (u32, u32)>) {
+	let mut banners = Vec::new();
+	let mut check = |outer: [&PageData; OUTER], inner: &PageData| {
+		for page in outer {
+			let is_banner = if page.is_encrypted() {
+				sizes
+					.get(&page.position)
+					.is_some_and(|size| is_banner_size(*size))
+			} else {
+				page.is_promo() || inner.is_encrypted()
+			};
+			if is_banner {
+				banners.push(page.position);
+			}
+		}
 	};
-	if let [.., inner, outer] = pages.as_slice()
-		&& banner(outer, inner)
-	{
-		pages.pop();
+	if let [first, second, inner, ..] = pages.as_slice() {
+		check([first, second], inner);
 	}
-	if let [outer, inner, ..] = pages.as_slice()
-		&& banner(outer, inner)
-	{
-		pages.remove(0);
+	if let [.., inner, second, last] = pages.as_slice() {
+		check([last, second], inner);
 	}
+	pages.retain(|page| !banners.contains(&page.position));
 }
 
 // AES-256 in counter mode from zero, with a key made from the chapter's key and the position.

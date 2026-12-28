@@ -18,7 +18,7 @@ mod settings;
 #[cfg(test)]
 mod test;
 
-use helpers::{BASE_URL, browse_page, fetch};
+use helpers::{BASE_URL, browse_page, fetch, image_request};
 use models::{ChapterList, Series};
 
 // Sort indices must match filters.json
@@ -126,7 +126,7 @@ impl ListingProvider for PhiliaScans {
 
 impl ImageRequestProvider for PhiliaScans {
 	fn get_image_request(&self, url: String, _context: Option<PageContext>) -> Result<Request> {
-		Ok(Request::get(url)?.header("Referer", &format!("{BASE_URL}/")))
+		image_request(&url)
 	}
 }
 
