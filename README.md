@@ -5,7 +5,7 @@
 <p align="center">
   <img src="media/badge-platform.svg" alt="iOS / iPadOS" height="28"/>
   <img src="media/badge-aidoku.svg" alt="Aidoku 0.8+" height="28"/>
-  <img src="media/badge-sources.svg" alt="17 sources" height="28"/>
+  <img src="media/badge-sources.svg" alt="18 sources" height="28"/>
   <img src="media/badge-unofficial.svg" alt="Best effort, not maintained 24/7" height="28"/>
 </p>
 
@@ -38,7 +38,7 @@ These are Aidoku sources for sites that aren't in [Aidoku Community sources](htt
 
 ## Route select
 
-<sub><b>17 routes</b> in this repository. Add the whole repository with the button up top, or tap <b>Choose route</b> to install one source on its own.</sub>
+<sub><b>18 routes</b> in this repository. Add the whole repository with the button up top, or tap <b>Choose route</b> to install one source on its own.</sub>
 
 ### Manga, manhwa & manhua
 
@@ -60,18 +60,19 @@ These are Aidoku sources for sites that aren't in [Aidoku Community sources](htt
 <td align="center" width="50%"><img src="sources/en.mangahome/res/icon.png" width="64"/><br/><b>MangaHome</b><br/><sub><a href="https://www.mangahome.com">mangahome.com</a></sub><br/><img src="media/heat-2.svg" alt="18+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangahome-v5.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangahome-v5.aix">.aix (v5)</a></sub></td>
 </tr>
 <tr>
+<td align="center" width="50%"><img src="sources/en.mangahub/res/icon.png" width="64"/><br/><b>MangaHub</b><br/><sub><a href="https://mangahub.io">mangahub.io</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangahub-v1.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangahub-v1.aix">.aix (v1)</a></sub></td>
 <td align="center" width="50%"><img src="media/sources/mangatown.png" width="64"/><br/><b>MangaTown</b><br/><sub><a href="https://www.mangatown.com">mangatown.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangatown-v8.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mangatown-v8.aix">.aix (v8)</a></sub></td>
+</tr>
+<tr>
 <td align="center" width="50%"><img src="sources/en.manhuarmtl/res/icon.png" width="64"/><br/><b>ManhuaRMTL</b><br/><sub><a href="https://manhuarmtl.com">manhuarmtl.com</a></sub><br/><img src="media/heat-2.svg" alt="18+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.manhuarmtl-v6.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.manhuarmtl-v6.aix">.aix (v6)</a></sub></td>
-</tr>
-<tr>
 <td align="center" width="50%"><img src="sources/en.orionscans/res/icon.png" width="64"/><br/><b>Orion Scans</b><br/><sub><a href="https://orion-scans.com">orion-scans.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.orionscans-v4.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.orionscans-v4.aix">.aix (v4)</a></sub></td>
+</tr>
+<tr>
 <td align="center" width="50%"><img src="sources/en.reimanga/res/icon.png" width="64"/><br/><b>ReiManga</b><br/><sub><a href="https://reimanga.net">reimanga.net</a></sub><br/><img src="media/heat-2.svg" alt="18+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.reimanga-v6.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.reimanga-v6.aix">.aix (v6)</a></sub></td>
-</tr>
-<tr>
 <td align="center" width="50%"><img src="media/sources/scansgg.png" width="64"/><br/><b>Scans.GG</b><br/><sub><a href="https://scans.gg">scans.gg</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.scansgg-v8.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.scansgg-v8.aix">.aix (v8)</a></sub></td>
-<td align="center" width="50%"><img src="sources/multi.swarm/res/icon.png" width="64"/><br/><b>Swarm</b><br/><sub><a href="https://swarm.ws">swarm.ws</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/multi.swarm-v12.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/multi.swarm-v12.aix">.aix (v12)</a></sub></td>
 </tr>
 <tr>
+<td align="center" width="50%"><img src="sources/multi.swarm/res/icon.png" width="64"/><br/><b>Swarm</b><br/><sub><a href="https://swarm.ws">swarm.ws</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/multi.swarm-v12.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/multi.swarm-v12.aix">.aix (v12)</a></sub></td>
 <td align="center" width="50%"><img src="sources/en.webnex/res/icon.png" width="64"/><br/><b>Webnex</b><br/><sub><a href="https://webnex.cc">webnex.cc</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.webnex-v34.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.webnex-v34.aix">.aix (v34)</a></sub></td>
 </tr>
 </table>
