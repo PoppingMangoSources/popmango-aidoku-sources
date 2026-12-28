@@ -166,7 +166,7 @@ fn review_chapter_titles_drop_the_repeated_number() {
 #[aidoku_test]
 fn review_details_read_the_sites_fields() {
 	let data: MangaData = serde_json::from_str(
-		r#"{"manga":{"slug":"solo-leveling_105","title":"Solo Leveling","image":"md/solo-leveling.jpg","status":"completed","author":"Chugong; h-goon; Chugong","artist":"","genres":"Suggestive, Action,Long Strip","description":"A gate opened."}}"#,
+		r#"{"manga":{"slug":"solo-leveling_105","title":"Solo Leveling","image":"md/solo-leveling.jpg","status":"completed","author":"Chugong; h-goon; Chugong","artist":"","genres":"Suggestive, Action,Long strip","description":"A gate opened."}}"#,
 	)
 	.unwrap();
 	let manga = data.manga.unwrap().into_details().unwrap();
@@ -182,7 +182,7 @@ fn review_details_read_the_sites_fields() {
 	assert_eq!(manga.status, MangaStatus::Completed);
 	assert_eq!(manga.content_rating, ContentRating::Suggestive);
 	assert_eq!(manga.viewer, Viewer::Webtoon);
-	assert_eq!(manga.tags.unwrap(), ["Action", "Long Strip", "Suggestive"]);
+	assert_eq!(manga.tags.unwrap(), ["Action", "Long strip", "Suggestive"]);
 
 	let missing: GraphQLResponse<MangaData> =
 		serde_json::from_str(r#"{"data":{"manga":null}}"#).unwrap();

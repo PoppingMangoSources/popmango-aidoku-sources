@@ -41,13 +41,20 @@ pub fn status(status: Option<&str>) -> MangaStatus {
 	}
 }
 
+// The site writes both `Long Strip` and `Long strip`
+fn tagged(genres: &[String], names: &[&str]) -> bool {
+	genres
+		.iter()
+		.any(|genre| names.iter().any(|name| name.eq_ignore_ascii_case(genre)))
+}
+
 pub fn content_rating(genres: &[String]) -> ContentRating {
-	let tagged = |names: &[&str]| genres.iter().any(|genre| names.contains(&genre.as_str()));
-	if tagged(&["Adult", "Erotica", "Hentai", "Pornographic", "R-18", "Smut"]) {
+	const NSFW: [&str; 6] = ["Adult", "Erotica", "Hentai", "Pornographic", "R-18", "Smut"];
+	if tagged(genres, &NSFW) {
 		ContentRating::NSFW
-	} else if tagged(&["Ecchi", "Mature", "Suggestive"]) {
+	} else if tagged(genres, &["Ecchi", "Mature", "Suggestive"]) {
 		ContentRating::Suggestive
-	} else if tagged(&["Safe"]) {
+	} else if tagged(genres, &["Safe"]) {
 		ContentRating::Safe
 	} else {
 		ContentRating::Unknown
@@ -55,12 +62,10 @@ pub fn content_rating(genres: &[String]) -> ContentRating {
 }
 
 pub fn viewer(genres: &[String]) -> Viewer {
-	if genres.iter().any(|genre| {
-		matches!(
-			genre.as_str(),
-			"Long Strip" | "Manhua" | "Manhwa" | "Webtoon" | "Webtoons"
-		)
-	}) {
+	if tagged(
+		genres,
+		&["Long Strip", "Manhua", "Manhwa", "Webtoon", "Webtoons"],
+	) {
 		Viewer::Webtoon
 	} else {
 		Viewer::RightToLeft
