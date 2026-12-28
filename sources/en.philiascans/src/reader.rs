@@ -1,6 +1,6 @@
 use crate::{
 	helpers::{BASE_URL, absolute_url, fetch, image_request},
-	models::{PageData, PageKeys, Reader},
+	models::{PageData, Reader},
 	settings,
 };
 use aes::{
@@ -22,14 +22,16 @@ use core::array::from_fn;
 use hmac::{Hmac, Mac};
 use sha2::Sha256;
 
-// Keeps the key the site's reader asks for. The web view is never on screen, so it draws no
-// frames, and the page starts its reader on one.
+// Keeps the keys the site's reader asks for, by chapter id. The web view is never on screen, so it
+// draws no frames, and the page starts its reader on one.
 const CAPTURE_SCRIPT: &str = r#"{
 	window.requestAnimationFrame = (run) => setTimeout(() => run(performance.now()), 16);
+	window.__aidokuKeys = {};
 	const json = Response.prototype.json;
 	Response.prototype.json = function () {
+		const id = this.url.match(/chapters\/(\d+)\/page-keys/)?.[1];
 		return json.call(this).then((value) => {
-			if (value?.chapterKeyB64) window.__aidokuKeys ??= JSON.stringify(value);
+			if (id && value?.chapterKeyB64) window.__aidokuKeys[id] = value.chapterKeyB64;
 			return value;
 		});
 	};
@@ -54,7 +56,11 @@ const OUTER: usize = 2;
 const BLOCK_LEN: usize = 16;
 const BATCH: usize = 8;
 
-pub fn pages(manga_key: &str, chapter_key: &str) -> Result<Vec<Page>> {
+pub fn pages(
+	web_view: &mut Option<WebView>,
+	manga_key: &str,
+	chapter_key: &str,
+) -> Result<Vec<Page>> {
 	let reader: Reader = fetch(&format!("manga/{manga_key}/chapters/{chapter_key}"))?;
 	if !reader.has_access {
 		bail!("This chapter is locked; unlock it on the Philia Scans website to read it");
@@ -65,7 +71,11 @@ pub fn pages(manga_key: &str, chapter_key: &str) -> Result<Vec<Page>> {
 		drop_banners(&mut pages, &sizes);
 	}
 	let key = if pages.iter().any(PageData::is_encrypted) {
-		Some(captured_key(manga_key, chapter_key)?)
+		Some(captured_key(
+			web_view,
+			&format!("/series/{manga_key}/{chapter_key}"),
+			reader.chapter.id,
+		)?)
 	} else {
 		None
 	};
@@ -86,7 +96,24 @@ pub fn pages(manga_key: &str, chapter_key: &str) -> Result<Vec<Page>> {
 		.collect())
 }
 
-fn captured_key(manga_key: &str, chapter_key: &str) -> Result<String> {
+fn captured_key(web_view: &mut Option<WebView>, path: &str, chapter_id: i32) -> Result<String> {
+	let key = format!("window.__aidokuKeys?.[{chapter_id}] ?? 'pending'");
+
+	// Moving inside the page that is already open skips loading the site again. A chapter opened
+	// before has its key there already, and the site doesn't ask for that one twice.
+	if let Some(view) = web_view.take()
+		&& view
+			.eval(&format!(
+				"window.__aidokuKeys[{chapter_id}] ?? (window.next.router.push({}), 'pending')",
+				serde_json::to_string(path)?
+			))
+			.is_ok()
+		&& let Some(chapter_key) = wait_for_key(&view, &key, 8)
+	{
+		*web_view = Some(view);
+		return Ok(chapter_key);
+	}
+
 	let view = WebView::new();
 	view.add_user_script(WebViewUserScript {
 		source: CAPTURE_SCRIPT.into(),
@@ -94,19 +121,25 @@ fn captured_key(manga_key: &str, chapter_key: &str) -> Result<String> {
 		..Default::default()
 	})?;
 	// The blocking load never returns if the navigation fails; the poll has a deadline.
-	view.load(Request::get(format!(
-		"{BASE_URL}/series/{manga_key}/{chapter_key}"
-	))?)?;
-	for _ in 0..20 {
+	view.load(Request::get(format!("{BASE_URL}{path}"))?)?;
+	let chapter_key = wait_for_key(&view, &key, 20).ok_or(error!(
+		"Philia Scans did not open this chapter; try again in a moment"
+	))?;
+	*web_view = Some(view);
+	Ok(chapter_key)
+}
+
+fn wait_for_key(view: &WebView, key: &str, seconds: usize) -> Option<String> {
+	for _ in 0..seconds {
 		// An eval can fail while the page is busy.
-		if let Ok(keys) = view.eval("window.__aidokuKeys ?? 'pending'")
-			&& keys != "pending"
+		if let Ok(value) = view.eval(key)
+			&& value != "pending"
 		{
-			return Ok(serde_json::from_str::<PageKeys>(&keys)?.chapter_key);
+			return Some(value);
 		}
 		sleep(1);
 	}
-	bail!("Philia Scans did not open this chapter; try again in a moment")
+	None
 }
 
 fn is_banner_size((width, height): (u32, u32)) -> bool {

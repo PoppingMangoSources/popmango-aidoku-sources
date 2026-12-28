@@ -5,9 +5,10 @@ use aidoku::{
 	Result, Source,
 	alloc::{String, Vec, string::ToString},
 	helpers::uri::QueryParameters,
-	imports::{canvas::ImageRef, net::Request, std::send_partial_result},
+	imports::{canvas::ImageRef, js::WebView, net::Request, std::send_partial_result},
 	prelude::*,
 };
+use core::cell::RefCell;
 
 mod helpers;
 mod home;
@@ -31,11 +32,16 @@ const SORTS: [&str; 6] = [
 	"title",
 ];
 
-struct PhiliaScans;
+struct PhiliaScans {
+	// The page the last chapter opened in
+	web_view: RefCell<Option<WebView>>,
+}
 
 impl Source for PhiliaScans {
 	fn new() -> Self {
-		Self
+		Self {
+			web_view: RefCell::new(None),
+		}
 	}
 
 	fn get_search_manga_list(
@@ -112,7 +118,7 @@ impl Source for PhiliaScans {
 	}
 
 	fn get_page_list(&self, manga: Manga, chapter: Chapter) -> Result<Vec<Page>> {
-		reader::pages(&manga.key, &chapter.key)
+		reader::pages(&mut self.web_view.borrow_mut(), &manga.key, &chapter.key)
 	}
 }
 

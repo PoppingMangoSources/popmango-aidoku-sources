@@ -69,6 +69,7 @@ pub struct Reader {
 
 #[derive(Deserialize)]
 pub struct ReaderChapter {
+	pub id: i32,
 	#[serde(default)]
 	pub pages: Vec<PageData>,
 }
@@ -77,12 +78,6 @@ pub struct ReaderChapter {
 pub struct PageData {
 	pub position: i32,
 	pub url: String,
-}
-
-#[derive(Deserialize)]
-pub struct PageKeys {
-	#[serde(rename = "chapterKeyB64")]
-	pub chapter_key: String,
 }
 
 fn names(values: Vec<Name>) -> Option<Vec<String>> {
