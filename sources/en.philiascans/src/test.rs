@@ -152,6 +152,14 @@ fn review_only_banner_pages_are_dropped() {
 	assert_eq!(encrypted_size(b"RIFF0000"), None);
 }
 
+#[aidoku_test]
+fn review_banner_pages_stay_until_the_setting_is_on() {
+	assert!(!settings::hide_watermark());
+	defaults_set("hideWatermark", DefaultValue::Bool(true));
+	assert!(settings::hide_watermark());
+	defaults_set("hideWatermark", DefaultValue::Null);
+}
+
 // Encrypted by openssl with an invented key
 #[aidoku_test]
 fn review_pages_decrypt_and_plain_ones_pass_through() {

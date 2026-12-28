@@ -1,6 +1,7 @@
 use crate::{
 	helpers::{BASE_URL, absolute_url, fetch, image_request},
 	models::{PageData, PageKeys, Reader},
+	settings,
 };
 use aes::{
 	Aes256, Block,
@@ -59,8 +60,10 @@ pub fn pages(manga_key: &str, chapter_key: &str) -> Result<Vec<Page>> {
 		bail!("This chapter is locked; unlock it on the Philia Scans website to read it");
 	}
 	let mut pages = reader.chapter.pages;
-	let sizes = outer_sizes(&pages);
-	drop_banners(&mut pages, &sizes);
+	if settings::hide_watermark() {
+		let sizes = outer_sizes(&pages);
+		drop_banners(&mut pages, &sizes);
+	}
 	let key = if pages.iter().any(PageData::is_encrypted) {
 		Some(captured_key(manga_key, chapter_key)?)
 	} else {

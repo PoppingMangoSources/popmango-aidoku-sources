@@ -14,5 +14,18 @@
 				]
 			}
 		]
+	},
+	{
+		"type": "group",
+		"title": "Experimental",
+		"items": [
+			{
+				"type": "switch",
+				"key": "hideWatermark",
+				"title": "Hide Watermark",
+				"subtitle": "Remove the banner pages the site adds to chapters",
+				"default": false
+			}
+		]
 	}
 ]
