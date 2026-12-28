@@ -47,17 +47,17 @@ pub fn layout(data: HomeData) -> HomeLayout {
 	HomeLayout {
 		components: vec![
 			HomeComponent {
-				title: Some("Popular manga updates".into()),
+				title: Some("Popular Manga Updates".into()),
 				subtitle: None,
 				value: scroller(data.latest_popular, listing("POPULAR", "Popular Manga")),
 			},
 			HomeComponent {
-				title: Some("New manga".into()),
+				title: Some("New Manga".into()),
 				subtitle: None,
 				value: scroller(data.new.rows, listing("NEW", "New Manga")),
 			},
 			HomeComponent {
-				title: Some("Latest manga".into()),
+				title: Some("Latest Manga".into()),
 				subtitle: None,
 				value: HomeComponentValue::MangaChapterList {
 					page_size: Some(5),
@@ -66,7 +66,7 @@ pub fn layout(data: HomeData) -> HomeLayout {
 				},
 			},
 			HomeComponent {
-				title: Some("Popular manga".into()),
+				title: Some("Popular Manga".into()),
 				subtitle: None,
 				value: scroller(data.popular.rows, listing("POPULAR", "Popular Manga")),
 			},

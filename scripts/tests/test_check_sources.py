@@ -120,6 +120,30 @@ class CardRuleTests(unittest.TestCase):
         text = 'let a: Link = manga.into();\nLink { title, subtitle: None, image_url, value }\n'
         self.assertEqual(self.cards(text), [])
 
+    def test_section_titles_capitalize_every_word(self):
+        home = self.source / 'src/home.rs'
+        home.parent.mkdir()
+        for text, noted in (
+            ('\t\t\ttitle: Some("Popular manga updates".into()),\n', True),
+            ('\t(\n\t\t"Latest manga",\n\t\trow,\n\t),\n', True),
+            ('\t\t\ttitle: Some("Popular Manga Updates".into()),\n\t("Top 10 Trending", row),\n', False),
+            ('\t\tbail!("No home section could be read");\n', False),
+        ):
+            with self.subTest(text=text):
+                checks.notes.clear()
+                home.write_text(text)
+                checks.check_rust(self.source, True)
+                self.assertEqual(any('capitalize every word' in f for f in checks.notes), noted)
+
+    def test_listing_names_capitalize_every_word(self):
+        path = self.source / 'res/source.json'
+        for name, noted in (('New manga', True), ('New Manga', False)):
+            with self.subTest(name=name):
+                checks.notes.clear()
+                path.write_text(json.dumps({'info': {'id': 'en.example', 'minAppVersion': '0.7.1'}, 'listings': [{'id': 'a', 'name': name}]}, indent='\t') + '\n')
+                checks.check_source_json(path, 'en.example')
+                self.assertEqual(any('capitalize every word' in f for f in checks.notes), noted)
+
     def test_section_subtitle_is_not_a_row(self):
         text = 'HomeComponent {\n\ttitle: Some(name),\n\tsubtitle: Some("Climbing fast".into()),\n\tvalue,\n}\n'
         self.assertEqual(self.cards(text), [])

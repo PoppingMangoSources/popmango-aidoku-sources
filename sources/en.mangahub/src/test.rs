@@ -43,10 +43,10 @@ fn review_home_keeps_the_requested_order() {
 	assert_eq!(
 		titles,
 		[
-			"Popular manga updates",
-			"New manga",
-			"Latest manga",
-			"Popular manga"
+			"Popular Manga Updates",
+			"New Manga",
+			"Latest Manga",
+			"Popular Manga"
 		]
 	);
 
