@@ -35,7 +35,7 @@ pub fn check_response(response: Response) -> Result<Response> {
 
 pub fn json<T: DeserializeOwned>(params: &Params, path: &str) -> Result<T> {
 	let url = format!("{}{path}", params.base_url);
-	Ok(check_response(Request::get(url)?.send()?)?.get_json_owned()?)
+	check_response(Request::get(url)?.send()?)?.get_json_owned()
 }
 
 // Every series at once, latest first; the site searches and sorts it in the browser too.

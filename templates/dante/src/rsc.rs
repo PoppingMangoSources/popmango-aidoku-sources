@@ -12,7 +12,7 @@ pub fn request(params: &Params, path: &str) -> Result<Request> {
 }
 
 pub fn fetch(params: &Params, path: &str) -> Result<String> {
-	Ok(check_response(request(params, path)?.send()?)?.get_string()?)
+	check_response(request(params, path)?.send()?)?.get_string()
 }
 
 pub fn objects<T: DeserializeOwned>(flight: &str, keys: &[&str]) -> Vec<T> {

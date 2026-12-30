@@ -216,7 +216,7 @@ pub fn get_home(params: &Params) -> Result<HomeLayout> {
 		latest: rsc::objects(
 			&feed(
 				responses.next(),
-				|response| Ok(response.get_string()?),
+				|response| response.get_string(),
 				&mut failure,
 			),
 			&["has_chapters", "chapters"],
