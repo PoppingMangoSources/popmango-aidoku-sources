@@ -19,7 +19,7 @@ is a placeholder.
 
 | How to tell | Starter | Merged source to read | Notes |
 |---|---|---|---|
-| WordPress: `wp-content` in the page | none, use a template | `madara`, `mangathemesia`, `iken`, `keyoapp` consumers | AGENTS.md section 12 lists every template |
+| WordPress: `wp-content` in the page | none, use a template | `madara`, `mangathemesia`, `iken`, `keyoapp` consumers | AGENTS.md / CLAUDE.md section 12 lists every template |
 | Empty root element, requests returning JSON | `json-api` | `en.lgbtoon`, `en.baetoon`, `en.atsumaru` | Prefer this API over parsing pages, whatever draws them |
 | Every request is a POST to one method url (`/rpc/...`) | `json-api` | `multi.onisaga` (`src/api.rs`) | Drop empty lists from the body: its validation refuses them |
 | One POST endpoint taking a `query` | `graphql` | `multi.xcomic`, `en.mkissa` | Errors arrive with a 200; one small query for cards, one for details |

@@ -2,7 +2,7 @@
 title: Instruction and skill layout
 type: decision
 created: 2026-11-20
-updated: 2026-11-20
+updated: 2026-12-30
 sources:
   - code: AGENTS.md
   - code: .claude/skills/aidoku-source/SKILL.md
@@ -10,7 +10,7 @@ sources:
   - code: .claude/skills/aidoku-archive/SKILL.md
   - code: scripts/sync-agent-docs.py
   - code: scripts/agent-hooks.py
-verified_at: efa5501
+verified_at: 4dbe229
 ---
 
 # ADR: a short hub, three workflow skills and one shared reference set
@@ -58,6 +58,8 @@ accuracy in practice was not measured.
 
 - An agent building a source no longer reads the PR and archive steps.
 - The references stay under `aidoku-source/`; the other two skills link into it.
+- Code to reuse is a reference (`patterns.md`) with its starting code in `scripts/starters/`, not a
+  fourth skill: it is read during the scaffold phase and has no trigger of its own.
 - `scripts/sync-agent-docs.py` copies every skill tree, so the Codex copies follow.
 - `aidoku-archive` stays model-invoked: the owner usually asks for an archive in plain words
   ("move X to merged-sources"), which a user-only skill would not load.

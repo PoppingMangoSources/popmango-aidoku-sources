@@ -55,9 +55,11 @@ sources:
   - code: scripts/check-patterns.py
   - code: scripts/aidoku-capabilities.py
   - code: scripts/starter.py
+  - code: scripts/starters
+  - code: scripts/new-source.sh
   - code: scripts/tests/test_references.py
   - code: .github/workflows/host-reference.yaml
-verified_at: b83da65
+verified_at: 4dbe229
 ---
 
 `scripts/check-sources.py` checks the source rules from the root `CLAUDE.md` / `AGENTS.md`
@@ -191,6 +193,10 @@ starting code builds, lints and passes this checker). They need the network or a
 > ⚠️ A quote is compared by runs of whole lines, so upstream code moved within a file still passes and
 > any edited line fails. `aidoku-capabilities.py` fails when it reads nothing for a kind, since that
 > means aidoku-rs moved the code, not that the kind is gone.
+
+> ⚠️ The starters are held to every rule a source is: their first draft failed on patch versions in
+> `Cargo.toml`, a missing `minAppVersion` and functions that took a response they only read. A rule
+> added to `check-sources.py` can break them, which shows in the weekly run rather than the push hook.
 
 ## Fail or note
 
