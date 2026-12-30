@@ -456,3 +456,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - A source's review now covers its template, uncommitted files included. New reference pages for the
   code we have worked out before and for what Aidoku offers, each with a script that notices a change.
+## [2026-12-30] update | subsystems/atsumaru
+
+- v5 on `fix/en.atsumaru` sends no user agent, after the site blocked every `AtsuAndroid` one. The
+  testing reference and the review rules now say why the runner's 403 was the wrong evidence. [[atsumaru]]
+

@@ -759,6 +759,7 @@ Another assistant had edited both after they were first published; the owner's s
 | `BTreeMap` lookups in `templates/dante`, a rule already checked, passed every review of its sources | A source's review covers its template: the files changed since the base, uncommitted ones included, and any template upstream doesn't have. `check-sources.py` reads those and `verify-source.sh` lints them on their own, since clippy hides a dependency's warnings when it lints the source. | F |
 | A chapter with no pages opened on an empty reader | `get_page_list` refuses an empty list, or one holding a blank url, with a message. `check-sources.py` notes one that builds pages and refuses nothing; 23 of 150 merged sources do that, so it is a note. | N |
 | Asking the owner whether a site behind a 403 can work, when browser navigation headers were enough (Temple Scan, Paradise Scans) | Try the steps in [patterns.md](patterns.md), "Requests a site refuses", first, and say which were tried. | R |
+| Atsumaru named the site's own Android app in its user agent, and the site blocked it twice within a week (v3, v4) | Leave the user agent out so the app sends its web view's, unless a device shows that one refused. A fixed one that every reader shares is easy to block, and the test runner's 403 is no evidence of what the app gets ([testing.md](testing.md)). | R |
 
 ## Product rules
 

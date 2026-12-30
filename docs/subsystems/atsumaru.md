@@ -2,7 +2,7 @@
 title: Atsumaru (en.atsumaru)
 type: subsystem
 created: 2026-11-20
-updated: 2026-12-26
+updated: 2026-12-30
 sources:
   - ext: https://github.com/Aidoku-Community/sources/tree/main/sources/en.atsumaru
 verified_at: 3ac574e
@@ -100,12 +100,15 @@ reaches the site, unless marked.
 > same string with another phone or version passed. Home hid it behind "Atsumaru didn't answer", so
 > return the last section's own error. A user agent containing "Aidoku" is refused too.
 
-> ⚠️ Test identities with the source's own client, not `curl`. `curl` got 200 with a phone Safari user
-> agent and with `AtsuAndroid` alone, while the test runner got 403 for both; only
-> `AtsuAndroid/<version>` passed there. `/api/android/latest` names the app's current version
-> (`versionName`, 1.0.66 on 2026-12-26), so v4 (`fix/en.atsumaru`) asks for it once per launch, starting
-> from a known version because the lookup needs one too. If the site blocks that known version, the
-> lookup and its fallback both fail and `APP_VERSION` has to be raised.
+> ⚠️ Send no user agent here (v5, 2026-12-30). v4 kept naming the Android app, with its version looked up
+> from `/api/android/latest`, and four days later the site blocked every `AtsuAndroid` one, 1.0.67 (the
+> current app) included, on the API and on `cdn.atsu.moe`. A source that sets none gets the app's web view
+> one, which covers and pages always used and both hosts accept.
+
+> ⚠️ A 403 in the test runner doesn't predict the app for this site. The same browser user agent got 200
+> from `curl` and 403 from the runner, so the site also looks at the client that connects, and neither is an
+> iPhone's. That 403 is why v4 kept the Android identity. Judge an identity here by what already works on a
+> device: covers, which carry no header of ours, or another reader's report.
 
 > ⚠️ The search index renamed the type `Manwha` to `Manhwa` (0 titles against 14,098 on 2026-12-26).
 > v3 still sends the old spelling, so a Content Types selection short of all of them finds no manhwa in

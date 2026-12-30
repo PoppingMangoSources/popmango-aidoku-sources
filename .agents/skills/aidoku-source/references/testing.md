@@ -60,7 +60,8 @@ Running them:
   `.github/workflows/webview.yaml` (**Hidden web view**) installs it and always runs the test.
 - The runner sends `Aidoku/1 CFNetwork/...` where the app sends its web view's browser user agent
   (`aidoku-host.md`, Network), so a site can answer 403 here and 200 in the app (verified on
-  `en.mythtoons`). Don't set a user agent in the source for that. Change `DEFAULT_USER_AGENT` in a
+  `en.mythtoons`). Don't set a user agent in the source for that. A site can refuse the runner's
+  connection whatever user agent it sends (`en.atsumaru`: 200 from `curl`, 403 here, same string). Change `DEFAULT_USER_AGENT` in a
   scratch copy of aidoku-rs `crates/test-runner/src/imports/net.rs`, build it, and point
   `CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER` at the result.
 - The runner's `parse_date` converts the format to chrono's and drops quoted literals and
