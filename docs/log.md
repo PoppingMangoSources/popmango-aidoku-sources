@@ -445,3 +445,9 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - New page [[dante]] for the template behind Myth Toons and Ophelia Scans.
 - The testing and host references now say which user agent the app and the test runner send.
+
+## [2026-12-30] archive | Arena Scans, BaeToon, LGBToon and Webnex
+
+- Merged upstream as #999, #1010, #1011 and #1020; last copies on `merged-sources` from main
+  `1acf5a7`. MangaThemesia stays on `main` with no consumer there. [[archives]], [[webnex]] and
+  [[mangathemesia-consumers]] updated.

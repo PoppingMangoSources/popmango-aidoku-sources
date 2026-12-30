@@ -2,12 +2,12 @@
 title: WebNex (en.webnex)
 type: subsystem
 created: 2026-11-20
-updated: 2026-12-26
+updated: 2026-12-30
 sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/2e52acec2d185e608a3f3f390f5566d91fd7e715/sources/en.webnex/src/lib.rs
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/2e52acec2d185e608a3f3f390f5566d91fd7e715/sources/en.webnex/src/helpers.rs
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/2e52acec2d185e608a3f3f390f5566d91fd7e715/sources/en.webnex/src/home.rs
-  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/2e52acec2d185e608a3f3f390f5566d91fd7e715/sources/en.webnex/src/reader.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/1acf5a7/sources/en.webnex/src/reader.rs
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/2e52acec2d185e608a3f3f390f5566d91fd7e715/sources/en.webnex/src/rsc.rs
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/2e52acec2d185e608a3f3f390f5566d91fd7e715/sources/en.webnex/src/test.rs
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/2e52acec2d185e608a3f3f390f5566d91fd7e715/sources/en.webnex/res/filters.json
@@ -240,7 +240,7 @@ and enforced by `scripts/check-sources.py`. The complete crate and tests now liv
 ## Reader update (26 December 2026)
 
 The site's new reader cookie and encoded page list broke every chapter with "Webnex did not open
-the chapter". The crate is back on `main` from upstream's copy at `9171c4a` plus the archived
-tests (v32) until the fix is merged upstream. v33 adds the web view fallback and
-v34 makes it work off screen, which the owner confirmed in the app. `fix/en.webnex` carries v34 as
-one commit on upstream (version 2, app 0.8.4).
+the chapter". The crate came back to `main` for the fix: v33 added the web view fallback and v34
+made it work off screen, which the owner confirmed in the app. It merged upstream as #1020
+(`a2f9352`, version 2, app 0.8.4) on 2026-12-28, and the crate with its tests was archived again
+from `main` at `1acf5a7`.

@@ -2,10 +2,10 @@
 title: Sources kept off main (merged-sources and dead-sources)
 type: operation
 created: 2026-11-20
-updated: 2026-12-26
+updated: 2026-12-30
 sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/tree/merged-sources
-verified_at: 1dae650
+verified_at: 1acf5a7
 ---
 
 A source leaves `main` once it is upstream, or while its upstream branch waits on review. Its
@@ -18,7 +18,7 @@ Toonz template with Toonz, Toonx, LewdManhwa and WebtoonClub, OniSaga, Rinko Com
 Temple Scan, the thirteen Madara sources from #940, Ken Scans and Rena Scans, the six Keyoapp
 sources from #950 and MangaKatana, MangaPill, NovelDex and DesireScans, MadaraDex and Marmota
 Comics, the reworked Toonkotsu, and the readnovelfull template with FreeWebNovel, NovelFull and
-NovelPing, and Aster Scans),
+NovelPing, Aster Scans, Arena Scans, BaeToon and LGBToon),
 so they can be read and
 tested in one place.
 
@@ -84,7 +84,7 @@ and push gates reject incomplete preservation. Archive branches do not publish p
 | `en.mkissa` | merged (#910); query fix on `feat/en.mkissa` | `e421354` | `merged-sources`; maintenance from upstream | section 3, `docs/subsystems/mkissa.md` |
 | `en.vymanga` | merged (#913, site redesign fix #996) | `3d45597` | `merged-sources`; maintenance from upstream | section 3, [[vymanga]] |
 | `multi.yaoime` | merged (#916) | `046a7f2` | `merged-sources`; maintenance from upstream | section 3, `docs/subsystems/yaoime.md` |
-| `en.webnex` | merged (#926); reader fix on `main` and `fix/en.webnex` since 2026-12-26 | `2e52ace` | `merged-sources`; maintenance from upstream | section 3, `docs/subsystems/webnex.md`, `docs/subsystems/webnex-audit.md` |
+| `en.webnex` | merged (#926, reader fix #1020) | `1acf5a7` | `merged-sources`; maintenance from upstream | section 3, `docs/subsystems/webnex.md`, `docs/subsystems/webnex-audit.md` |
 | `en.toonz` | merged (#927) | `9f4bbf5` | `merged-sources`; template on `main`, maintenance from upstream | section 3, `docs/subsystems/toonz.md` |
 | `en.toonx` | merged (#927) | `9f4bbf5` | `merged-sources`; template on `main`, maintenance from upstream | section 3, `docs/subsystems/toonz.md` |
 | `en.lewdmanhwa` | merged (#927) | `9f4bbf5` | `merged-sources`; template on `main`, maintenance from upstream | section 3, `docs/subsystems/toonz.md` |
@@ -120,7 +120,10 @@ and push gates reject incomplete preservation. Archive branches do not publish p
 | `en.freewebnovel` | merged (#989) | `3d45597` | `merged-sources`; readnovelfull on `main` is upstream's copy | section 3 |
 | `en.novelfull` | merged (#989) | `3d45597` | `merged-sources`; readnovelfull on `main` is upstream's copy | section 3 |
 | `en.novelping` | merged (#989) | `3d45597` | `merged-sources`; readnovelfull on `main` is upstream's copy | section 3 |
-| `en.asterscans` | merged (#1000) | `df174a8` | `merged-sources`; template on `main` for Arena Scans, maintenance from upstream | [[mangathemesia-consumers]] |
+| `en.asterscans` | merged (#1000) | `df174a8` | `merged-sources`; template on `main`, maintenance from upstream | [[mangathemesia-consumers]] |
+| `en.arenascans` | merged (#999) | `1acf5a7` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[mangathemesia-consumers]] |
+| `en.baetoon` | merged (#1010) | `1acf5a7` | `merged-sources`; maintenance from upstream | section 3 |
+| `en.lgbtoon` | merged (#1011) | `1acf5a7` | `merged-sources`; maintenance from upstream | section 3 |
 
 A review round on an open branch restores the crate on `main` from its last copy
 (`git checkout <sha> -- sources/<id>` plus its README row), fixes and tests it there with a
