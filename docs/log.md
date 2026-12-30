@@ -440,3 +440,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - 2026-12-28: Recorded in [[philiascans]] that the site encrypts some banner pages and that plain
   requests get no chapter key.
+
+## [2026-12-30] add | subsystems/dante
+
+- New page [[dante]] for the template behind Myth Toons and Ophelia Scans.
+- The testing and host references now say which user agent the app and the test runner send.

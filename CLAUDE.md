@@ -185,6 +185,7 @@ somewhere.
 | VyManga | [`docs/subsystems/vymanga.md`](docs/subsystems/vymanga.md) |
 | Iken maintenance | [`docs/subsystems/iken-template.md`](docs/subsystems/iken-template.md) |
 | Toonz template | [`docs/subsystems/toonz.md`](docs/subsystems/toonz.md) |
+| Dante template | [`docs/subsystems/dante.md`](docs/subsystems/dante.md) |
 | OniSaga | [`docs/subsystems/onisaga.md`](docs/subsystems/onisaga.md) |
 | Rinko Comics | [`docs/subsystems/rinkocomics.md`](docs/subsystems/rinkocomics.md) |
 | Temple Scan | [`docs/subsystems/templescan.md`](docs/subsystems/templescan.md) |
@@ -283,6 +284,8 @@ common engine or theme:
 `libgroup`, `mangabox`, `liliana`, `guya`, `mmrcms`, `tukutema`, `ezmanhwa`,
 `pizzareader`, `madtheme`, `mangaworld`, `otakuovh`, `vinetheme`, `keyoapp`, `mangak`,
 `mangataro`, `zaimanhua`, `toonz`.
+
+`dante` (Myth Toons and Ophelia Scans) is ours and not upstream yet.
 
 Every upstream template is kept in `templates/` for future sources (owner's call, 2026-11-22):
 `iken`, `mangataro`, `zaimanhua` and `toonz` (merged in #927 with Toonz, Toonx, LewdManhwa and

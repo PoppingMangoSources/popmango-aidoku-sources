@@ -182,6 +182,9 @@ filter doesn't count.
 
 - A url `URL(string:)` rejects (unencoded spaces and some characters) fails the request
   before it is sent; build queries with `QueryParameters`.
+- A request without a `User-Agent` gets the app's web view's one, a browser user agent, and the
+  stored cookies. Covers, pages and downloads go through the same step (the app's
+  `Extensions/AidokuRunner/AidokuRunner.swift`, `modify`, read at `e3593bb`).
 - A non-2xx status is **not** an error: the response comes back and the source must check
   `status_code`.
 - Requests use `URLSession.shared`, so plain requests share one cookie store with the app.

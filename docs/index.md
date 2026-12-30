@@ -29,6 +29,7 @@ traps found in them. It grows as work touches new areas.
 - Working on MangaPill: [[mangapill]]
 - Working on MangaKatana: [[mangakatana]]
 - Working on MangaHub: [[mangahub]]
+- Working on Myth Toons or Ophelia Scans (the dante template): [[dante]]
 - Working on Paradise Scans, Philia Scans or Spring Toons: [[paradisescans]], [[philiascans]], [[springtoons]]
 
 ---
@@ -55,6 +56,7 @@ _(none yet)_
 - [[vinetheme-template]] -- current Vine sites, Flight reader data, home rows and novel routing (archived)
 - [[yaoime]] -- yaoi.me's settings cookie, browse parameters, chapter variants and the signed reader
 - [[toonz]] -- the toonz template: its content cookie, streamed pages, home rows per site and the challenged Toonz pages (template on main; consumers archived)
+- [[dante]] -- the dante template: one catalogue filtered locally, home feeds joined by id, page keys and the test runner's 403
 - [[obsidian]] -- the obsidian template: Ken Scans' and Renascans' API, home rows, flight picks and renewed page links
 - [[swarm]] -- Swarm's API, local exclusions, encrypted page request, languages and uploads
 - [[onisaga]] -- OniSaga's JSON RPC API, home shelves, Zod limits, age cookie and signed reader manifests (archived)

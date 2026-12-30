@@ -58,6 +58,11 @@ Running them:
 - `scripts/tests/test_hidden_webview.py` needs no site: it fails a source or template that adds a user
   script without making frames run in that view. It skips without WebKitGTK;
   `.github/workflows/webview.yaml` (**Hidden web view**) installs it and always runs the test.
+- The runner sends `Aidoku/1 CFNetwork/...` where the app sends its web view's browser user agent
+  (`aidoku-host.md`, Network), so a site can answer 403 here and 200 in the app (verified on
+  `en.mythtoons`). Don't set a user agent in the source for that. Change `DEFAULT_USER_AGENT` in a
+  scratch copy of aidoku-rs `crates/test-runner/src/imports/net.rs`, build it, and point
+  `CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER` at the result.
 - The runner's `parse_date` converts the format to chrono's and drops quoted literals and
   fractional seconds, so an ISO format such as `"yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"` (the app parses
   it, `en.novelbuddy` ships it) returns `None` there (verified on `en.novelarchive`). Check such
