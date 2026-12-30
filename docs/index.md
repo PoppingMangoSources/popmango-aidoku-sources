@@ -10,6 +10,8 @@ traps found in them. It grows as work touches new areas.
 ## Start here
 
 - Working on MangaK or ToonTop: [[mangak-template]]
+- Starting a new source, or a site with an odd reader or gate: [patterns.md](../.claude/skills/aidoku-source/references/patterns.md)
+- What Aidoku offers a source: [capabilities.md](../.claude/skills/aidoku-source/references/capabilities.md)
 - Adding or changing a source check: [[source-checks]]
 - Working on Flame Comics: [[flamecomics]]
 - Working on Novel Archive: [[novelarchive]]

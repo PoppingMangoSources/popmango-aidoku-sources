@@ -451,3 +451,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 - Merged upstream as #999, #1010, #1011 and #1020; last copies on `merged-sources` from main
   `1acf5a7`. MangaThemesia stays on `main` with no consumer there. [[archives]], [[webnex]] and
   [[mangathemesia-consumers]] updated.
+
+## [2026-12-30] update | operations/source-checks
+
+- A source's review now covers its template, uncommitted files included. New reference pages for the
+  code we have worked out before and for what Aidoku offers, each with a script that notices a change.

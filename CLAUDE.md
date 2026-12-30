@@ -24,6 +24,8 @@ reads the same files under `.agents/skills/` (for example
 | [`.claude/skills/aidoku-source/references/testing.md`](.claude/skills/aidoku-source/references/testing.md) | before writing or running tests: coverage and the test runner's differences (section 1) |
 | [`.claude/skills/aidoku-source/references/submission.md`](.claude/skills/aidoku-source/references/submission.md) | before a push or an upstream PR: every gate and the submission workflow (section 9) |
 | [`.claude/skills/aidoku-source/references/aidoku-host.md`](.claude/skills/aidoku-source/references/aidoku-host.md) | for anything about what the app does with a source |
+| [`.claude/skills/aidoku-source/references/patterns.md`](.claude/skills/aidoku-source/references/patterns.md) | before a new source, or when a site does something odd: starting code per site engine and working code for problems already solved |
+| [`.claude/skills/aidoku-source/references/capabilities.md`](.claude/skills/aidoku-source/references/capabilities.md) | for what Aidoku offers a source: every trait, home component, filter, setting and page type, with merged examples |
 | [`docs/index.md`](docs/index.md) | before touching a source or template the wiki covers: its traps, and the archives |
 | [`.claude/agents/source-auditor.md`](.claude/agents/source-auditor.md) | when an audit is asked for: a read-only agent that checks every line against all of the above |
 
@@ -267,7 +269,7 @@ went in one of these ways, and new ones go in the same way:
 
 Every repository check (`ci-gates.py`, the hooks, `review-source.sh`, `check-sources.py`,
 `review-contracts.py`, `check-workflows.py`, `calibrate-rules.sh`, `upstream-usage.py`,
-`check-site-url.py`, `check-host-reference.py`, `check-rule-tests.py`, `source-lints.sh`) and the whole submission
+`check-site-url.py`, `check-host-reference.py`, `check-patterns.py`, `aidoku-capabilities.py`, `starter.py`, `check-rule-tests.py`, `source-lints.sh`) and the whole submission
 workflow (`pr-branch.sh`, review rounds, updates after a merge, template PRs, scope checks,
 rebuilds and leased force-pushes) are in [`.claude/skills/aidoku-source/references/submission.md`](.claude/skills/aidoku-source/references/submission.md). The two
 commands to remember: `python3 scripts/ci-gates.py --base origin/main` for the offline gates and

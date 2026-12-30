@@ -150,6 +150,8 @@ Several of these came from Inkdex source guidelines. Most carry over; two don't.
 
 ### Site type picks the sources to compare against
 
+[patterns.md](patterns.md) has the table by engine, with starting code and the odd cases.
+
 Find out how the site is built before writing anything, then read merged sources built the
 same way. View the page source and watch the Network tab:
 

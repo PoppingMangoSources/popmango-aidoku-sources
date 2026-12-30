@@ -17,6 +17,8 @@ The physical `.agents/skills/aidoku-source` copy must match this tree; run
 | [standards.md](references/standards.md) | before every push: every review rule with its evidence (AGENTS.md / CLAUDE.md section 3) |
 | [conventions.md](references/conventions.md) | before writing code: API in practice, request cost, merged conventions, framework defaults, comments and naming (sections 2, 4 to 8) |
 | [aidoku-host.md](references/aidoku-host.md) | for anything about what the app does with a source |
+| [patterns.md](references/patterns.md) | before scaffolding, and for any site quirk: starting code per engine, web view readers, signed and encrypted pages, home rows, settings |
+| [capabilities.md](references/capabilities.md) | for what Aidoku offers a source and which merged sources use it |
 | [console-probes.md](references/console-probes.md) | when the sandbox cannot reach a site |
 | [testing.md](references/testing.md) | before writing or running tests |
 | [source-review.md](references/source-review.md) | official references, reviewer permalinks and the test matrix |
@@ -53,6 +55,8 @@ against the live site first.
    sentinel values such as a year-one date for "unset", and where the site truncates text.
    Compare the request headers with the reference client's: a 403 on the API that the
    browser doesn't get usually means a missing `Accept`, `Referer` or `Sec-Fetch-*` header.
+   Try the steps in patterns.md, "Requests a site refuses", before asking the person whether a
+   blocked site can work.
 
 Port everything the site offers: every filter, every sort, every home row it shows.
 
@@ -64,6 +68,15 @@ scripts/new-source.sh <id> <Name> <https://site> [safe|contains-nsfw|primarily-n
 
 It runs `aidoku init`, removes the nested repository it makes, and prints the README row.
 Replace `res/icon.png` (128×128, opaque, margin around the mark).
+
+When no template fits, fill it with starting code for the way the site is built:
+
+```sh
+scripts/starter.py <id> <json-api|nextjs|graphql|html> [--webview]
+```
+
+It compiles and passes the lints as it is, but every url, field and selector in it is a placeholder:
+replace each with what recon found, and add the filters, settings and home rows the site has.
 
 For completion and checking while editing `res/*.json`, point the editor at the CLI's schemas,
 `crates/cli/src/supporting/schema/{source,filters,settings}.schema.json` in aidoku-rs (the

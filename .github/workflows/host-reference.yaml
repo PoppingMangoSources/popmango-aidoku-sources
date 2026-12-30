@@ -1,7 +1,7 @@
 name: Host reference
-# The skill's references/aidoku-host.md describes what the app does with a source, citing
-# files in AidokuRunner, the Aidoku app and aidoku-rs. This fails when a cited file changes,
-# so the facts drawn from it are re-read before a source relies on them.
+# The skill's references describe the app and quote merged sources. This fails when a file they cite,
+# code they quote or the list of what Aidoku offers has changed, so they are re-read before a source
+# relies on them, and when the starting code for new sources no longer builds.
 on:
   schedule:
     - cron: "17 6 * * 1"
@@ -11,7 +11,13 @@ on:
       - main
     paths:
       - ".claude/skills/aidoku-source/references/aidoku-host.md"
+      - ".claude/skills/aidoku-source/references/capabilities.md"
+      - ".claude/skills/aidoku-source/references/patterns.md"
+      - "scripts/aidoku-capabilities.py"
       - "scripts/check-host-reference.py"
+      - "scripts/check-patterns.py"
+      - "scripts/starter.py"
+      - "scripts/starters/**"
       - ".github/workflows/host-reference.yaml"
 
 permissions:
@@ -29,3 +35,43 @@ jobs:
         run: |
           set -o pipefail
           python3 scripts/check-host-reference.py | tee -a "$GITHUB_STEP_SUMMARY"
+  patterns:
+    name: Quoted source code unchanged
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare quoted code with its source
+        run: |
+          set -o pipefail
+          python3 scripts/check-patterns.py | tee -a "$GITHUB_STEP_SUMMARY"
+  capabilities:
+    name: Capability tables current
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compare the tables with aidoku-rs
+        run: |
+          set -o pipefail
+          python3 scripts/aidoku-capabilities.py | tee -a "$GITHUB_STEP_SUMMARY"
+  starters:
+    name: Starting code builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.99.0"
+          components: clippy, rustfmt
+          targets: wasm32-unknown-unknown
+      - uses: ./.github/actions/install-aidoku-cli
+      - name: Build, lint and check every starter
+        run: |
+          set -o pipefail
+          python3 scripts/starter.py --check | tee -a "$GITHUB_STEP_SUMMARY"

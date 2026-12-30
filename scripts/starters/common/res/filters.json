@@ -1,0 +1,11 @@
+[
+	{
+		"type": "sort",
+		"canAscend": false,
+		"options": [
+			"Latest Updates",
+			"Most Popular",
+			"Newest"
+		]
+	}
+]

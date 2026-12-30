@@ -56,7 +56,8 @@ cat <<EOF
 
 Scaffolded sources/$id. Next:
   1. Replace res/icon.png (128x128, opaque, with margin).
-  2. Work through .claude/skills/aidoku-source/SKILL.md (identical in .agents/skills).
+  2. Without a template, start the code with scripts/starter.py $id <engine>, then work through
+     .claude/skills/aidoku-source/SKILL.md (identical in .agents/skills).
   3. Add this card to its Route select table in README.md, in alphabetical order
      (two cards per <tr>; set heat-N.svg to the source's contentRating):
 

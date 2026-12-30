@@ -2,7 +2,7 @@
 title: Source checks (check-sources.py)
 type: operation
 created: 2026-10-31
-updated: 2026-12-26
+updated: 2026-12-30
 sources:
   - code: scripts/check-sources.py
   - code: scripts/check-upstream-scope.py
@@ -50,7 +50,14 @@ sources:
   - code: scripts/check-webview.py
   - code: scripts/tests/test_hidden_webview.py
   - code: .github/workflows/webview.yaml
-verified_at: efa5501
+  - code: scripts/verify-source.sh
+  - code: scripts/tests/test_verify_source.py
+  - code: scripts/check-patterns.py
+  - code: scripts/aidoku-capabilities.py
+  - code: scripts/starter.py
+  - code: scripts/tests/test_references.py
+  - code: .github/workflows/host-reference.yaml
+verified_at: b83da65
 ---
 
 `scripts/check-sources.py` checks the source rules from the root `CLAUDE.md` / `AGENTS.md`
@@ -142,9 +149,9 @@ availability or device behaviour. The root guide and [[keyoapp-template]] retain
 | `scripts/check-sources.py --base origin/main` | sources changed since the ref, plus the version-bump rule |
 | `--repo <dir> --upstream <ids>` | source rules only, against another checkout: no README row, no agent-doc sync |
 
-Arguments are parsed in `scripts/check-sources.py:1117`. Output is one `NOTE` or `FAIL` line
+Arguments are parsed in `scripts/check-sources.py:1166`. Output is one `NOTE` or `FAIL` line
 per finding, then a count; the exit code is non-zero only for failures
-(`scripts/check-sources.py:1153`).
+(`scripts/check-sources.py:1198`).
 
 Where it runs:
 
@@ -156,18 +163,34 @@ Where it runs:
 
 ## What a run covers
 
-`check_source` (`scripts/check-sources.py:1047`) walks one source: Cargo manifest and release
+`check_source` (`scripts/check-sources.py:1096`) walks one source: Cargo manifest and release
 profile, tests that assert nothing, unused test dependencies, the source, filter and settings
 JSON, the icon, the Rust rules, constant naming, then the README row and the version bump. Outside `--upstream` it also runs `sync-agent-docs.py --check`
-(`scripts/check-sources.py:1122`), so a drifted `AGENTS.md` fails here too.
+(`scripts/check-sources.py:1171`), so a drifted `AGENTS.md` fails here too.
 
-> ⚠️ The generic Rust checker still walks source crates. Template-only edits now select
-> their consumers, and known Keyoapp review patterns are checked through path dependencies.
-> Portable contracts cover the two reviewed templates; other template internals still need
-> their own tests and a manual review.
+With `--base`, `reviewed_templates` adds templates to the per-file Rust rules: every one changed since
+the base, uncommitted and untracked files included, and any a named source uses that upstream lacks.
+`scripts/verify-source.sh` lints a template on its own when upstream lacks it or its `src` differs.
 
-> ⚠️ A directory without a Cargo manifest is skipped silently (`scripts/check-sources.py:1049`),
+> ⚠️ Both exist because of Dante. The template rules used to read committed changes only, so a review
+> run before the commit said nothing about its `BTreeMap`, and clippy hides a path dependency's
+> warnings while linting the source that uses it. Upstream's untouched templates stay out of a run,
+> so their backlog isn't reported.
+
+> ⚠️ A directory without a Cargo manifest is skipped silently (`scripts/check-sources.py:1098`),
 > so a misspelled id on the command line reports "checked 1 source(s): 0 failure(s)".
+
+## Reference checks
+
+Three scripts keep the skill's reference pages true, each on a schedule in `host-reference.yaml` and
+tested in `scripts/tests/test_references.py`: `check-patterns.py` (quoted code against its source),
+`aidoku-capabilities.py` (the capability tables against aidoku-rs) and `starter.py --check` (the
+starting code builds, lints and passes this checker). They need the network or a toolchain, so
+`ci-gates.py` doesn't run them.
+
+> ⚠️ A quote is compared by runs of whole lines, so upstream code moved within a file still passes and
+> any edited line fails. `aidoku-capabilities.py` fails when it reads nothing for a kind, since that
+> means aidoku-rs moved the code, not that the kind is gone.
 
 ## Fail or note
 
@@ -198,23 +221,23 @@ printed, never failing.
 
 ## Filter rules
 
-`check_filters_json` (`scripts/check-sources.py:138`) fails a sort default the framework
+`check_filters_json` (`scripts/check-sources.py:170`) fails a sort default the framework
 already uses, `usesTagStyle` beside `isGenre`, and a check filter shown in the header. It
 notes a `check` filter that puts a 6+ word sentence in `title` without setting `name`
-(`scripts/check-sources.py:183`), a multi-select that is not a genre filter and leaves
-`canExclude` unstated (`scripts/check-sources.py:190`), and a sort filter that is not first
-(`scripts/check-sources.py:195`).
+(`scripts/check-sources.py:215`), a multi-select that is not a genre filter and leaves
+`canExclude` unstated (`scripts/check-sources.py:222`), and a sort filter that is not first
+(`scripts/check-sources.py:227`).
 
-`check_commercial_control` (`scripts/check-sources.py:128`) fails a filter or setting that
+`check_commercial_control` (`scripts/check-sources.py:160`) fails a filter or setting that
 names prices, sales or purchases, except chapter visibility controls.
 
 > ⚠️ Genre and tag-style lists are skipped there: they name the site's own tags, and yaoi.me's
 > "Salesman" tag failed the check before the `usesTagStyle` exemption.
 
-`check_settings_json` (`scripts/check-sources.py:218`) fails a `hide…`/`show…` adult switch whose
+`check_settings_json` (`scripts/check-sources.py:250`) fails a `hide…`/`show…` adult switch whose
 default shows adult titles on a source rated 1, and fails a `contentRatings`-style multi-select on
 a source rated 1 that enables explicit adult levels by default or defaults to `"safe"` only while
-`"suggestive"` is in `values` (`scripts/check-sources.py:249`). `check_cards` notes an image scroller left
+`"suggestive"` is in `values` (`scripts/check-sources.py:281`). `check_cards` notes an image scroller left
 without a width, and an Option that is unwrapped and wrapped again
 (`if let Some(q) = q { qs.push("search", Some(&q)) }`, the `OPTIONAL_REWRAP` pattern).
 `check_source_json` notes a listing name that ends in "Chapter Updates" or "Added Titles".
@@ -249,10 +272,10 @@ without a width, and an Option that is unwrapped and wrapped again
 > "UTC")` is correct. Merged Asura Scans, NovelBuddy and our own NovelArchive and Kagane still do
 > it, so it is a note. Passing `chrono`/`strftime` `%` specifiers (`%+`, `%Y`, `%m`) to
 > `parse_date`, `parse_local_date` or `parse_date_with_options` fails (`STRFTIME_DATE`,
-> `scripts/check-sources.py:447`, zero merged counterexamples): iOS `NSDateFormatter` uses Unicode
+> `scripts/check-sources.py:484`, zero merged counterexamples): iOS `NSDateFormatter` uses Unicode
 > UTS #35 and returns `None` at runtime even when `aidoku-test-runner` succeeds (see [[mangapill]]).
 > `check_filters_json` also notes `"ids"` arrays that repeat `"options"` verbatim
-> (`scripts/check-sources.py:191`, calibrated with one merged counterexample on #899), and
+> (`scripts/check-sources.py:223`, calibrated with one merged counterexample on #899), and
 > `LEGACY_SOURCE_VERSIONS` in `scripts/check-upstream-scope.py:29` (shared with
 > `scripts/pr-branch.sh:99`) requires ports of `Aidoku-Community/legacy-sources` IDs (`en.mangapill`
 > v2 → v3, `en.mangakatana` v3 → v4; see [[mangakatana]]) to start at `legacy + 1` so installed
@@ -274,16 +297,16 @@ without a width, and an Option that is unwrapped and wrapped again
 > by deleting a stated `false`; that brings the note back on our sources.
 
 > ⚠️ Five `check_api_use` notes came from the obsidian template's misses
-> (`scripts/check-sources.py:517`): an `Option` pushed without an `is_some()` guard in the three
+> (`scripts/check-sources.py:554`): an `Option` pushed without an `is_some()` guard in the three
 > lines above (a `None` sends a bare key), an inherent `into_manga(self)`, a
 > `NaiveDateTime::parse_from_str`, a trimmed search query (a trim followed by `strip_prefix`
 > passes, for pasted links) and a `.filter(|url| !url.is_empty())` that may drop page links.
 > Merged sources hit each one (6, 4, 2, 14 and 6 on 2026-12-04), so they stay notes. The
 > empty-query failure now matches `query.map(str::trim)`, which its old pattern skipped.
-> `check_api_use` also notes `BTreeMap` without an ordering comment (`scripts/check-sources.py:541`,
+> `check_api_use` also notes `BTreeMap` without an ordering comment (`scripts/check-sources.py:578`,
 > from kkantan's `aidoku::HashMap` suggestion on [[atsumaru]]) and appending `' (Novel)'` without an
-> `ends_with` guard (`scripts/check-sources.py:548`, from [[madara-template]]), while `check_cargo`
-> notes three-part patch versions on crates.io dependencies (`scripts/check-sources.py:845`).
+> `ends_with` guard (`scripts/check-sources.py:589`, from [[madara-template]]), while `check_cargo`
+> notes three-part patch versions on crates.io dependencies (`scripts/check-sources.py:894`).
 
 > ⚠️ A template consumer's `lib.rs` that hands the template `""` gets a note
 > (`scripts/check-sources.py`): the obsidian consumers once used it for "no heading" and "no
@@ -292,7 +315,7 @@ without a width, and an Option that is unwrapped and wrapped again
 > paths into `templates/`.
 
 > ⚠️ `check_naming` notes a column-0 free function in `lib.rs` that the crate calls once
-> (`scripts/check-sources.py:660`, kkantan on [[mangakatana]]: "I would personally put this inline
+> (`scripts/check-sources.py:704`, kkantan on [[mangakatana]]: "I would personally put this inline
 > in `get_page_list`, or in `helpers.rs`"). It skips functions the single-call wrapper note already
 > named, and has no length limit because the flagged `chapter_request_url` was 13 lines. Seventeen
 > merged sources match (calibrated on 2026-12-09), so it stays a note
@@ -300,7 +323,7 @@ without a width, and an Option that is unwrapped and wrapped again
 
 ## Descriptions and review notes
 
-`check_descriptions` (`scripts/check-sources.py:624`) fails `escape_markdown` in a details
+`check_descriptions` (`scripts/check-sources.py:668`) fails `escape_markdown` in a details
 description, or in a function whose name says it builds one, unless a comment within the three lines
 above says the text is plain. With `--upstream` it is a note: four merged sources of ours still
 escape (calibrated on 2026-12-23).
@@ -311,11 +334,11 @@ escape (calibrated on 2026-12-23).
 > changed a test to expect the backslashes. A review comment that can be detected belongs here in the
 > commit that records it, not only in `standards.md`.
 
-`REVIEW_NOTES` (`scripts/check-sources.py:314`) is a table of patterns and messages for review
+`REVIEW_NOTES` (`scripts/check-sources.py:351`) is a table of patterns and messages for review
 comments one regex can find: a hand-built empty page, `let mut x = x;`, a guard on pages after the
 first, `Safe` for a false adult flag, a linear `tags.contains` before each push, `.reverse()` before
 `into_iter`, owned filters or dates on a helper, host allowlists, and `.attr(..)` defaulted to an
-empty string. `check_filter_handling` (`scripts/check-sources.py:639`) notes a sort that shows the
+empty string. `check_filter_handling` (`scripts/check-sources.py:683`) notes a sort that shows the
 ascending arrow when the code never reads it, and `check_settings_json` a footer with more sentences
 than its group has settings.
 
@@ -325,7 +348,7 @@ than its group has settings.
 
 ## Version bump
 
-> ⚠️ The bump rule runs only with `--base` (`scripts/check-sources.py:800`), comparing
+> ⚠️ The bump rule runs only with `--base` (`scripts/check-sources.py:849`), comparing
 > the source's version with its version at that ref. A plain run never reports a missing bump.
 > A source new since the ref has no file to compare and passes.
 
@@ -439,7 +462,7 @@ and review stamps; they do not replace live tests or manual review.
 > ⚠️ A lockfile-only change still makes a source "changed", so the pre-push hook and CI run its
 > full rules and the fork's extra lints. Moving the 18 old aidoku-rs locks at once surfaced 30
 > unrelated failures (2026-11-06), so `check_lock` instead fails each stale lock when its source is
-> next edited (`scripts/check-sources.py:897`).
+> next edited (`scripts/check-sources.py:946`).
 
 
 > ⚠️ The Source tests workflow selects changed templates and their consumers, and manual
@@ -479,9 +502,9 @@ The empty-string allocation note (`scripts/check-sources.py`) checks comment-str
 bodies across line breaks so both `Some(x.into()).filter(...)` and `.map(|x| x.into()).filter(...)`
 are reported before `is_empty()`. `check_rust` also notes `DynamicFilters` or `DynamicSettings`
 implemented in `lib.rs` alongside `home.rs` instead of `filters.rs`
-(`scripts/check-sources.py:729`; four merged sources still keep them in `lib.rs`, calibrated on
+(`scripts/check-sources.py:773`; four merged sources still keep them in `lib.rs`, calibrated on
 2026-12-01), and notes `Chapter.url` or `Chapter.language` set on a home row in `home.rs`
-(`scripts/check-sources.py:734`, from kkantan's review of [[onisaga]]; merged [[mkissa]] sets
+(`scripts/check-sources.py:783`, from kkantan's review of [[onisaga]]; merged [[mkissa]] sets
 `Chapter.url` there). `scripts/upstream-usage.py` maps chapter-fetching helpers (`scope_chapters`,
 `fetch_chapters`, `get_chapters`, `load_chapters`) to `chapter_list` and matches guarded
 `FilterValue::Select { id, value } if !value.is_empty() && id == "genre"` arms as tag search.

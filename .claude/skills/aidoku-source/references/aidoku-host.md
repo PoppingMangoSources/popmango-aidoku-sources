@@ -176,7 +176,8 @@ filter doesn't count.
   app itself), and cmark ends a text node at every backslash escape, so each
   escaped character costs two nodes: escaping all punctuation with `escape_markdown` multiplies
   a long line's depth. The paged reader parses with Apple's
-  `AttributedString(markdown:)` instead (`Features/Reader/Readers/Text/Paged/TextPaginator.swift`).
+  `AttributedString(markdown:)` instead (`Features/Reader/Readers/Text/Paged/TextPaginator.swift`),
+  shows the text as it is when that fails, and draws an inline image only from a file on the device.
 
 ## Network (`Imports/Net.swift`, `Utilities/NetRequest.swift`, `Utilities/RateLimit.swift`)
 
@@ -259,8 +260,11 @@ filter doesn't count.
 
 ## Pinned files
 
+What a source can register, with who uses it, is in [capabilities.md](capabilities.md), checked by
+`scripts/aidoku-capabilities.py`.
+
 ```pins
-repo https://github.com/Aidoku/AidokuRunner 2ed3f0d395be0c3ee9ebe238e2ffcead0094613f
+repo https://github.com/Aidoku/AidokuRunner dc53eb523e1865d53e4c0383f5216ff9538e7dfb
 f5aeea6626989b83495b71cf201b14a772d120d1 Sources/AidokuRunner/Source.swift
 5214dd451403c31d85ab4b0eba2d548db47c2eca Sources/AidokuRunner/Interpreter.swift
 0d9fa6e81f9fa943c32976c5f959096899a9df93 Sources/AidokuRunner/Models/Filter.swift
@@ -285,14 +289,15 @@ d9456ed9d5341567021c7625c93c2c08ff36f9cb Sources/AidokuRunner/SettingsStore.swif
 a7f13d1bf76bcef7fd4b21ff06151757dab38a1b Sources/AidokuRunner/Utilities/NetRequest.swift
 7fcdbfcee44d8104d01568a97066896fc55f501b Sources/AidokuRunner/Utilities/WebViewHandler.swift
 910439e66800b775462dade4469b93db22473c25 Sources/AidokuRunner/Extensions/WKWebsiteDataStore.swift
-repo https://github.com/Aidoku/Aidoku 95d1468d599a154f03d6a1dd06bf839d3ff3f7bd
+f7cf8f1549b730e0443d77ba7558efa1eeeb51d5 Sources/AidokuRunner/Models/SourceFeatures.swift
+repo https://github.com/Aidoku/Aidoku e3593bb988e21d6667f93f1f10eddfbd1af67ae9
 7d9f5f6a81769be98cc03fb51b3ac1d6ebf8d26f Aidoku/Features/Source/Home/HomeComponents/HomeFiltersView.swift
 82a36b9abca2c99877581a5edeaa3960abc8d557 Aidoku/Features/Source/Home/HomeComponents/HomeImageScrollerView.swift
 cac512083426001fc26d2a93c9cec366027bd90f Aidoku/Features/Source/Home/HomeComponents/HomeLinksView.swift
 b7f04d8084da4655b53346f08ca0fb35f80c2276 Aidoku/Features/Source/SourceHomeContentView.swift
 43eddb85cc3a0f0c1f50f0a5e9b8a8f6011a0c3b Aidoku/Features/Source/Home/HomeComponents/HomeBigScrollerView.swift
 106e673cf1c35ee77c505ac9124d4b6c38e0a8ff Aidoku/Features/Reader/Page/MarkdownView.swift
-ac8939bd5c22da56cbcbcd09f380ca786b402f03 Aidoku/Features/Reader/Readers/Text/Paged/TextPaginator.swift
+3ba3031278942bfa759a4eef1f84bb1df727a01c Aidoku/Features/Reader/Readers/Text/Paged/TextPaginator.swift
 cb4a00225a980b7ffa21e0fa16b7e877784ecce8 Aidoku/Features/Source/Home/HomeComponents/HomeScrollerView.swift
 ac955beebf13264602ecf3b8fd43c519e07a7d44 Aidoku/Features/Source/Home/HomeComponents/HomeListView.swift
 1f4b1fc3ed161217780a8081f10b6b921ac4edc5 Aidoku/Features/Source/Home/HomeComponents/HomeChapterListView.swift

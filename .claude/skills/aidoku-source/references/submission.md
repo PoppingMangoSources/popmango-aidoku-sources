@@ -130,6 +130,14 @@ upstream, is reviewed and is updated after a merge.
   that changed. **Host reference** (`host-reference.yaml`) runs it every Monday and when the
   reference changes; when it fails, re-read the changed file, correct the reference, then run
   the script with `--update`.
+- `scripts/check-patterns.py` compares the code quoted in `references/patterns.md` with the file each
+  block names, on upstream's `main`, ours or a fixed commit. When a block changed upstream, read the
+  new code, then update the block and its advice.
+- `scripts/aidoku-capabilities.py` compares `references/capabilities.md` with aidoku-rs: a new trait,
+  home component, filter, setting, page type or minimum version fails until the table has it.
+  `--update` rewrites names, versions and examples; describe the new rows by hand.
+- `scripts/starter.py --check` builds, lints and rule-checks every starter in `scripts/starters/`
+  (about 40 seconds). **Host reference** runs these three as well.
 - `scripts/source-lints.sh` holds the dead-code lints (section 8) that `verify-source.sh` and
   CI's `lint-crates.sh` add to every source's clippy run, templates excepted.
 - Before pushing a source with tests, run `cargo test` in it; the hook doesn't, since the
@@ -138,7 +146,8 @@ upstream, is reviewed and is updated after a merge.
 ## Upstream PRs
 
 - `scripts/new-source.sh <id> <Name> <url>` scaffolds through `aidoku init`, removes the
-  nested repository it creates, and prints the README row.
+  nested repository it creates, and prints the README row. `scripts/starter.py <id> <engine>` then
+  fills it with starting code, only while it still holds the CLI's stub.
 - `scripts/pr-branch.sh <id> [--push]` builds `feat/<id>` from `upstream/main` in a
   separate worktree: the source copied from a committed snapshot (`HEAD` by default;
   `--from <ref>` explicitly selects another) (`.cargo`, `Cargo.toml`,
