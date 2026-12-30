@@ -815,6 +815,32 @@ class CardRuleTests(unittest.TestCase):
             checks.check_api_use(path, body)
             self.assertEqual(any('uses BTreeMap' in n for n in checks.notes), noted, body)
 
+    def test_unguarded_page_list_is_noted(self):
+        path = self.source / 'src/lib.rs'
+        build = 'let pages = doc.select("img").map(|el| Page { content: PageContent::url(el.attr("src")), ..Default::default() }).collect::<Vec<_>>();'
+        head = 'fn get_page_list(&self, manga: Manga, chapter: Chapter) -> Result<Vec<Page>> {\n\t'
+        for body, noted in [
+            (head + build + '\n\tOk(pages)\n}\n', True),
+            (head + build + '\n\tif pages.is_empty() {\n\t\tbail!("This chapter has no pages");\n\t}\n\tOk(pages)\n}\n', False),
+            (head + 'reader::pages(&chapter.key)\n}\n', False),
+            ('fn get_page_list(&self, params: &Params) -> Result<Vec<Page>>;\n', False),
+        ]:
+            checks.notes.clear()
+            checks.check_api_use(path, body)
+            self.assertEqual(any('returns a page list' in n for n in checks.notes), noted, body)
+
+    def test_reviewed_templates_cover_uncommitted_and_unmerged_ones(self):
+        """Dante's BTreeMap went to main unseen: its files were not committed when it was reviewed."""
+        for name in ('edited', 'fresh', 'ours', 'theirs'):
+            (checks.ROOT / 'templates' / name / 'src').mkdir(parents=True)
+        (self.source / 'Cargo.toml').write_text(
+            '[dependencies]\nours = { path = "../../templates/ours" }\ntheirs = { path = "../../templates/theirs" }\n')
+        replies = {'diff': 'templates/edited/src/lib.rs\n', 'ls-files': 'templates/fresh/src/lib.rs\n',
+                   'ls-tree': 'templates/edited\ntemplates/theirs\n'}
+        with patch.object(checks, 'SOURCES', self.source.parent), \
+                patch.object(checks, 'git', side_effect=lambda command, *_: replies[command]):
+            self.assertEqual(checks.reviewed_templates([self.source.name], 'origin/main'), ['edited', 'fresh', 'ours'])
+
     def test_novel_suffix_without_ends_with_is_noted(self):
         path = self.source / 'src/helpers.rs'
         for body, noted in [

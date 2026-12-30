@@ -57,6 +57,36 @@ def template_dependencies(source: Path) -> set[str]:
             if isinstance(value, dict) and "path" in value and "templates" in Path(value["path"]).parts}
 
 
+def reviewed_templates(names: list[str], base: str) -> list[str]:
+    """Templates held to the source rules: changed since the base, uncommitted work included, or
+    ours alone and used by a named source. Upstream's untouched ones keep their backlog out."""
+    changed = (git("diff", "--name-only", base, "--", "templates")
+               + git("ls-files", "--others", "--exclude-standard", "--", "templates")).splitlines()
+    templates = {Path(name).parts[1] for name in changed if len(Path(name).parts) > 2}
+    try:
+        merged = {Path(name).name for name in git("ls-tree", "--name-only", "upstream/main", "templates/").splitlines()}
+    except subprocess.CalledProcessError:
+        merged = None
+    if merged is not None:
+        for name in names:
+            if (SOURCES / name / "Cargo.toml").exists():
+                templates |= template_dependencies(SOURCES / name) - merged
+    return sorted(name for name in templates if (ROOT / "templates" / name / "src").is_dir())
+
+
+def function_body(text: str, name: str) -> tuple[int, str] | None:
+    """The line a function starts on and its braced body; None for a missing or bodiless one."""
+    start = re.search(rf"\bfn\s+{name}\s*\([^)]*\)[^{{;]*\{{", text)
+    if not start:
+        return None
+    depth = 0
+    for at in range(start.end() - 1, len(text)):
+        depth += {"{": 1, "}": -1}.get(text[at], 0)
+        if depth == 0:
+            return text.count("\n", 0, start.start()) + 1, text[start.end() : at]
+    return None
+
+
 def check_text_file(path: Path) -> None:
     data = path.read_bytes()
     if data and not data.endswith(b"\n"):
@@ -551,6 +581,10 @@ def check_api_use(path: Path, text: str) -> None:
         here = lines[at - 1] if at <= len(lines) else ""
         if not any("//" in s and re.search(r"\b(?:order|sort)", s.split("//", 1)[1], re.I) for s in (above, here)):
             note(path, f"line {at} uses BTreeMap; prefer aidoku::HashMap unless key ordering is needed")
+    # Dante opened a chapter on no pages; only a function that builds the pages itself is read.
+    pages = function_body(text, "get_page_list")
+    if pages and re.search(r"\bPage(?:Content::|\s*\{)", pages[1]) and not re.search(r"is_empty\(\)|\bbail!|\berror!", pages[1]):
+        note(path, f"line {pages[0]} returns a page list without refusing an empty one; bail with a message when there are no pages")
     # kkantan on #940: appending ` (Novel)` without checking ends_with can double-label fallback titles.
     for match in re.finditer(r'(?:format!\(\s*"\{[^"}]+\}\s*\(Novel\)"|\.push_str\(\s*"\s*\(Novel\)")', text):
         at = line(match)
@@ -1141,13 +1175,9 @@ def main() -> int:
     for name in names:
         check_source(name, args.base, args.upstream)
 
-    # A template a push changes gets the same per-file Rust rules as its sources; untouched
-    # upstream templates keep their backlog out of the run.
     if args.base:
-        changed = git("diff", "--name-only", f"{args.base}...HEAD", "--", "templates").split()
-        for template in sorted({Path(name).parts[1] for name in changed if len(Path(name).parts) > 2}):
-            if (ROOT / "templates" / template / "src").is_dir():
-                check_rust(ROOT / "templates" / template, False)
+        for template in reviewed_templates(names, args.base):
+            check_rust(ROOT / "templates" / template, False)
 
     for template in ("keyoapp", "mangathemesia", "iken"):
         if any(template in template_dependencies(SOURCES / name)

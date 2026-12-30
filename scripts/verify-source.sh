@@ -17,6 +17,21 @@ if (
 ); then
 	lints=()
 fi
+# Clippy hides a path dependency's warnings, so a template that isn't upstream's as it stands is
+# linted from its own directory.
+for template in $(sed -n 's|.*path = "\.\./\.\./templates/\([a-z0-9_-]*\)".*|\1|p' Cargo.toml); do
+	(
+		cd "../../templates/$template"
+		if (
+			unset $(git rev-parse --local-env-vars)
+			prefix=$(git rev-parse --show-prefix)
+			git cat-file -e "refs/remotes/upstream/main:${prefix}Cargo.toml" 2>/dev/null &&
+				git diff --quiet refs/remotes/upstream/main -- src
+		); then exit 0; fi
+		cargo fmt --check
+		cargo clippy --target wasm32-unknown-unknown -- -D warnings
+	)
+done
 cargo fmt --check
 cargo clippy --target wasm32-unknown-unknown -- -D warnings "${lints[@]}"
 # The plain lint skips the test module; lint it too when there is one.
