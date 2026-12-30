@@ -134,3 +134,12 @@ PR 950 (the Keyoapp template update with six sources, `f099422`) and PR 956 (Man
 PR 1000 (Aster Scans, `8df7757`) merged into canonical upstream on 2026-12-24. The complete fork snapshot is main `df174a8343e2d222bb91e1ea09815b199f67dca4`, including the source's tests. The MangaThemesia template stays on main for Arena Scans; the copy here is main's at that snapshot.
 
 - `en.asterscans`
+
+## Arena Scans, BaeToon, LGBToon and Webnex
+
+PR 999 (Arena Scans, `4ad48da`), PR 1010 (BaeToon, `9eb2ac8`) and PR 1011 (LGBToon, `e581bc7`) merged into canonical upstream on 2026-12-27, and PR 1020 (the Webnex reader fix, `a2f9352`) on 2026-12-28. The complete fork snapshot is main `1acf5a7bb721a406670cd752730320b1befbc251`, including every source's tests. The MangaThemesia template stays on main for future consumers; the copy here matches it. Webnex replaces the copy archived after PR 926.
+
+- `en.arenascans`
+- `en.baetoon`
+- `en.lgbtoon`
+- `en.webnex`

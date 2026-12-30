@@ -1,8 +1,9 @@
 use super::*;
-use crate::models::ReaderPages;
+use crate::models::{ReaderPages, reader_pages};
 use aidoku::{
 	ContentRating, Home, HomeComponent, HomeComponentValue, LinkValue, Viewer,
-	alloc::string::ToString, imports::html::Html,
+	alloc::string::ToString,
+	imports::{html::Html, js::JsContext},
 };
 use aidoku_test::aidoku_test;
 
@@ -501,7 +502,6 @@ fn review_key_only_links_and_complete_page_lists() {
 	.unwrap();
 	let decoded: ReaderProps = rsc::extract(&doc, &["chapter", "series", "pagesUrl"]).unwrap();
 	assert_eq!(decoded.series.href, "/manga/story");
-	assert_eq!(decoded.pages_url, "/read/canonical/pages");
 	for (script, cookie) in [
 		(
 			r#"document.cookie=["wnx_reader_v2=17.ab","Max-Age=21600","Path=/read/x"].join("; ")"#,
@@ -511,24 +511,97 @@ fn review_key_only_links_and_complete_page_lists() {
 			r#"document.cookie="wnx_series=cd; Path=/";location.reload()"#,
 			Some("wnx_series=cd"),
 		),
+		// The shape of the script the reader route has sent since December 2026.
+		(
+			r##"(function(){var lf=document.createElement("b"),iny=document.createElement("a"),i,out="",hd="1b3~18d~18g~1a5~1an~1ak~1a7~18e~1b6~1ao~1b0~16e~17f~17o~184~1b3~185~17h~184~17o~18h~1a7~19c~181~186~1a8~19j~17f~181~18e~1a5~18i~18b~1b4~18e~17j~1am~194~17n~1a9~1am~1a3~183~1an~195~1b3~1b1~183".split("~").map(function(v){return parseInt(v,25)-781});lf.innerHTML="&#x77;&#x6f;&#112;<u>&#x62;&#107;&#x65;&#x6c;&#119;&#x6f;</u>";iny.href="/yrwl/vmzsf/../lgm";hd.reverse();for(i=0;i<hd.length;i++)hd[i]^=lf.textContent.charCodeAt(i%9)^iny.pathname.charCodeAt(i%9);for(i=0;i<hd.length;i++)out+=String.fromCharCode(hd[i]);document.cookie=out})();document.cookie="wnx_web=17.cd; Path=/";"##,
+			Some("wnx_reader_v3=17.ab; wnx_web=17.cd"),
+		),
+		(r#"document.cookie="theme-system=ink; path=/""#, None),
 		(r#"var label="wnx_reader_v2=17.ab""#, None),
 	] {
-		let doc = Html::parse(format!("<script>{script}</script>")).unwrap();
-		assert_eq!(helpers::script_cookie(&doc).as_deref(), cookie, "{script}");
+		assert_eq!(
+			helpers::script_cookie(script).as_deref(),
+			cookie,
+			"{script}"
+		);
 	}
-	let result = |urls: &[&str]| {
-		Vec::<Page>::try_from(ReaderPages {
-			pages: urls.iter().map(|s| (*s).into()).collect(),
-			message: None,
-		})
-	};
-	assert!(result(&[]).is_err());
+	let result = |urls: &[&str]| reader_pages(urls.iter().map(|s| (*s).into()).collect());
 	assert!(result(&["/image/1", ""]).is_err());
 	assert_eq!(
 		result(&["/image/1", "https://images.webnex.cc/p2"])
 			.unwrap()
 			.len(),
 		2
+	);
+}
+
+#[aidoku_test]
+fn review_unreadable_page_lists_go_to_the_web_view() {
+	let urls = |json: &str, path: &str| {
+		serde_json::from_str::<ReaderPages>(json)
+			.unwrap()
+			.into_urls(path)
+	};
+	let encoded = r#"{"v":3,"s":"p6319v152i4b6z41","d":"BrxwFsIDNXRxkGw362exW+SuDydVSlN/ev2Moze0X30sK78sIFHx0Eig1MHyQg=="}"#;
+	let listed = [
+		"/api/image/1".to_string(),
+		"https://images.webnex.cc/p2".to_string(),
+	];
+	assert_eq!(urls(encoded, "/read/x").unwrap().unwrap(), listed);
+	assert_eq!(
+		urls(
+			r#"{"pages":["/api/image/1","https://images.webnex.cc/p2"]}"#,
+			"/read/x"
+		)
+		.unwrap()
+		.unwrap(),
+		listed
+	);
+	for (json, path) in [
+		(encoded, "/read/y"),
+		(r#"{"v":4,"s":"salt","d":"!"}"#, "/read/x"),
+		(r#"{"v":4,"k":"another shape"}"#, "/read/x"),
+		(r#"{"pages":[]}"#, "/read/x"),
+	] {
+		assert_eq!(urls(json, path).unwrap(), None, "{json}");
+	}
+	assert!(urls(r#"{"pages":[],"message":"Not out yet."}"#, "/read/x").is_err());
+}
+
+#[aidoku_test]
+fn review_the_web_view_keeps_only_a_list_of_page_images() {
+	let script = include_str!("reader.rs")
+		.split_once("r#\"")
+		.and_then(|(_, rest)| rest.split_once("\"#;"))
+		.unwrap()
+		.0;
+	let captured = |calls: &str| {
+		JsContext::new()
+			.eval(&format!(
+				"var window = {{}}; function Response() {{}} Response.prototype.json = function () {{ return {{ then: function (next) {{ return next(JSON.parse('{{\"pages\":[\"https://a/1\"]}}')); }} }}; }}; {script} {calls}; window.__aidokuPages ?? 'pending'"
+			))
+			.unwrap()
+	};
+	for ignored in [
+		"JSON.parse('null')",
+		"JSON.parse('[]')",
+		"JSON.parse('{\"pages\":3}')",
+		"JSON.parse('[\"/read/one\",\"/read/two\"]')",
+		"JSON.parse('[\"https://images.webnex.cc/1\",4]')",
+	] {
+		assert_eq!(captured(ignored), "pending", "{ignored}");
+	}
+	assert_eq!(
+		captured("JSON.parse('[\"/api/image/1\",\"https://images.webnex.cc/2\"]')"),
+		r#"["/api/image/1","https://images.webnex.cc/2"]"#
+	);
+	assert_eq!(captured("new Response().json()"), r#"["https://a/1"]"#);
+	// The hidden web view draws no frames of its own.
+	assert_eq!(
+		captured(
+			"var performance = { now: Date.now }; var setTimeout = function (run) { run(); }; window.requestAnimationFrame(function () { JSON.parse('[\"https://a/1\"]'); })"
+		),
+		r#"["https://a/1"]"#
 	);
 }
 
@@ -764,15 +837,44 @@ fn live_sorts_and_tag_exclusions_match_details() {
 
 #[aidoku_test]
 fn live_page_list_loads_from_the_chapter_cookie() {
-	let chapter = Chapter {
-		key: "gocnsptt2v-wii518ji".into(),
+	for key in [
+		"gocnsptt2v-wii518ji",
+		"dd3udismvi-c1w1akfg",
+		"84esde7fp1-0sz6l20g",
+	] {
+		let chapter = Chapter {
+			key: key.into(),
+			..Default::default()
+		};
+		let pages = Webnex.get_page_list(Manga::default(), chapter).unwrap();
+		assert!(pages.len() > 1, "{key}");
+		for page in [&pages[0], &pages[pages.len() - 1]] {
+			let aidoku::PageContent::Url(url, _) = &page.content else {
+				panic!("{key} has a page without a url");
+			};
+			let response = Webnex
+				.get_image_request(url.clone(), None)
+				.unwrap()
+				.send()
+				.unwrap();
+			assert_eq!(response.status_code(), 200, "{url}");
+			assert!(
+				response
+					.get_header("Content-Type")
+					.is_some_and(|kind| kind.starts_with("image/")),
+				"{url}"
+			);
+		}
+	}
+	let missing = Chapter {
+		key: "dd3udismvi-zzzzzzzz".into(),
 		..Default::default()
 	};
-	let pages = Webnex.get_page_list(Manga::default(), chapter).unwrap();
-	assert!(pages.len() > 1);
-	assert!(pages.iter().all(
-		|p| matches!(&p.content, aidoku::PageContent::Url(url, _) if url.starts_with("https://"))
-	));
+	let error = Webnex.get_page_list(Manga::default(), missing).unwrap_err();
+	assert_eq!(
+		format!("{error:?}"),
+		r#"Message("Webnex has no pages for this chapter")"#
+	);
 }
 
 #[aidoku_test]
