@@ -588,9 +588,10 @@ def check_api_use(path: Path, text: str) -> None:
     # kkantan on #940: appending ` (Novel)` without checking ends_with can double-label fallback titles.
     for match in re.finditer(r'(?:format!\(\s*"\{[^"}]+\}\s*\(Novel\)"|\.push_str\(\s*"\s*\(Novel\)")', text):
         at = line(match)
-        window = "\n".join(lines[max(0, at - 10) : at])
-        if "ends_with" not in window:
-            note(path, f"line {at} appends ' (Novel)' without checking ends_with; guard against double-labeling")
+        # Dante's guard checked "[Novel]" while it appended "(Novel)", so the label checked must be the one added.
+        guard = "\n".join(lines[max(0, at - 10) : at]).replace(match.group(0), "")
+        if "ends_with" not in guard or '(Novel)"' not in guard:
+            note(path, f"line {at} appends ' (Novel)' without checking ends_with for that label; guard against double-labeling")
     for match in DEFAULT_KEY_FROM.finditer(text):
         if DEFAULT_KEY.search(match.group(0)):
             fail(path, f"line {line(match)} defaults a missing key in From; make it TryFrom with an error")
@@ -739,13 +740,16 @@ def check_naming(source: Path) -> None:
             elif uses(name) == 1:
                 note(path, f"line {line} fn {name} only calls {callee} and is used once; consider inlining it")
                 wrappers.add(name)
-    # kkantan on MangaKatana: a free helper in lib.rs goes inline in its one caller, or in helpers.rs.
-    lib = source / "src/lib.rs"
-    lib_text = lib.read_text() if lib.exists() else ""
-    for match in re.finditer(r"^(?:pub(?:\([^)]*\))? )?fn (\w+)", lib_text, re.M):
-        if match.group(1) not in wrappers and uses(match.group(1)) == 1:
-            line = lib_text.count("\n", 0, match.start()) + 1
-            note(lib, f"line {line} fn {match.group(1)} is a free function in lib.rs used once; inline it in its caller or move it to helpers.rs")
+    # kkantan on MangaKatana: a free helper beside the types goes inline in its one caller, or in helpers.rs.
+    for name in ("lib.rs", "models.rs"):
+        path = source / "src" / name
+        file_text = path.read_text() if path.exists() else ""
+        for match in re.finditer(r"^(?:pub(?:\([^)]*\))? )?fn (\w+)", file_text, re.M):
+            helper = match.group(1)
+            # serde names its functions in a string, so they can't be inlined.
+            if helper not in wrappers and uses(helper) == 1 and f'"{helper}"' not in code:
+                line = file_text.count("\n", 0, match.start()) + 1
+                note(path, f"line {line} fn {helper} is a free function in {name} used once; inline it in its caller or move it to helpers.rs")
 
 
 def check_rust(source: Path, single_language: bool) -> None:
@@ -887,8 +891,13 @@ def check_cargo(path: Path) -> None:
         fail(path, f"[profile.release] lacks {', '.join(missing)}, which every upstream source sets")
     if re.search(r"(?m)^chrono\s*=", text):
         note(path, "depends on chrono; reviewers favour aidoku's parse_date")
+    check_patch_versions(path)
+
+
+def check_patch_versions(path: Path) -> None:
+    """kkantan on COCOMIC: crates.io dependencies leave the patch version out, in templates too."""
     try:
-        manifest = tomllib.loads(text)
+        manifest = tomllib.loads(path.read_text())
     except tomllib.TOMLDecodeError:
         manifest = {}
     for section in ("dependencies", "dev-dependencies"):
@@ -1178,6 +1187,7 @@ def main() -> int:
     if args.base:
         for template in reviewed_templates(names, args.base):
             check_rust(ROOT / "templates" / template, False)
+            check_patch_versions(ROOT / "templates" / template / "Cargo.toml")
 
     for template in ("keyoapp", "mangathemesia", "iken"):
         if any(template in template_dependencies(SOURCES / name)

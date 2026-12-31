@@ -166,7 +166,8 @@ pub fn parse_path(params: &Params, url: &str) -> Option<(String, Option<String>)
 }
 
 pub fn novel_title(title: &str, novel: bool) -> String {
-	if novel && settings::label_novels() && !title.ends_with("[Novel]") {
+	let labelled = title.ends_with("(Novel)") || title.ends_with("[Novel]");
+	if novel && settings::label_novels() && !labelled {
 		format!("{title} (Novel)")
 	} else {
 		title.into()

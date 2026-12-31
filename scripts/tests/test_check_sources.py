@@ -804,6 +804,18 @@ class CardRuleTests(unittest.TestCase):
             checks.check_cargo(path)
             self.assertEqual(any('pins patch version' in n for n in checks.notes), noted, body)
 
+    def test_reviewed_template_patch_version_is_noted(self):
+        template = checks.ROOT / 'templates/theme'
+        (template / 'src').mkdir(parents=True)
+        for version, noted in [('1.0.105', True), ('1.0', False)]:
+            checks.notes.clear()
+            (template / 'Cargo.toml').write_text(f'[dependencies]\nserde_json = "{version}"\n')
+            with patch.object(checks, 'reviewed_templates', return_value=['theme']), \
+                    patch.object(checks, 'changed_sources', return_value=[]), \
+                    patch('sys.argv', ['check-sources.py', '--repo', str(checks.ROOT), '--upstream', '--base', 'origin/main']):
+                checks.main()
+            self.assertEqual(any('pins patch version' in n for n in checks.notes), noted, version)
+
     def test_btreemap_is_noted_without_ordering_comment(self):
         path = self.source / 'src/lib.rs'
         for body, noted in [
@@ -846,6 +858,8 @@ class CardRuleTests(unittest.TestCase):
         for body, noted in [
             ('pub fn novel_label(title: String) -> String {\n\tformat!("{title} (Novel)")\n}\n', True),
             ('pub fn novel_label(title: String) -> String {\n\tif !title.ends_with("(Novel)") {\n\t\tformat!("{title} (Novel)")\n\t} else {\n\t\ttitle\n\t}\n}\n', False),
+            ('pub fn novel_label(title: String) -> String {\n\tif !title.ends_with("[Novel]") {\n\t\tformat!("{title} (Novel)")\n\t} else {\n\t\ttitle\n\t}\n}\n', True),
+            ('let labelled = ["(Novel)", "[Novel]"].iter().any(|suffix| title.ends_with(suffix));\nif !labelled {\n\ttitle.push_str(" (Novel)");\n}\n', False),
         ]:
             checks.notes.clear()
             checks.check_api_use(path, body)
@@ -950,7 +964,15 @@ class CardRuleTests(unittest.TestCase):
         _, notes = self.naming(once.replace('get(&chapter_url(k));', 'get(&chapter_url(k));\n\tget(&chapter_url(j));'))
         self.assertFalse(any('free function in lib.rs' in n for n in notes), notes)
         _, notes = self.naming(once, name='helpers.rs')
-        self.assertFalse(any('free function in lib.rs' in n for n in notes), notes)
+        self.assertFalse(any('free function in' in n for n in notes), notes)
+
+    def test_free_model_function_used_once_is_noted(self):
+        once = 'fn genre_name(slug: &str) -> String {\n\tslug.replace(\'-\', " ")\n}\n\nimpl From<Item> for Manga {\n\tfn from(item: Item) -> Self { genre_name(&item.genre) }\n}\n'
+        _, notes = self.naming(once, name='models.rs')
+        self.assertTrue(any('fn genre_name is a free function in models.rs used once' in n for n in notes), notes)
+        serde = '#[derive(Deserialize)]\nstruct Item {\n\t#[serde(deserialize_with = "number")]\n\tid: i32,\n}\n\nfn number(value: &str) -> i32 {\n\tvalue.trim().parse().unwrap_or(0)\n}\n'
+        _, notes = self.naming(serde, name='models.rs')
+        self.assertFalse(any('free function in' in n for n in notes), notes)
 
     def test_full_path_call_is_noted(self):
         _, notes = self.naming('fn new() -> Self {\n\tSelf { seed: aidoku::imports::std::current_date() }\n}\n')

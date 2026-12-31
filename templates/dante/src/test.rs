@@ -230,12 +230,12 @@ fn review_settings_reach_every_home_row() {
 		entry(series("book", "novel", &[])).card(BASE_URL).title,
 		"book (Novel)"
 	);
-	assert_eq!(
-		entry(series("Book [Novel]", "novel", &[]))
-			.card(BASE_URL)
-			.title,
-		"Book [Novel]"
-	);
+	for title in ["Book [Novel]", "Book (Novel)"] {
+		assert_eq!(
+			entry(series(title, "novel", &[])).card(BASE_URL).title,
+			title
+		);
+	}
 }
 
 #[aidoku_test]

@@ -478,3 +478,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - PR titles and bodies now have templates read from the owner's own 81 PRs, kept apart from the
   review reply format.
+
+## [2026-12-31] update | operations/source-checks
+
+- The novel-label note wants a guard for the label it adds, patch versions are read in reviewed
+  templates, and single-use helpers are noted in `models.rs`. [[source-checks]] [[dante]]

@@ -309,10 +309,13 @@ without a width, and an Option that is unwrapped and wrapped again
 > passes, for pasted links) and a `.filter(|url| !url.is_empty())` that may drop page links.
 > Merged sources hit each one (6, 4, 2, 14 and 6 on 2026-12-04), so they stay notes. The
 > empty-query failure now matches `query.map(str::trim)`, which its old pattern skipped.
-> `check_api_use` also notes `BTreeMap` without an ordering comment (`scripts/check-sources.py:578`,
+> `check_api_use` also notes `BTreeMap` without an ordering comment (`scripts/check-sources.py:583`,
 > from kkantan's `aidoku::HashMap` suggestion on [[atsumaru]]) and appending `' (Novel)'` without an
-> `ends_with` guard (`scripts/check-sources.py:589`, from [[madara-template]]), while `check_cargo`
-> notes three-part patch versions on crates.io dependencies (`scripts/check-sources.py:894`).
+> `ends_with` guard for that label (`scripts/check-sources.py:594`, from [[madara-template]]; [[dante]]
+> guarded `[Novel]` and appended `(Novel)`), while `check_patch_versions` notes three-part patch
+> versions on crates.io dependencies (`scripts/check-sources.py:909`), in reviewed templates too.
+> `check_naming` notes a free function used once in `lib.rs` or `models.rs`, except one serde names
+> in a string; 14 merged sources keep one in `models.rs`, so that half stays a suggestion.
 
 > ⚠️ A template consumer's `lib.rs` that hands the template `""` gets a note
 > (`scripts/check-sources.py`): the obsidian consumers once used it for "no heading" and "no
