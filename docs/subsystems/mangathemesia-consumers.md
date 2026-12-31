@@ -103,6 +103,14 @@ and `/series` path. Hades Scans, in maintenance on 2026-11-08, has no crate yet.
 > found nothing instead of failing. The source overrides `get_manga_update` to read `#lgs` and errors
 > when that is missing (`fix/en.lagoonscans`, version 5).
 
+> ⚠️ Keep a layout only one site has in that source. On 2026-12-31 each opt-in layout module in a merged
+> template had two to seven users, while seven of 129 template consumers override search or details
+> themselves (`vi.zettruyen`, `vi.dilib` and `en.readcomicsonline` among them). `fix/mangathemesia`
+> holds a working version of Lagoon's fix as a template module, for if a second site shows this layout.
+
+> ⚠️ Lagoon writes eight genres in lowercase (`action`, `murim`). The app matches a tapped tag to a
+> filter option by exact spelling, so the source capitalises them in both places.
+
 > ⚠️ Lagoon's library page filters one file in the browser, `/wp-content/uploads/lagoon/all.js`, so
 > the source does too. `/manga/` ignores text, and `/?s=` ignores filters, so neither can combine
 > them. The file is cached for up to 12 hours per address; keep the `t` parameter the site adds,

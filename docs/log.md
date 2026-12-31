@@ -468,3 +468,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - Every sort the site has, which way Popularity runs, the filters that take one value, and how to read
   the site now that it challenges the sandbox. [[yaoime]]
+
+## [2026-12-31] update | subsystems/mangathemesia-consumers
+
+- When a site's own layout belongs in its source rather than the template, and Lagoon's lowercase
+  genres. [[mangathemesia-consumers]]
