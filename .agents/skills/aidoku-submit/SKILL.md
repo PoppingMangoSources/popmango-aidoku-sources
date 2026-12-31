@@ -45,6 +45,9 @@ If a branch is contaminated, preserve it and use `--rebuild --from <saved-ref>`.
 cherry-pick a commit that includes README, workflow or unrelated source changes. Keep
 the backup until the reconstructed source has been tested and the person no longer needs it. The person opens the PR; do not open it unless asked.
 
+Draft its title and body from [pr-bodies.md](references/pr-bodies.md): one template for each kind of
+PR, in the owner's own style. The reply format in section 3 is for review replies, not bodies.
+
 Before opening it, reread the reviews AGENTS.md / CLAUDE.md §13 lists and predict kkantan's comments.
 An independent source rewrite that leaves a template gets its own PR, even if it began in
 the template update. Keep only compilation/minimum-version compatibility with the shared

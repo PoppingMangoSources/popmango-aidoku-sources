@@ -473,3 +473,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - When a site's own layout belongs in its source rather than the template, and Lagoon's lowercase
   genres. [[mangathemesia-consumers]]
+
+## [2026-12-31] update | aidoku-submit
+
+- PR titles and bodies now have templates read from the owner's own 81 PRs, kept apart from the
+  review reply format.

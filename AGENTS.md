@@ -75,8 +75,10 @@ rest of this file still applies, so read each section before the work it covers.
   never `claude/`. Pushes to a PR branch use `--force-with-lease=<ref>:<sha>`. Fold updates
   into the requested commit structure by default; a new-source PR stays one commit unless
   the owner explicitly requests separate commits. Force-pushing alone does not squash history.
-- Don't open or post on a PR, and don't resolve review threads; draft the text for the person,
-  in the owner's reply format (`aidoku-submit`: a bolded source or topic, a colon, lowercase prose).
+- Don't open or post on a PR, and don't resolve review threads; draft the text for the person.
+  Replies use the owner's reply format (`aidoku-submit`: a bolded source or topic, a colon, lowercase
+  prose). PR titles and bodies follow
+  [`pr-bodies.md`](.claude/skills/aidoku-submit/references/pr-bodies.md), in normal sentences.
 - Refer to kkantan, and anyone whose pronouns aren't stated, as they/them: in chat replies,
   summaries and drafts as well as files.
 - A mechanical rule that slipped goes into `check-sources.py` with a test, in the same commit

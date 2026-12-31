@@ -235,6 +235,7 @@ upstream, is reviewed and is updated after a merge.
   closed on. Recovering means a leased push back to that commit, which the HarnessKit
   plugin's force-push hook blocks in this environment, so the person opened #926 from the
   same branch instead. A contributor cannot delete a PR; a closed duplicate stays closed.
+- Draft titles and bodies from [pr-bodies.md](../../aidoku-submit/references/pr-bodies.md).
 - A PR body drifts as review rounds change the source: re-read it against the final
   behaviour before each push and hand the person the corrected text (WebNex's body still
   described a removed single-request Discover).
