@@ -2,7 +2,7 @@
 title: MangaThemesia consumers
 type: subsystem
 created: 2026-11-07
-updated: 2026-12-26
+updated: 2026-12-31
 sources:
   - code: templates/mangathemesia/src/imp.rs
   - code: templates/mangathemesia/src/helpers.rs
@@ -96,6 +96,18 @@ and `/series` path. Hades Scans, in maintenance on 2026-11-08, has no crate yet.
 > 2026-12-26. It forwards deep paths such as `/manga/` there, but answers its own page for `/` and
 > `/?s=`, so a source pointed at it opens in a browser yet shows an empty home and search. Point the
 > source at the site the page's Start Reading button names.
+
+> ⚠️ Lagoon redesigned its series and library pages in December 2026 while home and the reader kept
+> the theme's markup, so home looked healthy as series opened with no chapters. The new series page
+> still has a `div.postbody`, but it holds Related Series, so the template's selectors matched it and
+> found nothing instead of failing. The source overrides `get_manga_update` to read `#lgs` and errors
+> when that is missing (`fix/en.lagoonscans`, version 5).
+
+> ⚠️ Lagoon's library page filters one file in the browser, `/wp-content/uploads/lagoon/all.js`, so
+> the source does too. `/manga/` ignores text, and `/?s=` ignores filters, so neither can combine
+> them. The file is cached for up to 12 hours per address; keep the `t` parameter the site adds,
+> which changes every five minutes, or new chapters show late. The file has no author or year, and
+> the site no longer offers them or Z-A, so those left `filters.json`.
 
 > ⚠️ Eva's images go through WordPress.com's proxy (`i1.wp.com/evascans.net/…`), which answers 404
 > to Python's and curl's default clients but 200 to a browser user agent, as the app sends. Fetch

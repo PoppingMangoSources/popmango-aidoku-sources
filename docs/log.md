@@ -460,4 +460,7 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - v5 on `fix/en.atsumaru` sends no user agent, after the site blocked every `AtsuAndroid` one. The
   testing reference and the review rules now say why the runner's 403 was the wrong evidence. [[atsumaru]]
+## [2026-12-31] update | subsystems/mangathemesia-consumers
 
+- Lagoon Scans redesigned its series and library pages, which emptied chapters and search. What the
+  new pages hold, and why the source filters the site's own list. [[mangathemesia-consumers]]
