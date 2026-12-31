@@ -464,3 +464,7 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - Lagoon Scans redesigned its series and library pages, which emptied chapters and search. What the
   new pages hold, and why the source filters the site's own list. [[mangathemesia-consumers]]
+## [2026-12-31] update | subsystems/yaoime
+
+- Every sort the site has, which way Popularity runs, the filters that take one value, and how to read
+  the site now that it challenges the sandbox. [[yaoime]]

@@ -2,7 +2,7 @@
 title: yaoi.me (multi.yaoime)
 type: subsystem
 created: 2026-11-17
-updated: 2026-11-20
+updated: 2026-12-31
 sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/046a7f2a6f93f99ba3566a09a42b1ec28dd57487/sources/multi.yaoime/src/lib.rs
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/046a7f2a6f93f99ba3566a09a42b1ec28dd57487/sources/multi.yaoime/src/browse.rs
@@ -21,7 +21,7 @@ verified_at: afbc5da
 ---
 
 yaoi.me is a Next.js site rendered on the server, so the source reads its HTML; the only JSON
-endpoint is the reader. The sandbox reaches it directly, and everything below was probed live
+endpoint is the reader. Everything below was probed live
 on 2026-11-17 unless marked. It merged upstream as #916 on 2026-11-21; the fork copy with its
 tests lives on `merged-sources` (main `046a7f2`), and later changes start from upstream's crate
 ([[archives]]).
@@ -65,8 +65,29 @@ page request (`SiteSettings::cookie`).
 ANDed; `tags` matches genre names too, which is why tapped tags go there), `type`, `status`,
 `content`, `demographic`, `yearFrom`/`yearTo`, `minChapters`/`maxChapters`, `minRating`/`maxRating`
 (0 to 100), `minPages`, `updatedWithin` (`1`, `7`, `30`, `90`, `365`), `anime=1`, `licensed=1`,
-`author`, `artist`, `sort` (`update`, `create`, `popular`, `rating`, `chapters`, `az`), `dir` and
-`page`. Sixty cards a page; the next page is a "Next" link in the page's `nav`.
+`author`, `artist`, `publisher`, `sort`, `dir` and `page`. Sixty cards a page; the next page is a "Next" link in the page's `nav`.
+
+The sort menu, checked live on 2026-12-31, is `relevance`, `az`, `update`, `create`, `random`,
+`popular`, `rating`, `chapters`, `pages`, `year`, `volumes` and `pubstart`. A search with text opens
+on `relevance`; without text the site falls back to `update`. Version 2 (`fix/multi.yaoime`) offers
+them all in that order.
+
+> ⚠️ `popular` sorts by rank, so `asc` is the most popular, and version 1 sent `desc` and listed the
+> least popular titles. Without `dir` the site starts every sort at its best end, so the source sends
+> `dir` only for a reversed sort: `desc` for `popular` and `az`, `asc` for the rest, and none for
+> `relevance` and `random`, which have no reverse.
+
+> ⚠️ `type`, `content`, `status` and `demographic` take one value; a comma list filters nothing. Keep
+> them single-choice filters. Several types or ratings go through `hiddenTypes` and `hiddenRatings`
+> in the settings cookie, as the Content settings do.
+
+`publisher` has no control in the site's panel, only a chip when a link sets it, but it narrows
+results (`Lezhin`: 761 of 47,758). The state also has a `source` value with no control or list of
+names, so the source leaves it out.
+
+> ⚠️ Since December 2026 the sandbox and the test runner get a Cloudflare challenge (403), so the
+> `live_` tests fail there. Read pages with Firecrawl (`rawHtml`); its links come back absolute, so
+> selectors such as `a.tile[href^='/series/']` need a page saved from a browser.
 
 Genres, tags and the year range come live from the browse page's data (`sources/multi.yaoime/src/filters.rs`),
 for the filters and for the Excluded Genres and Excluded Tags settings. The site sends no group
