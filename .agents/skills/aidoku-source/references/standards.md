@@ -793,6 +793,12 @@ Another assistant had edited both after they were first published; the owner's s
 | A list requested anew for each page, at an address that changes every five minutes ("I wonder if it's possible for the results to shift as we move on to page 4", #1042) | When the source cuts the pages out of one list itself, later pages use the list the first page opened with. Keep what names it in a `RefCell`, as merged `multi.lanraragi` keeps its offset. | R |
 | Viewers set from the site's types, though its "Manga" and "Comic" titles are long strips too ("we should probably just enforce the webtoon reading mode", #1042) | Open a chapter of each type before mapping types to viewers. When every type is a long strip, set `Viewer::Webtoon` for all. | R |
 
+### From the owner's app check (`en.mangahere`, January 1)
+
+| What was flagged | The rule | |
+|---|---|---|
+| Every home banner opened a 404: the site had removed the series and kept the banners ("it seems some of the banners on mangahere answer w this") | Open every series a banner or pinned row links before adding it, and keep a live test that does. Leave the row out when none open; don't request each card on every home load to filter it. | R |
+
 ## Product rules
 
 Commercial price, sale, discount and purchasing controls are omitted from source forms,

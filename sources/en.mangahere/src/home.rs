@@ -1,6 +1,6 @@
 use aidoku::{
-	Home, HomeComponent, HomeComponentValue, HomeLayout, HomePartialResult, Link, LinkValue,
-	Listing, MangaWithChapter, Result,
+	Home, HomeComponent, HomeComponentValue, HomeLayout, HomePartialResult, Link, Listing,
+	MangaWithChapter, Result,
 	alloc::{Vec, format},
 	imports::{html::Document, net::Request, std::send_partial_result},
 	prelude::*,
@@ -14,7 +14,7 @@ use crate::{
 	},
 };
 
-// Listing id and title of each row below the banners, in order.
+// Listing id and title of each row, in order.
 const ROWS: [(&str, &str); 6] = [
 	("hot", "Hot Manga Releases"),
 	("recommended", "Recommended"),
@@ -33,10 +33,6 @@ fn component(title: &str, value: HomeComponentValue) -> HomeComponent {
 }
 
 fn skeleton() -> HomeLayout {
-	let banners = HomeComponent {
-		value: HomeComponentValue::empty_image_scroller(),
-		..Default::default()
-	};
 	let rows = ROWS.into_iter().map(|(id, title)| {
 		let value = match id {
 			"latest" => HomeComponentValue::empty_manga_chapter_list(),
@@ -46,32 +42,8 @@ fn skeleton() -> HomeLayout {
 		component(title, value)
 	});
 	HomeLayout {
-		components: core::iter::once(banners).chain(rows).collect(),
+		components: rows.collect(),
 	}
-}
-
-fn banners(doc: &Document) -> Option<HomeComponent> {
-	let links: Vec<Link> = doc
-		.select(".index-banner-bar .swiper-slide")?
-		.filter_map(|slide| {
-			let mut manga = card(&slide)?;
-			Some(Link {
-				title: manga.title.clone(),
-				image_url: manga.cover.take(),
-				value: Some(LinkValue::Manga(manga)),
-				..Default::default()
-			})
-		})
-		.collect();
-	(!links.is_empty()).then(|| HomeComponent {
-		value: HomeComponentValue::ImageScroller {
-			links,
-			auto_scroll_interval: Some(5.0),
-			width: Some(340),
-			height: Some(149),
-		},
-		..Default::default()
-	})
 }
 
 fn row(doc: &Document, title: &str) -> Vec<Link> {
@@ -167,7 +139,7 @@ pub fn layout(home: Option<&Document>, latest: Option<&Document>) -> HomeLayout 
 		Some(component(title, value))
 	});
 	HomeLayout {
-		components: home.and_then(banners).into_iter().chain(rows).collect(),
+		components: rows.collect(),
 	}
 }
 

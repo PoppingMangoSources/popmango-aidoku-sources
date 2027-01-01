@@ -3,8 +3,8 @@
 use super::{
 	MangaHere,
 	helpers::{
-		BASE_URL, chapter_from_key, chapter_key, content_rating, manga_key, parse_date, search_url,
-		viewer,
+		BASE_URL, chapter_from_key, chapter_key, content_rating, manga_key, manga_url, parse_date,
+		request, search_url, viewer,
 	},
 	home::layout,
 	reader::{image_list, image_url, script_number, unpack},
@@ -14,7 +14,7 @@ use aidoku::{
 	ImageRequestProvider, LinkValue, Listing, ListingProvider, Manga, MangaStatus, Page,
 	PageContent, Source, Viewer,
 	alloc::{String, Vec, collections::BTreeSet, format, string::ToString, vec},
-	imports::{html::Html, std::current_date},
+	imports::{html::Html, net::Request, std::current_date},
 };
 use aidoku_test::aidoku_test;
 
@@ -215,7 +215,7 @@ fn review_home_order_and_page_sizes() {
 	})
 	.collect();
 	let home = Html::parse(format!(
-		"<div class=\"index-banner-bar\"><div class=\"swiper-slide\"><a href=\"/manga/b/\" title=\"Banner\"><img src=\"http://img/b.jpg\"></a></div></div>{rows}<div id=\"rank_list\"><div class=\"swiper-slide\">{}</div><div class=\"swiper-slide\">{}</div><div class=\"swiper-slide\">{}</div></div>",
+		"{rows}<div id=\"rank_list\"><div class=\"swiper-slide\">{}</div><div class=\"swiper-slide\">{}</div><div class=\"swiper-slide\">{}</div></div>",
 		item("week1"),
 		item("week2"),
 		item("month1")
@@ -228,19 +228,6 @@ fn review_home_order_and_page_sizes() {
 		.iter()
 		.map(|component| {
 			let (kind, size, names) = match &component.value {
-				HomeComponentValue::ImageScroller {
-					links,
-					width,
-					height,
-					..
-				} => {
-					assert_eq!((*width, *height), (Some(340), Some(149)));
-					assert_eq!(links[0].image_url.as_deref(), Some("https://img/b.jpg"));
-					assert!(
-						matches!(&links[0].value, Some(LinkValue::Manga(manga)) if manga.key == "b")
-					);
-					("banners", None, links[0].title.clone())
-				}
 				HomeComponentValue::Scroller { entries, .. } => {
 					("scroller", None, entries[0].title.clone())
 				}
@@ -276,7 +263,6 @@ fn review_home_order_and_page_sizes() {
 		})
 		.collect();
 	let expected = [
-		("", "banners", None, "Banner"),
 		("Hot Manga Releases", "scroller", None, "Hot Manga Releases"),
 		("Recommended", "scroller", None, "Recommended"),
 		("New Manga Releases", "scroller", None, "New Manga Releases"),
@@ -291,11 +277,10 @@ fn review_home_order_and_page_sizes() {
 #[aidoku_test]
 fn live_home() {
 	let home = MangaHere::new().get_home().unwrap();
-	assert_eq!(home.components.len(), 7);
+	assert_eq!(home.components.len(), 6);
 	for component in home.components {
 		let title = component.title.unwrap_or_default();
 		let count = match component.value {
-			HomeComponentValue::ImageScroller { links, .. } => links.len(),
 			HomeComponentValue::Scroller { entries, .. }
 			| HomeComponentValue::MangaList { entries, .. } => {
 				assert!(entries.iter().all(|link| link.subtitle.is_none()));
@@ -311,6 +296,34 @@ fn live_home() {
 		};
 		let least = if title == "Ranking (Weekly)" { 10 } else { 5 };
 		assert!(count >= least, "{title} has {count}");
+	}
+}
+
+// The site keeps linking some series after removing them.
+#[aidoku_test]
+fn live_home_series_open() {
+	let source = MangaHere::new();
+	let mut keys = BTreeSet::new();
+	for component in source.get_home().unwrap().components {
+		match component.value {
+			HomeComponentValue::Scroller { entries, .. }
+			| HomeComponentValue::MangaList { entries, .. } => {
+				for entry in entries {
+					let Some(LinkValue::Manga(manga)) = entry.value else {
+						panic!("{} is not a series", entry.title);
+					};
+					keys.insert(manga.key);
+				}
+			}
+			HomeComponentValue::MangaChapterList { entries, .. } => {
+				keys.extend(entries.into_iter().map(|entry| entry.manga.key));
+			}
+			_ => panic!("unexpected component"),
+		}
+	}
+	let requests = keys.iter().map(|key| request(&manga_url(key)).unwrap());
+	for (key, response) in keys.iter().zip(Request::send_all(requests)) {
+		assert_eq!(response.unwrap().status_code(), 200, "{key}");
 	}
 }
 

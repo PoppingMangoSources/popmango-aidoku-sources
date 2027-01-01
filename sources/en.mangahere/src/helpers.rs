@@ -12,7 +12,7 @@ use aidoku::{
 
 pub const BASE_URL: &str = "https://www.mangahere.cc";
 pub const MOBILE_URL: &str = "https://m.mangahere.cc";
-// The new mobile site has the home page's banners and the lists its rows link to.
+// The new mobile site has the lists its home rows link to.
 pub const HOME_URL: &str = "https://newm.mangahere.cc";
 const SORTS: [&str; 5] = ["", "?az", "?rating", "?latest", "?news"];
 

@@ -17,7 +17,7 @@ verified_at: 1f37911
 
 MangaHere is server-rendered HTML with no JSON API, and a sister site of [[mangatown]]. Three hosts
 serve it: `www.` for search, details and the desktop reader, `m.` for the scrolling reader, and
-`newm.` for the home page with its banners.
+`newm.` for the home page.
 
 ## Access
 
@@ -26,9 +26,13 @@ serve it: `www.` for search, details and the desktop reader, `m.` for the scroll
 
 ## Home
 
-The owner's order is in `ROWS` (`src/home.rs`), below the site's banners: Hot, Recommended, New,
+The owner's order is in `ROWS` (`src/home.rs`): Hot, Recommended, New,
 Latest Updates, Trending, Ranking (Weekly), with four a page for the last and for the updates.
-Banners measure 1080 by 473, shown at 340 by 149.
+
+> ⚠️ The site's banners are left out. On 2027-01-01 all seven series behind the five on `newm.` and
+> the five on `www.` answered 404 ("According to the requirement of the Copyright Party"), and the
+> owner hit it in the app. Their images date from 2019. The source's first version had them; open
+> each one before adding them back. `live_home_series_open` opens every series the home rows show.
 
 The ranking carousel holds the week's ten in its first two slides, then the month's and the total's.
 `/ranking/` opens with the same ten, so it is the row's "see all" list.
