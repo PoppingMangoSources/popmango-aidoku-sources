@@ -50,12 +50,14 @@ ending, whatever page it was copied from.
 
 ## Official chapters
 
+Not in the source: the owner took it out of the pull request for now (2027-01-01). The finished code is
+`scanlator` in `src/helpers.rs` at `cd0e0a0`, kept on `chore/en.mangago-before-rebuild-cd0e0a0e`.
+
 The site has no official flag. Uploaders write it in the chapter title ("Official Uncensored") or in
-their own name, so a chapter with the whole word, in brackets or not, is credited as
-`Cherumi (Official) ✓`. A chapter named "The Official Date" gets the tick too. That is the owner's
-call (2027-01-01): all 1,050 titles with the word in search results used it as a label. A list of
-label words had to be kept up by hand, and ticking only titles that start with the word missed 21 of
-them, mostly "Uncensored Official".
+their own name, and that code credits a chapter with the whole word as `Cherumi (Official) ✓`. All
+1,050 titles with the word in search results used it as a label. A list of label words had to be kept
+up by hand, and ticking only titles that start with the word missed 21 of them, mostly "Uncensored
+Official".
 
 > ⚠️ Keep it one name. The app's library counts compare the whole joined credit with the saved
 > uploader filter (`CoreDataManager+Chapter.swift`), so a second "Official" entry would miscount.
