@@ -415,13 +415,14 @@ class CardRuleTests(unittest.TestCase):
             ('link.attr("href").unwrap_or_default()', 'link.attr("href")?'),
             ('Ok(extract(&flight, KEY).unwrap_or_default())', 'extract(&flight, KEY).ok_or_else(|| error!("The site sent no series list"))'),
             ('.map(|chapter| Chapter { url: None, ..chapter.into() })\n.filter(|chapter: &Chapter| !chapter.locked)', '.filter(|chapter| !chapter.locked())\n.map(Chapter::from)'),
+            ('entries.sort_unstable_by_key(|entry| Reverse(entry.created()));', 'entries.sort_by_cached_key(|entry| Reverse(entry.created()));'),
             ('let key = self.key.borrow().clone();', 'let key = self.key.borrow().as_deref().map(str::len);'),
         ]:
             messages = {message for pattern, message in checks.REVIEW_NOTES if pattern.search(fails)}
             self.assertEqual(len(messages), 1, fails)
             self.assertTrue(any(messages.copy().pop() in item for item in self.api_use(fails)), fails)
             self.assertFalse(any(messages.copy().pop() in item for item in self.api_use(passes)), passes)
-        self.assertEqual(len(checks.REVIEW_NOTES), 13)
+        self.assertEqual(len(checks.REVIEW_NOTES), 14)
 
     def test_long_option_lists_are_noted(self):
         path = self.source / "res/filters.json"
@@ -580,6 +581,7 @@ class CardRuleTests(unittest.TestCase):
         self.assertEqual(len(checks.notes), 2)
         checks.notes.clear()
         checks.check_cards(self.path, 'let mut tags = names();\ntags.sort_unstable();\n')
+        checks.check_cards(self.path, 'let mut rows = list();\nrows.sort_by_cached_key(|row| row.date());\n')
         checks.check_cards(self.path, '// Stable, so equal ages keep the page order.\nrows.sort_by_key(|row| row.age);\n')
         self.assertEqual(checks.notes, [])
 

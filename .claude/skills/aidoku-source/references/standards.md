@@ -782,6 +782,17 @@ Another assistant had edited both after they were first published; the owner's s
 | A retry address added to every failed image ("is this okay to run on cover images as well or should it be limited to only page urls?", #970) | `get_image_request` and `process_page_image` can be handed covers and chapter thumbnails as well as pages. Limit a page-only rewrite or retry to the page endpoint's address. | R |
 | 1,728 tags in one filter ("the app appears to stutter loading them all in the filter menu sometimes", "sources like nhentai only use tags with at least a certain number of linked series", #989) | Capture each tag's series count and keep the tags with enough of them: NovelPing keeps 771 with 25 or more. `check-sources.py` notes a filter with more than 800 options; the longest merged one has 771. | N |
 
+### From #1033, #1035 and #1042 (`en.philiascans`, `dante`, `en.lagoonscans`, January 1)
+
+| What was flagged | The rule | |
+|---|---|---|
+| Hide Locked Chapters refreshed `content`, though Just Updated ignores it ("since changing this setting doesn't update the Just Updated component, I don't think refreshing content is necessary", #1033) | A setting read only for the chapter list or the reader has no `refreshes`. Keep `content` when home or a listing reads it, as `templates/dante` and `en.springtoons` do for locked chapters. | R |
+| Hot This Week sent `views` in the listing and `trending` in the sort menu (#1033) | One name, one value. When the site takes two values for the same list, read its script to see which its own menu sends, and use that one everywhere. | R |
+| Latest Updates showed only comics on home, and comics with novels once opened ("is it possible to adjust that?", #1035) | A listing opened from a home row holds the same kind of series as the row. Test each listing against what its row shows. | R |
+| `sort_unstable_by_key(\|entry\| Reverse(entry.created()))`, which parses a date at every comparison ("some sort of caching might be good for this so it only parses the created date once per entry", #1035) | Use `sort_by_cached_key` when the key parses a date or builds a value, as merged `en.flamecomics` does. A plain field needs no cache. `check-sources.py` notes it. | N |
+| A list requested anew for each page, at an address that changes every five minutes ("I wonder if it's possible for the results to shift as we move on to page 4", #1042) | When the source cuts the pages out of one list itself, later pages use the list the first page opened with. Keep what names it in a `RefCell`, as merged `multi.lanraragi` keeps its offset. | R |
+| Viewers set from the site's types, though its "Manga" and "Comic" titles are long strips too ("we should probably just enforce the webtoon reading mode", #1042) | Open a chapter of each type before mapping types to viewers. When every type is a long strip, set `Viewer::Webtoon` for all. | R |
+
 ## Product rules
 
 Commercial price, sale, discount and purchasing controls are omitted from source forms,

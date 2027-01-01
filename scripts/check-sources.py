@@ -381,6 +381,8 @@ REVIEW_NOTES = [
      "turns page data it could not find into an empty result; return an error, since the page changed (#1029)"),
     (re.compile(r"\.filter\(\|\w+: &Chapter\||\.map\((?:Chapter::from|Into::<Chapter>::into)\)\s*\.filter\("),
      "filters chapters after building them; filter the site's own records first (#1031)"),
+    (re.compile(r"\.sort(?:_unstable)?_by_key\(\|\w+\|\s*(?:(?:core::cmp::)?Reverse\()?\w+\.(?!to_lowercase)\w+\(\)"),
+     "sorts by a method that runs for every comparison; use sort_by_cached_key when it parses a date or builds a value (#1035)"),
 ]
 
 
@@ -448,7 +450,7 @@ def check_cards(path: Path, text: str) -> None:
 # Vortex Scans set 1920 (iken review); an image scroller wider than the phone loads oversized images
 BANNER_WIDTH = re.compile(r"\b(?:banner_)?width:\s*Some\((\d+)\)")
 # `if let Some(query) = query { qs.push("search", Some(&query)) }` (kkantan, #908 and #905)
-STABLE_SORT = re.compile(r"\.sort(\(\)|_by\(|_by_key\(|_by_cached_key\()")
+STABLE_SORT = re.compile(r"\.sort(\(\)|_by\(|_by_key\()")
 QUERY_APPEND = re.compile(r'format!\("[^"\n]*\{([a-z_][a-z0-9_]*)\}\?')
 OPTIONAL_REWRAP = re.compile(r"if let Some\((\w+)\) = \1 \{\n[^\n]*\bSome\(&?\1\)")
 OPTION_PUSH = re.compile(r'\.(?:push|push_encoded|set)\(\s*"([^"]+)",\s*([a-z_]\w*)(?:\.as_deref\(\))?\s*\)')
