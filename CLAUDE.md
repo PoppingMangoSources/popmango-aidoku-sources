@@ -195,6 +195,8 @@ somewhere.
 | Temple Scan | [`docs/subsystems/templescan.md`](docs/subsystems/templescan.md) |
 | MangaPill | [`docs/subsystems/mangapill.md`](docs/subsystems/mangapill.md) |
 | MangaKatana | [`docs/subsystems/mangakatana.md`](docs/subsystems/mangakatana.md) |
+| MangaTown | [`docs/subsystems/mangatown.md`](docs/subsystems/mangatown.md) |
+| MangaHere | [`docs/subsystems/mangahere.md`](docs/subsystems/mangahere.md) |
 | Mangago | [`docs/subsystems/mangago.md`](docs/subsystems/mangago.md) |
 
 ---

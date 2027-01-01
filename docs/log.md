@@ -509,3 +509,7 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - Merged upstream as #1028 and #1032; last copies on `merged-sources` from main `34b65d9`.
   [[archives]], [[mangahub]] and [[springtoons]] updated.
+
+## [2027-01-01] create | MangaTown and MangaHere
+
+- New pages for the reworked `en.mangatown` and the new `en.mangahere`. [[mangatown]], [[mangahere]]

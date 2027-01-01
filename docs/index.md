@@ -30,6 +30,8 @@ traps found in them. It grows as work touches new areas.
 - Working on Temple Scan: [[templescan]] (archived)
 - Working on MangaPill: [[mangapill]]
 - Working on MangaKatana: [[mangakatana]]
+- Working on MangaTown: [[mangatown]]
+- Working on MangaHere: [[mangahere]]
 - Working on MangaHub from upstream: [[mangahub]]
 - Working on Mangago: [[mangago]]
 - Working on Myth Toons or Ophelia Scans (the dante template): [[dante]]
@@ -78,6 +80,8 @@ _(none yet)_
 - [[mangapill]] -- MangaPill's legacy v3 continuity, unpaged listings, combined search, viewer mapping and Group N chapter labels
 - [[mangago]] -- Mangago's phone and desktop layouts, home rows and the sort it ignores (upstream only)
 - [[mangakatana]] -- MangaKatana's legacy v4 key migration, throttle recovery, single-select status, tag normalization and inline reader scripts
+- [[mangatown]] -- MangaTown's home rows and their lists, search against directory, and the page-by-page reader
+- [[mangahere]] -- MangaHere's three hosts, age cookie, image referer, packed readers and withheld chapters
 
 ## decisions
 
