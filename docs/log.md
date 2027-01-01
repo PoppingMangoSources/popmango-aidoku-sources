@@ -493,3 +493,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - Genre names are matched by their slug, and a checker note covers values cloned out of a
   `RefCell`, both from review. [[mangahub]] [[source-checks]]
+
+## [2027-01-01] update | subsystems/mangago
+
+- Corrected the claim that every chapter link ends in `/pg-1/`, and recorded the official credit and
+  the three reader fixes that must stay. [[mangago]]

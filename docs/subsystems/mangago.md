@@ -42,5 +42,23 @@ order is the owner's: New Manga, Week's Top, Featured Manga, Popular Manga, Late
 each genre's list. New Manga's authors, summary, genres and status are all in its list row, the
 status only as an icon (`manga_opened` or `manga_closed`) in the title's style.
 
-Every chapter key ends in `/pg-1/`, as all 714 chapter links in the saved pages do, so an opened
-link is given that ending as well.
+Chapter keys are the site's own links. Nearly all end in `/pg-1/`, so an opened link is given that
+ending, whatever page it was copied from.
+
+> ⚠️ A few chapters (`/nbt/<hash>/Ch0/`, `/bt/<id>/Ch0/`) end in `Ch0` instead, and that ending has to
+> be kept. The first version of this page said every link ends in `/pg-1/`, which was wrong.
+
+## Official chapters
+
+The site has no official flag. Uploaders write it in the chapter title ("Official Uncensored") or in
+their own name, so a chapter with that word is credited as `Cherumi (Official) ✓`.
+
+> ⚠️ Keep it one name. The app's library counts compare the whole joined credit with the saved
+> uploader filter (`CoreDataManager+Chapter.swift`), so a second "Official" entry would miscount.
+
+## Earlier fixes to keep
+
+- The image list can end in a comma, so blank entries are skipped.
+- The phone page's `imgsrcs` is missing pages, so the reader alone asks for the desktop page.
+- One `JsContext` serves a chapter's image keys, and a missing key fails the chapter rather than
+  dropping the page.
