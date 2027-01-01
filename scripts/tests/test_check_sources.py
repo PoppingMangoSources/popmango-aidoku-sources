@@ -1,6 +1,7 @@
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -853,6 +854,28 @@ class CardRuleTests(unittest.TestCase):
         with patch.object(checks, 'SOURCES', self.source.parent), \
                 patch.object(checks, 'git', side_effect=lambda command, *_: replies[command]):
             self.assertEqual(checks.reviewed_templates([self.source.name], 'origin/main'), ['edited', 'fresh', 'ours'])
+
+    def test_a_template_changed_only_on_the_base_is_not_reviewed(self):
+        """A review round on MangaHub failed on MangaReader, which upstream had changed meanwhile."""
+        def run(*command):
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false",
+                            "-c", "core.hooksPath=/dev/null", *command], cwd=checks.ROOT, check=True, capture_output=True)
+
+        def change(name, text):
+            path = checks.ROOT / "templates" / name / "src/lib.rs"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+            run("add", "templates")
+            run("commit", "-m", name)
+
+        run("init", "-b", "base")
+        change("theirs", "one")
+        run("checkout", "-b", "work")
+        change("edited", "one")
+        run("checkout", "base")
+        change("theirs", "two")
+        run("checkout", "work")
+        self.assertEqual(checks.reviewed_templates([], "base"), ["edited"])
 
     def test_novel_suffix_without_ends_with_is_noted(self):
         path = self.source / 'src/helpers.rs'

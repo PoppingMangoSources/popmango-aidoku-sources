@@ -58,9 +58,9 @@ def template_dependencies(source: Path) -> set[str]:
 
 
 def reviewed_templates(names: list[str], base: str) -> list[str]:
-    """Templates held to the source rules: changed since the base, uncommitted work included, or
-    ours alone and used by a named source. Upstream's untouched ones keep their backlog out."""
-    changed = (git("diff", "--name-only", base, "--", "templates")
+    """Templates held to the source rules: changed since leaving the base, uncommitted work included,
+    or ours alone and used by a named source. Upstream's untouched ones keep their backlog out."""
+    changed = (git("diff", "--name-only", "--merge-base", base, "--", "templates")
                + git("ls-files", "--others", "--exclude-standard", "--", "templates")).splitlines()
     templates = {Path(name).parts[1] for name in changed if len(Path(name).parts) > 2}
     try:

@@ -10,7 +10,7 @@ sources:
   - code: .claude/skills/aidoku-archive/SKILL.md
   - code: scripts/sync-agent-docs.py
   - code: scripts/agent-hooks.py
-verified_at: 4dbe229
+verified_at: bc1191f
 ---
 
 # ADR: a short hub, three workflow skills and one shared reference set

@@ -171,7 +171,9 @@ JSON, the icon, the Rust rules, constant naming, then the README row and the ver
 (`scripts/check-sources.py:1171`), so a drifted `AGENTS.md` fails here too.
 
 With `--base`, `reviewed_templates` adds templates to the per-file Rust rules: every one changed since
-the base, uncommitted and untracked files included, and any a named source uses that upstream lacks.
+leaving the base, uncommitted and untracked files included, and any a named source uses that upstream
+lacks. A template only upstream changed since then is not this branch's (MangaHub's review round failed
+on MangaReader that way).
 `scripts/verify-source.sh` lints a template on its own when upstream lacks it or its `src` differs.
 
 > ⚠️ Both exist because of Dante. The template rules used to read committed changes only, so a review
