@@ -31,6 +31,7 @@ traps found in them. It grows as work touches new areas.
 - Working on MangaPill: [[mangapill]]
 - Working on MangaKatana: [[mangakatana]]
 - Working on MangaHub: [[mangahub]]
+- Working on Mangago: [[mangago]]
 - Working on Myth Toons or Ophelia Scans (the dante template): [[dante]]
 - Working on Paradise Scans, Philia Scans or Spring Toons: [[paradisescans]], [[philiascans]], [[springtoons]]
 
@@ -75,6 +76,7 @@ _(none yet)_
 - [[kagane]] -- Kagane's mirrors, chapter index, ratings and search body (upstream only)
 - [[atsumaru]] -- Atsumaru's Typesense search, feeds, ratings, deduplication and novel keys (upstream only)
 - [[mangapill]] -- MangaPill's legacy v3 continuity, unpaged listings, combined search, viewer mapping and Group N chapter labels
+- [[mangago]] -- Mangago's phone and desktop layouts, home rows and the sort it ignores (upstream only)
 - [[mangakatana]] -- MangaKatana's legacy v4 key migration, throttle recovery, single-select status, tag normalization and inline reader scripts
 
 ## decisions

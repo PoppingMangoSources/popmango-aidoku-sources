@@ -483,3 +483,13 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - The novel-label note wants a guard for the label it adds, patch versions are read in reviewed
   templates, and single-use helpers are noted in `models.rs`. [[source-checks]] [[dante]]
+
+## [2027-01-01] create | subsystems/mangago
+
+- Mangago's two page layouts, where each home row comes from, and the sort the site ignores.
+  [[mangago]]
+
+## [2027-01-01] update | subsystems/mangahub
+
+- Genre names are matched by their slug, and a checker note covers values cloned out of a
+  `RefCell`, both from review. [[mangahub]] [[source-checks]]
