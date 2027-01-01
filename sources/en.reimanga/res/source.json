@@ -2,7 +2,7 @@
 	"info": {
 		"id": "en.reimanga",
 		"name": "ReiManga",
-		"version": 6,
+		"version": 7,
 		"url": "https://reimanga.net",
 		"contentRating": 2,
 		"languages": [
@@ -12,16 +12,12 @@
 	},
 	"listings": [
 		{
-			"id": "latest",
-			"name": "Latest Update"
-		},
-		{
 			"id": "newest",
-			"name": "Newest"
+			"name": "New Manga"
 		},
 		{
-			"id": "viewed",
-			"name": "Most Viewed"
+			"id": "latest",
+			"name": "Latest Updates"
 		},
 		{
 			"id": "scored",
