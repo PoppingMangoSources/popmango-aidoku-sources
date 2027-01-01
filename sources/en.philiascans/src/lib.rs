@@ -106,11 +106,11 @@ impl Source for PhiliaScans {
 			manga.chapters = Some(
 				list.items
 					.into_iter()
+					.filter(|chapter| !hide_locked || !chapter.locked())
 					.map(|chapter| Chapter {
 						url: Some(format!("{BASE_URL}/series/{}/{}", manga.key, chapter.slug)),
 						..chapter.into()
 					})
-					.filter(|chapter: &Chapter| !hide_locked || !chapter.locked)
 					.collect(),
 			);
 		}

@@ -1,9 +1,9 @@
 use super::*;
 use crate::{
+	helpers::cards,
 	home::{Feeds, finished},
-	models::{Card, PageData},
+	models::{Card, ChapterItem, PageData},
 	reader::{decrypt, drop_banners, encrypted_size},
-	rsc::extract,
 };
 use aidoku::{ContentRating, MangaStatus, Viewer};
 use aidoku::{
@@ -105,9 +105,36 @@ fn review_home_keeps_the_requested_order() {
 #[aidoku_test]
 fn review_home_rows_come_from_their_own_sections() {
 	let home = r#"{"items":[1]},"freeToday":[{"slug":"a","title":"A","cover_url":null}],{"items":[{"slug":"x","title":"X"}]},{"id":"completed_series","data":{"items":[{"slug":"b","title":"B"}]}}"#;
-	let mut opened: Vec<Card> = extract(home, r#""freeToday":"#).unwrap();
+	let mut opened = cards(home, r#""freeToday":"#).unwrap();
 	assert_eq!(Manga::from(opened.remove(0)).key, "a");
-	assert_eq!(Manga::from(finished(home).remove(0)).key, "b");
+	assert_eq!(Manga::from(finished(home).unwrap().remove(0)).key, "b");
+}
+
+#[aidoku_test]
+fn review_a_changed_page_is_an_error() {
+	assert!(cards("{}", r#""freeToday":"#).is_err());
+	assert!(finished("{}").is_err());
+	assert!(finished(r#"{"id":"completed_series"}"#).is_err());
+	// A row the site has nothing for is empty, not broken
+	assert!(
+		cards(r#"{"freeToday":[]}"#, r#""freeToday":"#)
+			.unwrap()
+			.is_empty()
+	);
+}
+
+#[aidoku_test]
+fn review_only_chapters_to_buy_are_locked() {
+	let locked = |price: i32, purchased: bool| {
+		serde_json::from_str::<ChapterItem>(&format!(
+			r#"{{"slug":"chapter-1","number":"1","effectiveCoinPrice":{price},"purchased":{purchased}}}"#
+		))
+		.unwrap()
+		.locked()
+	};
+	assert!(locked(5, false));
+	assert!(!locked(5, true));
+	assert!(!locked(0, false));
 }
 
 #[aidoku_test]

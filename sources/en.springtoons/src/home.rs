@@ -109,7 +109,7 @@ impl Home for SpringToons {
 			Request::get(comics_url(trending, 1))?,
 		])
 		.into_iter();
-		let page = feed(responses.next()).map(|page: PageData| {
+		let page = feed(responses.next()).and_then(|page: PageData| {
 			page.nodes
 				.into_iter()
 				.map(|node| node.data)
@@ -117,7 +117,7 @@ impl Home for SpringToons {
 					data.first()
 						.is_some_and(|page| page.get("featured").is_some())
 				})
-				.unwrap_or_default()
+				.ok_or_else(|| error!("Spring Toons sent no home rows"))
 		});
 		let trending = feed(responses.next()).map(|results: ComicList| results.items);
 		let (page, trending) = match (page, trending) {

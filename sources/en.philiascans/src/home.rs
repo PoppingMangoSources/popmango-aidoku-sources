@@ -1,8 +1,7 @@
 use crate::{
 	PhiliaScans,
-	helpers::{api_request, flight, page_request, parse},
+	helpers::{api_request, cards, flight, page_request, parse},
 	models::{Card, CardList},
-	rsc::extract,
 };
 use aidoku::{
 	Home, HomeComponent, HomeComponentValue, HomeLayout, Link, Listing, Manga, MangaWithChapter,
@@ -106,10 +105,11 @@ pub fn layout(feeds: Feeds) -> HomeLayout {
 	HomeLayout { components }
 }
 
-pub fn finished(home: &str) -> Vec<Card> {
-	home.split_once(r#""id":"completed_series""#)
-		.and_then(|(_, section)| extract(section, r#""items":"#))
-		.unwrap_or_default()
+pub fn finished(home: &str) -> Result<Vec<Card>> {
+	let (_, section) = home
+		.split_once(r#""id":"completed_series""#)
+		.ok_or_else(|| error!("Philia Scans sent no finished series"))?;
+	cards(section, r#""items":"#)
 }
 
 impl Home for PhiliaScans {
@@ -129,29 +129,27 @@ impl Home for PhiliaScans {
 				.and_then(|response| Ok(response?))
 		};
 		let mut failure = None;
-		let mut page = |response: Result<_>| {
-			response.and_then(flight).unwrap_or_else(|error| {
+		let mut keep = |row: Result<Vec<Card>>| {
+			row.unwrap_or_else(|error| {
 				failure = Some(error);
-				Default::default()
+				Vec::new()
 			})
 		};
-		let mut cards =
-			|response| extract::<Vec<Card>>(&page(response), r#""items":"#).unwrap_or_default();
-		let hot = cards(next());
-		let free = cards(next());
-		let updated = cards(next());
-		let home = page(next());
-		let near = next()
-			.and_then(parse::<CardList>)
-			.map(|list| list.items)
-			.unwrap_or_default();
+		let list = |response: Result<_>| cards(&flight(response?)?, r#""items":"#);
+		let hot = keep(list(next()));
+		let free = keep(list(next()));
+		let updated = keep(list(next()));
+		let (opened, finished) = match next().and_then(flight) {
+			Ok(home) => (cards(&home, r#""freeToday":"#), finished(&home)),
+			Err(error) => (Err(error), Ok(Vec::new())),
+		};
 		let layout = layout(Feeds {
 			hot,
 			free,
 			updated,
-			opened: extract(&home, r#""freeToday":"#).unwrap_or_default(),
-			finished: finished(&home),
-			near,
+			opened: keep(opened),
+			finished: keep(finished),
+			near: keep(next().and_then(parse::<CardList>).map(|list| list.items)),
 		});
 		match failure {
 			Some(error) if layout.components.is_empty() => Err(error),

@@ -49,19 +49,23 @@ pub fn flight(response: Response) -> Result<String> {
 	checked(response)?.get_string()
 }
 
+pub fn cards(flight: &str, property: &str) -> Result<Vec<Card>> {
+	extract(flight, property).ok_or_else(|| error!("Philia Scans sent no series list"))
+}
+
 pub fn browse_page(mut qs: QueryParameters, page: i32) -> Result<MangaPageResult> {
 	// The site redirects its first page to the address without a number
 	if page > 1 {
 		qs.push_encoded("page", Some(&page.to_string()));
 	}
 	let flight = flight(page_request(&format!("/all-mangas?{qs}"))?.send()?)?;
-	let Some(cards) = extract::<Vec<Card>>(&flight, r#""items":"#) else {
-		bail!("Philia Scans sent no series list");
-	};
 	Ok(MangaPageResult {
 		has_next_page: extract::<i32>(&flight, r#""totalPages":"#)
 			.is_some_and(|pages| page < pages),
-		entries: cards.into_iter().map(Into::into).collect(),
+		entries: cards(&flight, r#""items":"#)?
+			.into_iter()
+			.map(Into::into)
+			.collect(),
 	})
 }
 

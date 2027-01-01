@@ -135,14 +135,20 @@ impl Series {
 	}
 }
 
+impl ChapterItem {
+	pub fn locked(&self) -> bool {
+		self.effective_coin_price > 0 && !self.purchased
+	}
+}
+
 impl From<ChapterItem> for Chapter {
 	fn from(chapter: ChapterItem) -> Self {
 		Chapter {
+			locked: chapter.locked(),
 			key: chapter.slug,
 			title: chapter.title.filter(|title| !title.is_empty()),
 			chapter_number: chapter.number.parse().ok(),
 			date_uploaded: chapter.published_at.as_deref().and_then(timestamp),
-			locked: chapter.effective_coin_price > 0 && !chapter.purchased,
 			..Default::default()
 		}
 	}
