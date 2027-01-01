@@ -29,8 +29,14 @@ fn live_search_pagination_sorts_and_clearing() {
 	let source = Target::new();
 	let first = source.get_search_manga_list(None, 1, Vec::new()).unwrap();
 	let second = source.get_search_manga_list(None, 2, Vec::new()).unwrap();
-	assert!(first.has_next_page && !first.entries.is_empty() && !second.entries.is_empty());
-	assert_ne!(first.entries[0].key, second.entries[0].key);
+	assert!(!first.entries.is_empty());
+	// A catalogue smaller than one page has no second page
+	if first.has_next_page {
+		assert!(!second.entries.is_empty());
+		assert_ne!(first.entries[0].key, second.entries[0].key);
+	} else {
+		assert!(first.entries.len() < 18 && second.entries.is_empty());
+	}
 	for manga in &first.entries {
 		assert!(!manga.key.is_empty() && !manga.title.trim().is_empty());
 		assert!(manga.description.is_none() && manga.tags.is_none() && manga.authors.is_none());

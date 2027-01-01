@@ -143,3 +143,10 @@ PR 999 (Arena Scans, `4ad48da`), PR 1010 (BaeToon, `9eb2ac8`) and PR 1011 (LGBTo
 - `en.baetoon`
 - `en.lgbtoon`
 - `en.webnex`
+
+## Orion Scans and Paradise Scans
+
+PR 998 (Orion Scans, with the Iken template update, `5692461`) merged into canonical upstream on 2026-12-27 and PR 1031 (Paradise Scans, `5642a71`) on 2027-01-01. The complete fork snapshot is main `f9c056d3c0f9e24783ead76bd545406b30243d53`, including both sources' tests. The Iken template stays on main for Aroe Scans; the copy here matches it. The template's own earlier tests are at main `56d5306e971cb47db1cc0ea9d3a08767d637fa64`, in `templates/iken/src/test.rs`.
+
+- `en.orionscans`
+- `en.paradisescans`
