@@ -252,6 +252,8 @@ fn review_search_matches_every_axis() {
 	assert!(!search(|s| s.excluded_genres = vec!["Age Gap".into()]));
 	assert!(search(|s| s.types = vec!["Manhwa".into(), "Novel".into()]));
 	assert!(!search(|s| s.types = vec!["Manhwa".into()]));
+	assert!(search(|s| s.novels = Some(true)));
+	assert!(!search(|s| s.novels = Some(false)));
 	assert!(search(|s| s.status = Some("ongoing".into())));
 	assert!(!search(|s| s.status = Some("completed".into())));
 	assert!(SearchParams::new(Some("BOO".into())).matches(&book));

@@ -106,7 +106,17 @@ fn review_home_rows_keep_the_requested_order() {
 #[aidoku_test]
 fn home_fills_every_row() {
 	let layout = source().get_home().unwrap();
-	assert_eq!(layout.components.len(), 8);
+	// The site empties its pinned list and its sale at times.
+	for (title, _) in OpheliaScans::new().params().home_rows {
+		assert!(
+			["Pinned Collection", "On Sale Now"].contains(title)
+				|| layout
+					.components
+					.iter()
+					.any(|component| component.title.as_deref() == Some(*title)),
+			"{title}"
+		);
+	}
 	for component in &layout.components {
 		let title = component.title.as_deref().unwrap();
 		match &component.value {
@@ -170,7 +180,10 @@ fn a_searched_genre_overrides_its_exclusion() {
 
 #[aidoku_test]
 fn listings_hold_what_they_name() {
-	assert_eq!(list("latest").len(), search(None, Vec::new()).entries.len());
+	let mut comics = search(None, Vec::new()).entries;
+	comics.retain(|manga| manga.key.starts_with("/manga/"));
+	assert!(!comics.is_empty());
+	assert_eq!(list("latest"), comics);
 	let completed = list("completed");
 	assert!(!completed.is_empty());
 	assert!(
@@ -181,7 +194,7 @@ fn listings_hold_what_they_name() {
 	let novels = list("novels");
 	assert!(!novels.is_empty());
 	assert!(novels.iter().all(|manga| manga.key.starts_with("/novel/")));
-	assert!(!list("sale").is_empty());
+	assert!(list("sale").len() < list("latest").len() + novels.len());
 }
 
 #[aidoku_test]

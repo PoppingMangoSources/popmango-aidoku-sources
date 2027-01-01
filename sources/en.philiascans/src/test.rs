@@ -202,6 +202,18 @@ fn review_pages_decrypt_and_plain_ones_pass_through() {
 }
 
 #[aidoku_test]
+fn review_listings_send_the_sort_menu_values() {
+	let source: serde_json::Value =
+		serde_json::from_str(include_str!("../res/source.json")).unwrap();
+	for listing in source["listings"].as_array().unwrap() {
+		assert!(
+			SORTS.contains(&listing["id"].as_str().unwrap()),
+			"{listing}"
+		);
+	}
+}
+
+#[aidoku_test]
 fn filters_and_sorts_reach_the_site() {
 	let first = search(vec![], 1);
 	assert!(first.has_next_page);

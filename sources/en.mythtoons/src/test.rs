@@ -105,7 +105,17 @@ fn review_home_rows_keep_the_requested_order() {
 #[aidoku_test]
 fn home_fills_every_row() {
 	let layout = source().get_home().unwrap();
-	assert_eq!(layout.components.len(), 7);
+	// The site empties its pinned list at times.
+	for (title, _) in MythToons::new().params().home_rows {
+		assert!(
+			*title == "Pinned Collection"
+				|| layout
+					.components
+					.iter()
+					.any(|component| component.title.as_deref() == Some(*title)),
+			"{title}"
+		);
+	}
 	for component in &layout.components {
 		let title = component.title.as_deref().unwrap();
 		match &component.value {
@@ -169,7 +179,10 @@ fn a_searched_genre_overrides_its_exclusion() {
 
 #[aidoku_test]
 fn listings_hold_what_they_name() {
-	assert_eq!(list("latest").len(), search(None, Vec::new()).entries.len());
+	let mut comics = search(None, Vec::new()).entries;
+	comics.retain(|manga| manga.key.starts_with("/manga/"));
+	assert!(!comics.is_empty());
+	assert_eq!(list("latest"), comics);
 	let completed = list("completed");
 	assert!(!completed.is_empty());
 	assert!(
