@@ -761,6 +761,13 @@ Another assistant had edited both after they were first published; the owner's s
 | Asking the owner whether a site behind a 403 can work, when browser navigation headers were enough (Temple Scan, Paradise Scans) | Try the steps in [patterns.md](patterns.md), "Requests a site refuses", first, and say which were tried. | R |
 | Atsumaru named the site's own Android app in its user agent, and the site blocked it twice within a week (v3, v4) | Leave the user agent out so the app sends its web view's, unless a device shows that one refused. A fixed one that every reader shares is easy to block, and the test runner's 403 is no evidence of what the app gets ([testing.md](testing.md)). | R |
 
+### From #1028 (`en.mangahub`, December 31)
+
+| What was flagged | The rule | |
+|---|---|---|
+| `self.access_key.borrow().clone()` before a later `borrow_mut` : "could you avoid the clone here with `as_deref` and then releasing it before the mutable borrow?" | Use the cached value inside its own statement, `let cached = self.key.borrow().as_deref().map(..);`, so the borrow ends at the semicolon and `borrow_mut` is free afterwards. `check-sources.py` notes `.borrow().clone()`, which no merged source has. | N |
+| Excluding "Super Power" also hid "superpower", because names and slugs were compared on letters alone ("there's both a "Super Power" genre and a "superpower" genre") | Turn a name into the site's own slug and compare that exactly, as merged `en.rinkocomics` does in `slugify`. Check the rule against every genre the site lists, and look for pairs that differ only in punctuation. | R |
+
 ## Product rules
 
 Commercial price, sale, discount and purchasing controls are omitted from source forms,

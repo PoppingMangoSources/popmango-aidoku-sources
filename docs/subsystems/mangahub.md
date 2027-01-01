@@ -2,7 +2,7 @@
 title: MangaHub (en.mangahub)
 type: subsystem
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2027-01-01
 sources:
   - code: sources/en.mangahub/src
   - code: sources/en.mangahub/res
@@ -26,7 +26,10 @@ Madara, and no other working site was found on its engine, so it is a standalone
 - When a text search finds nothing, the site asks again with `alt:true`, which searches
   alternative titles. The source does the same.
 - `latestPopular` and `latest` were never seen with a genre exclusion. With the excluded genres
-  setting on, the home query also asks for `genres` and drops those cards itself.
+  setting on, the home query also asks for `genres` and drops those cards itself. Those are
+  names, so each is turned into its slug first. All 148 slugs are the name in lowercase with every
+  run of other characters as one hyphen (`Emperor's daughte` is `emperor-s-daughte`), and
+  `super-power` and `superpower` are separate genres, so the comparison has to keep the hyphens.
 - The four home rows share one request through GraphQL aliases.
 
 ## Adult and yaoi

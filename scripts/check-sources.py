@@ -361,6 +361,8 @@ REVIEW_NOTES = [
      "checks every earlier tag before each push; collect them, then sort_unstable and dedup (#915)"),
     (re.compile(r"\b(\w+)\.reverse\(\);\s*(?:Ok\()?(?:let \w+[^=;]*= )?\1\s*\.into_iter\(\)"),
      "reverses a vector and then iterates it; use .rev() on the iterator (#908)"),
+    (re.compile(r"\.borrow\(\)\s*\.clone\(\)"),
+     "clones out of a RefCell; read it with as_deref or as_ref, and end that borrow before borrow_mut (#1028)"),
     (re.compile(r"\bfn (?!get_search_manga_list\b)\w+\([^)]*\bfilters: Vec<FilterValue>"),
      "takes the filters by value; take &[FilterValue] unless it consumes them (#948)"),
     (re.compile(r"\bfn \w*(?:date|time)\w*\(\s*\w+: (?:Option<)?String\b"),

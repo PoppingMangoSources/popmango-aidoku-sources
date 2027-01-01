@@ -136,6 +136,11 @@ fn review_excluded_genres_match_names_in_the_update_feeds() {
 	assert!(!has_genre(Some("Drama,Romance"), &excluded));
 	assert!(!has_genre(Some("Boys' Love"), &[]));
 	assert!(!has_genre(None, &excluded));
+
+	// The site lists both spellings as separate genres
+	let excluded = ["super-power".into()];
+	assert!(has_genre(Some("Drama, Super Power"), &excluded));
+	assert!(!has_genre(Some("Drama, superpower"), &excluded));
 }
 
 #[aidoku_test]

@@ -412,12 +412,13 @@ class CardRuleTests(unittest.TestCase):
             ('fn timestamp(date: Option<String>) -> Option<i64>', 'fn timestamp(date: &str) -> Option<i64>'),
             ('const ALLOWED_HOSTS: [&str; 1] = ["a.b"];', 'const IMAGE_HOSTS: [&str; 1] = ["a.b"];'),
             ('link.attr("href").unwrap_or_default()', 'link.attr("href")?'),
+            ('let key = self.key.borrow().clone();', 'let key = self.key.borrow().as_deref().map(str::len);'),
         ]:
             messages = {message for pattern, message in checks.REVIEW_NOTES if pattern.search(fails)}
             self.assertEqual(len(messages), 1, fails)
             self.assertTrue(any(messages.copy().pop() in item for item in self.api_use(fails)), fails)
             self.assertFalse(any(messages.copy().pop() in item for item in self.api_use(passes)), passes)
-        self.assertEqual(len(checks.REVIEW_NOTES), 10)
+        self.assertEqual(len(checks.REVIEW_NOTES), 11)
 
     def madara_consumer(self):
         (self.source / "src").mkdir()
