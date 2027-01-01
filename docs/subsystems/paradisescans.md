@@ -2,16 +2,22 @@
 title: Paradise Scans (en.paradisescans)
 type: subsystem
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2027-01-01
 sources:
-  - code: sources/en.paradisescans/src
-  - code: sources/en.paradisescans/res
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/f9c056d/sources/en.paradisescans/src/lib.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/f9c056d/sources/en.paradisescans/src/helpers.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/f9c056d/sources/en.paradisescans/src/home.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/f9c056d/sources/en.paradisescans/res/filters.json
   - ext: https://paradisescans.com
-verified_at: 3349c62b
+verified_at: f9c056d
 ---
 
 Paradise Scans (`paradisescans.com`) is its own site over a JSON API at `/api`. Everything here was
 read from the live API.
+
+It merged upstream as #1031 on 2027-01-01, and the crate with its tests moved to `merged-sources`
+([[archives]]). kkantan approved it with one suggestion that is not in the merged code: filter locked
+chapters before converting them. Include it in the next update.
 
 ## API
 

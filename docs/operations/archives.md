@@ -2,10 +2,10 @@
 title: Sources kept off main (merged-sources and dead-sources)
 type: operation
 created: 2026-11-20
-updated: 2026-12-30
+updated: 2027-01-01
 sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/tree/merged-sources
-verified_at: 1acf5a7
+verified_at: f9c056d
 ---
 
 A source leaves `main` once it is upstream, or while its upstream branch waits on review. Its
@@ -18,7 +18,7 @@ Toonz template with Toonz, Toonx, LewdManhwa and WebtoonClub, OniSaga, Rinko Com
 Temple Scan, the thirteen Madara sources from #940, Ken Scans and Rena Scans, the six Keyoapp
 sources from #950 and MangaKatana, MangaPill, NovelDex and DesireScans, MadaraDex and Marmota
 Comics, the reworked Toonkotsu, and the readnovelfull template with FreeWebNovel, NovelFull and
-NovelPing, Aster Scans, Arena Scans, BaeToon and LGBToon),
+NovelPing, Aster Scans, Arena Scans, BaeToon, LGBToon, Orion Scans and Paradise Scans),
 so they can be read and
 tested in one place.
 
@@ -91,12 +91,12 @@ and push gates reject incomplete preservation. Archive branches do not publish p
 | `en.webtoonclub` | merged (#927) | `9f4bbf5` | `merged-sources`; template on `main`, maintenance from upstream | section 3, `docs/subsystems/toonz.md` |
 | `multi.onisaga` | merged (#934) | `8d573cae` | `merged-sources`; maintenance from upstream | section 3, [[onisaga]] |
 | `en.rinkocomics` | merged (#935) | `8d573cae` | `merged-sources`; maintenance from upstream | section 3, [[rinkocomics]] |
-| `en.templescan` | merged (#936) | `8d573cae` | `merged-sources`; maintenance from upstream | section 3, [[templescan]] |
+| `en.templescan` | merged (#936, site redesign fix #1029) | `8d573cae` | `merged-sources`; maintenance from upstream | section 3, [[templescan]] |
 | `en.bunmanga` | merged (#940) | `bbc09e0` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[madara-template]] |
 | `en.cocomic` | merged (#940) | `bbc09e0` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[madara-template]] |
 | `en.gourmetscans` | merged (#940) | `bbc09e0` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[madara-template]] |
 | `en.ksgroupscans` | merged (#940) | `bbc09e0` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[madara-template]] |
-| `en.mangafree` | merged (#940) | `bbc09e0` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[madara-template]] |
+| `en.mangafree` | merged (#940, rebrand #1030) | `bbc09e0` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[madara-template]] |
 | `en.mangamaniacs` | merged (#940) | `bbc09e0` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[madara-template]] |
 | `en.mangaowlio` | merged (#940) | `bbc09e0` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[madara-template]] |
 | `en.mangasushi` | merged (#940) | `bbc09e0` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[madara-template]] |
@@ -124,6 +124,8 @@ and push gates reject incomplete preservation. Archive branches do not publish p
 | `en.arenascans` | merged (#999) | `1acf5a7` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[mangathemesia-consumers]] |
 | `en.baetoon` | merged (#1010) | `1acf5a7` | `merged-sources`; maintenance from upstream | section 3 |
 | `en.lgbtoon` | merged (#1011) | `1acf5a7` | `merged-sources`; maintenance from upstream | section 3 |
+| `en.orionscans` | merged (#998) | `f9c056d` | `merged-sources`; template on `main`, maintenance from upstream | [[iken-template]] |
+| `en.paradisescans` | merged (#1031) | `f9c056d` | `merged-sources`; maintenance from upstream | section 3, [[paradisescans]] |
 
 A review round on an open branch restores the crate on `main` from its last copy
 (`git checkout <sha> -- sources/<id>` plus its README row), fixes and tests it there with a

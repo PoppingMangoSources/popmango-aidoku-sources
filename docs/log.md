@@ -498,3 +498,9 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - Corrected the claim that every chapter link ends in `/pg-1/`, and recorded the official credit and
   the three reader fixes that must stay. [[mangago]]
+
+## [2027-01-01] archive | Orion Scans and Paradise Scans
+
+- Merged upstream as #998 and #1031; last copies on `merged-sources` from main `f9c056d`. Iken stays
+  on `main` for Aroe Scans. [[archives]], [[paradisescans]] and [[iken-template]] updated.
+- Reread every comment on our 72 merged PRs. Four had no rule: #970, #989, #1029 and #1031 now do.

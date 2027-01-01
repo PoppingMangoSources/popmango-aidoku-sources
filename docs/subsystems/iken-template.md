@@ -2,7 +2,7 @@
 title: Iken template and consumers
 type: subsystem
 created: 2026-11-11
-updated: 2026-12-21
+updated: 2027-01-01
 sources:
   - code: templates/iken/src/lib.rs
   - code: templates/iken/src/models.rs
@@ -348,7 +348,8 @@ Ken Scans and Renascans moved to another API and now use [[obsidian]].
 
 ## Orion Scans and Aroe Scans (December 21)
 
-`en.orionscans` and `en.aroescans` are plain consumers on main with upstream's template. Their
+`en.aroescans` is a plain consumer on main with upstream's template; `en.orionscans` merged upstream
+in #998 and moved to `merged-sources` from main `f9c056d`. Their
 fork tests include the shared `templates/iken/src/source_test.rs`, restored from `merged-sources`.
 
 > ⚠️ Aroe's hero slider is the same Iken markup as Orion's but without the `mainSlider`

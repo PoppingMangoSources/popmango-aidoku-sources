@@ -2,7 +2,7 @@
 title: Temple Scan (en.templescan)
 type: subsystem
 created: 2026-11-28
-updated: 2026-12-28
+updated: 2027-01-01
 sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/en.templescan/src/helpers.rs
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/8d573caef0c94013b29631c57eca363650b95f56/sources/en.templescan/src/lib.rs
@@ -81,6 +81,11 @@ the check page in one would not unlock the other. If the check ever comes back w
 headers sent, that is where a fix has to start.
 
 ## Merge and archive (1 December 2026)
+
+The relaunched site's fix merged as #1029 (`ebef310`). kkantan approved it with one suggestion that is
+not in the merged code: `novels()` should return an error when the page has no series list, as
+`catalogue()` does. It also filters locked chapters after converting them. Include both in the next
+update.
 
 Merged upstream in #936 (`c728808c`) after dropping the early `if chapter.locked { bail!(..) }`
 guard in `get_page_list` (`[[source-checks]]` fails it). Preserved with `src/test.rs` at `8d573cae`

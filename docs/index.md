@@ -33,7 +33,7 @@ traps found in them. It grows as work touches new areas.
 - Working on MangaHub: [[mangahub]]
 - Working on Mangago: [[mangago]]
 - Working on Myth Toons or Ophelia Scans (the dante template): [[dante]]
-- Working on Paradise Scans, Philia Scans or Spring Toons: [[paradisescans]], [[philiascans]], [[springtoons]]
+- Working on Philia Scans or Spring Toons: [[philiascans]], [[springtoons]]; Paradise Scans from upstream: [[paradisescans]]
 
 ---
 
