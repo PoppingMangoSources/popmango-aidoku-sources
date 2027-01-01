@@ -108,13 +108,17 @@ and `/series` path. Hades Scans, in maintenance on 2026-11-08, has no crate yet.
 > themselves (`vi.zettruyen`, `vi.dilib` and `en.readcomicsonline` among them). `fix/mangathemesia`
 > holds a working version of Lagoon's fix as a template module, for if a second site shows this layout.
 
+> ⚠️ Lagoon's "Manga" and "Comic" titles are long strips like the rest, so every series opens in the
+> webtoon viewer (kkantan on #1042).
+
 > ⚠️ Lagoon writes eight genres in lowercase (`action`, `murim`). The app matches a tapped tag to a
 > filter option by exact spelling, so the source capitalises them in both places.
 
 > ⚠️ Lagoon's library page filters one file in the browser, `/wp-content/uploads/lagoon/all.js`, so
 > the source does too. `/manga/` ignores text, and `/?s=` ignores filters, so neither can combine
 > them. The file is cached for up to 12 hours per address; keep the `t` parameter the site adds,
-> which changes every five minutes, or new chapters show late. The file has no author or year, and
+> which changes every five minutes, or new chapters show late. Later pages reuse the first page's `t`,
+> or an update in between would shift the results. The file has no author or year, and
 > the site no longer offers them or Z-A, so those left `filters.json`.
 
 > ⚠️ Eva's images go through WordPress.com's proxy (`i1.wp.com/evascans.net/…`), which answers 404

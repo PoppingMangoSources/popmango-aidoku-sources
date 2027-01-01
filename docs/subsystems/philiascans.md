@@ -21,6 +21,7 @@ and the reader. Browsing has no working API, so it reads the page's flight data 
   script sets when a visitor opens the filters.
 - Home needs five requests: three lists, the front page for Opened Today and Finished and Loved,
   and `/api/home-feed/near-you`.
+- The site's script turns `views` into `trending`, which its menu names Hot This Week. Send `trending`.
 - New chapters start in early access, so Just Updated marks them locked instead of hiding them.
 - A page that no longer holds a row's data counts as an error (`cards` in `src/helpers.rs`). Home shows
   the rows that loaded and returns the error only when none did.

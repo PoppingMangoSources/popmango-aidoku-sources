@@ -2,7 +2,7 @@
 title: Dante template (en.mythtoons, en.opheliascans)
 type: subsystem
 created: 2026-12-30
-updated: 2026-12-30
+updated: 2027-01-01
 sources:
   - code: templates/dante
   - code: sources/en.mythtoons
@@ -36,6 +36,8 @@ on 174 other sources' domains found no third one; 35 of those refused or didn't 
   (Pinned Collection) and the ratings, views and sale feeds with the catalogue.
 - The top slider has no heading on the site. It shows the ten newest series, so its row is Newest,
   the name of the site's sort.
+- View All beside Latest Updates opens the site's list of comics only, so the `latest` listing leaves
+  novels out. They have their own listing.
 - Most newest chapters are locked. With Hide Locked Chapters on, a card shows its newest free one.
 
 ## Keys and pages
