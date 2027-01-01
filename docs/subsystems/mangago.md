@@ -51,12 +51,11 @@ ending, whatever page it was copied from.
 ## Official chapters
 
 The site has no official flag. Uploaders write it in the chapter title ("Official Uncensored") or in
-their own name, so such a chapter is credited as `Cherumi (Official) ✓`. About 1,000 chapter rows
-from search results (2027-01-01) only ever used it as a label: "Official Translation", "(Official
-Chapter) Uncensored", "Season 1 Finale Official". The part of the title holding it therefore has to
-be made of numbers and words starting as `RELEASE_WORDS` do, which leaves a chapter named "The
-Official Date" alone. A label with an unlisted word gets no tick; add how it starts, long enough not
-to catch a story word (`engl`, since `eng` would catch "Official Engagement").
+their own name, so a chapter with the whole word, in brackets or not, is credited as
+`Cherumi (Official) ✓`. A chapter named "The Official Date" gets the tick too. That is the owner's
+call (2027-01-01): all 1,050 titles with the word in search results used it as a label. A list of
+label words had to be kept up by hand, and ticking only titles that start with the word missed 21 of
+them, mostly "Uncensored Official".
 
 > ⚠️ Keep it one name. The app's library counts compare the whole joined credit with the saved
 > uploader filter (`CoreDataManager+Chapter.swift`), so a second "Official" entry would miscount.
