@@ -30,10 +30,10 @@ traps found in them. It grows as work touches new areas.
 - Working on Temple Scan: [[templescan]] (archived)
 - Working on MangaPill: [[mangapill]]
 - Working on MangaKatana: [[mangakatana]]
-- Working on MangaHub: [[mangahub]]
+- Working on MangaHub from upstream: [[mangahub]]
 - Working on Mangago: [[mangago]]
 - Working on Myth Toons or Ophelia Scans (the dante template): [[dante]]
-- Working on Philia Scans or Spring Toons: [[philiascans]], [[springtoons]]; Paradise Scans from upstream: [[paradisescans]]
+- Working on Philia Scans: [[philiascans]]; Paradise Scans or Spring Toons from upstream: [[paradisescans]], [[springtoons]]
 
 ---
 

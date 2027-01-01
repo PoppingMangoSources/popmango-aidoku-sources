@@ -5,7 +5,7 @@ created: 2026-11-20
 updated: 2027-01-01
 sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/tree/merged-sources
-verified_at: f9c056d
+verified_at: 34b65d9
 ---
 
 A source leaves `main` once it is upstream, or while its upstream branch waits on review. Its
@@ -18,7 +18,8 @@ Toonz template with Toonz, Toonx, LewdManhwa and WebtoonClub, OniSaga, Rinko Com
 Temple Scan, the thirteen Madara sources from #940, Ken Scans and Rena Scans, the six Keyoapp
 sources from #950 and MangaKatana, MangaPill, NovelDex and DesireScans, MadaraDex and Marmota
 Comics, the reworked Toonkotsu, and the readnovelfull template with FreeWebNovel, NovelFull and
-NovelPing, Aster Scans, Arena Scans, BaeToon, LGBToon, Orion Scans and Paradise Scans),
+NovelPing, Aster Scans, Arena Scans, BaeToon, LGBToon, Orion Scans, Paradise Scans,
+MangaHub and Spring Toons),
 so they can be read and
 tested in one place.
 
@@ -126,6 +127,8 @@ and push gates reject incomplete preservation. Archive branches do not publish p
 | `en.lgbtoon` | merged (#1011) | `1acf5a7` | `merged-sources`; maintenance from upstream | section 3 |
 | `en.orionscans` | merged (#998) | `f9c056d` | `merged-sources`; template on `main`, maintenance from upstream | [[iken-template]] |
 | `en.paradisescans` | merged (#1031) | `f9c056d` | `merged-sources`; maintenance from upstream | section 3, [[paradisescans]] |
+| `en.mangahub` | merged (#1028) | `34b65d9` | `merged-sources`; maintenance from upstream | section 3, [[mangahub]] |
+| `en.springtoons` | merged (#1032) | `34b65d9` | `merged-sources`; maintenance from upstream | section 3, [[springtoons]] |
 
 A review round on an open branch restores the crate on `main` from its last copy
 (`git checkout <sha> -- sources/<id>` plus its README row), fixes and tests it there with a

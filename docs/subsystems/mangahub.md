@@ -4,11 +4,19 @@ type: subsystem
 created: 2026-12-28
 updated: 2027-01-01
 sources:
-  - code: sources/en.mangahub/src
-  - code: sources/en.mangahub/res
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/34b65d9/sources/en.mangahub/res/filters.json
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/34b65d9/sources/en.mangahub/src/api.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/34b65d9/sources/en.mangahub/src/helpers.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/34b65d9/sources/en.mangahub/src/home.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/34b65d9/sources/en.mangahub/src/lib.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/34b65d9/sources/en.mangahub/src/models.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/34b65d9/sources/en.mangahub/src/settings.rs
   - ext: https://mangahub.io
-verified_at: eb1db93a
+verified_at: 34b65d9
 ---
+
+Merged upstream as #1028 and moved off `main`; the last copy is on `merged-sources`. Start any
+change from upstream's crate ([[archives]]).
 
 MangaHub (`mangahub.io`) is a React site over a GraphQL API at `POST /graphql`. It is not
 Madara, and no other working site was found on its engine, so it is a standalone source.

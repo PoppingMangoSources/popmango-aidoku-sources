@@ -504,3 +504,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 - Merged upstream as #998 and #1031; last copies on `merged-sources` from main `f9c056d`. Iken stays
   on `main` for Aroe Scans. [[archives]], [[paradisescans]] and [[iken-template]] updated.
 - Reread every comment on our 72 merged PRs. Four had no rule: #970, #989, #1029 and #1031 now do.
+
+## [2027-01-01] archive | MangaHub and Spring Toons
+
+- Merged upstream as #1028 and #1032; last copies on `merged-sources` from main `34b65d9`.
+  [[archives]], [[mangahub]] and [[springtoons]] updated.

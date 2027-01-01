@@ -2,13 +2,20 @@
 title: Spring Toons (en.springtoons)
 type: subsystem
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2027-01-01
 sources:
-  - code: sources/en.springtoons/src
-  - code: sources/en.springtoons/res
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/34b65d9/sources/en.springtoons/res/filters.json
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/34b65d9/sources/en.springtoons/src/helpers.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/34b65d9/sources/en.springtoons/src/home.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/34b65d9/sources/en.springtoons/src/lib.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/34b65d9/sources/en.springtoons/src/models.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/34b65d9/sources/en.springtoons/src/settings.rs
   - ext: https://springtoons.org
-verified_at: 3349c62b
+verified_at: 34b65d9
 ---
+
+Merged upstream as #1032 and moved off `main`; the last copy is on `merged-sources`. Start any
+change from upstream's crate ([[archives]]).
 
 Spring Toons (`springtoons.org`) is a SvelteKit site over a JSON API at
 `https://api.springtoons.org/api/v1`. Everything here was read from the live site.
