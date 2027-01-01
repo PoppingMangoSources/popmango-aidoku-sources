@@ -150,3 +150,10 @@ PR 998 (Orion Scans, with the Iken template update, `5692461`) merged into canon
 
 - `en.orionscans`
 - `en.paradisescans`
+
+## Spring Toons and MangaHub
+
+PR 1032 (Spring Toons, `0afb085`) and PR 1028 (MangaHub, `0d3c709`) merged into canonical upstream on 2027-01-01. The complete fork snapshot is main `34b65d92dc30278276fc2cadb0ffb3b1feb46713`, including both sources' tests.
+
+- `en.springtoons`
+- `en.mangahub`
