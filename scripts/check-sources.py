@@ -167,6 +167,10 @@ def check_commercial_control(path: Path, item: dict) -> None:
         fail(path, "commercial price/discount/purchase controls are omitted; chapter visibility controls remain supported")
 
 
+# kkantan asked for fewer than 1,728 on #989; the longest merged list has 771.
+MAX_OPTIONS = 800
+
+
 def check_filters_json(path: Path, rating: object = None) -> None:
     filters = check_json(path)
     if not isinstance(filters, list):
@@ -202,6 +206,8 @@ def check_filters_json(path: Path, rating: object = None) -> None:
             note(path, f"{name!r} lists every genre in lowercase; title-case the options and keep the site's values in ids, unless the site shows them lowercase")
         # VyManga's captured labels kept the site's line breaks, which the app drew as tall
         # chips floating over the next row of the genre grid.
+        if len(item.get("options", [])) > MAX_OPTIONS:
+            note(path, f"{name!r} has {len(item['options'])} options, which makes the filter menu stutter; keep those with enough series (#989)")
         spaced = [str(option) for option in item.get("options", []) if str(option) != " ".join(str(option).split())]
         if spaced:
             fail(path, f"{name!r} has options with line breaks or extra spaces ({spaced[0]!r}); collapse the whitespace in the names and keep the site's values in ids")
@@ -371,6 +377,10 @@ REVIEW_NOTES = [
      "lists allowed hosts or schemes; the app only sends links that match source.json (#917, #918)"),
     (re.compile(r"\.attr\(\"[^\"]+\"\)\s*\.unwrap_or_default\(\)"),
      "turns a missing attribute into an empty string; skip the item or keep the Option (#903)"),
+    (re.compile(r"\bextract\w*(?:::<[^;{}]*?>)?\([^;{}]*?\)\s*\.unwrap_or_default\(\)"),
+     "turns page data it could not find into an empty result; return an error, since the page changed (#1029)"),
+    (re.compile(r"\.filter\(\|\w+: &Chapter\||\.map\((?:Chapter::from|Into::<Chapter>::into)\)\s*\.filter\("),
+     "filters chapters after building them; filter the site's own records first (#1031)"),
 ]
 
 

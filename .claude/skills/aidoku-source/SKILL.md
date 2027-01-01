@@ -203,6 +203,8 @@ that shipped:
 - [ ] An Option goes straight to a callee that takes one (`if query.is_some() { qs.push("q", query.as_deref()) }`); no `if let Some(q) = q { push(.., Some(&q)) }`
 - [ ] No empty-query test, no neither-flag guard, no `!included.is_empty()` in a
       multi-select arm, no trait registered just to return `Unimplemented`
+- [ ] Page data that can't be found is an error, not an empty list (kkantan on #1029); chapters
+      are filtered as the site's records, before they are converted (kkantan on #1031)
 - [ ] A per-page failure fails the page list or leaves the page unprocessed, never drops it
 - [ ] Regexes compiled once in a `static`; fixed sets as arrays
 - [ ] `sort_unstable` (`_by`, `_by_key`) unless ties must keep their order, and then a comment

@@ -768,6 +768,20 @@ Another assistant had edited both after they were first published; the owner's s
 | `self.access_key.borrow().clone()` before a later `borrow_mut` : "could you avoid the clone here with `as_deref` and then releasing it before the mutable borrow?" | Use the cached value inside its own statement, `let cached = self.key.borrow().as_deref().map(..);`, so the borrow ends at the semicolon and `borrow_mut` is free afterwards. `check-sources.py` notes `.borrow().clone()`, which no merged source has. | N |
 | Excluding "Super Power" also hid "superpower", because names and slugs were compared on letters alone ("there's both a "Super Power" genre and a "superpower" genre") | Turn a name into the site's own slug and compare that exactly, as merged `en.rinkocomics` does in `slugify`. Check the rule against every genre the site lists, and look for pairs that differ only in punctuation. | R |
 
+### From #1029 and #1031 (`en.templescan`, `en.paradisescans`, January 1)
+
+| What was flagged | The rule | |
+|---|---|---|
+| `Ok(extract(&flight, r#""series":"#).unwrap_or_default())` on a page's data ("I would maybe return an error if the extraction fails, in case of an update in the future, instead of just unwrapping into an empty list", #1029) | When the page no longer holds the property, return an error naming what is missing. An empty array the site sent is still an empty list. Home keeps the rows that loaded and returns the error only when none did. `check-sources.py` notes it. | N |
+| `.map(\|chapter\| Chapter { ..chapter.into() }).filter(\|chapter: &Chapter\| ..)` ("it would be a little nicer to filter before parsing dates and all chapter field data", #1031) | Filter the site's own records, then convert what is left. When the lock takes more than one field, put it in a `locked()` method on the record and use it in both places, as merged `templates/iken` does. `check-sources.py` notes it. | N |
+
+### Missed earlier, from #970 and #989 (found rereading every merged PR, 2027-01-01)
+
+| What was flagged | The rule | |
+|---|---|---|
+| A retry address added to every failed image ("is this okay to run on cover images as well or should it be limited to only page urls?", #970) | `get_image_request` and `process_page_image` can be handed covers and chapter thumbnails as well as pages. Limit a page-only rewrite or retry to the page endpoint's address. | R |
+| 1,728 tags in one filter ("the app appears to stutter loading them all in the filter menu sometimes", "sources like nhentai only use tags with at least a certain number of linked series", #989) | Capture each tag's series count and keep the tags with enough of them: NovelPing keeps 771 with 25 or more. `check-sources.py` notes a filter with more than 800 options; the longest merged one has 771. | N |
+
 ## Product rules
 
 Commercial price, sale, discount and purchasing controls are omitted from source forms,

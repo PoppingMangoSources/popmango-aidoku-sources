@@ -413,13 +413,24 @@ class CardRuleTests(unittest.TestCase):
             ('fn timestamp(date: Option<String>) -> Option<i64>', 'fn timestamp(date: &str) -> Option<i64>'),
             ('const ALLOWED_HOSTS: [&str; 1] = ["a.b"];', 'const IMAGE_HOSTS: [&str; 1] = ["a.b"];'),
             ('link.attr("href").unwrap_or_default()', 'link.attr("href")?'),
+            ('Ok(extract(&flight, KEY).unwrap_or_default())', 'extract(&flight, KEY).ok_or_else(|| error!("The site sent no series list"))'),
+            ('.map(|chapter| Chapter { url: None, ..chapter.into() })\n.filter(|chapter: &Chapter| !chapter.locked)', '.filter(|chapter| !chapter.locked())\n.map(Chapter::from)'),
             ('let key = self.key.borrow().clone();', 'let key = self.key.borrow().as_deref().map(str::len);'),
         ]:
             messages = {message for pattern, message in checks.REVIEW_NOTES if pattern.search(fails)}
             self.assertEqual(len(messages), 1, fails)
             self.assertTrue(any(messages.copy().pop() in item for item in self.api_use(fails)), fails)
             self.assertFalse(any(messages.copy().pop() in item for item in self.api_use(passes)), passes)
-        self.assertEqual(len(checks.REVIEW_NOTES), 11)
+        self.assertEqual(len(checks.REVIEW_NOTES), 13)
+
+    def test_long_option_lists_are_noted(self):
+        path = self.source / "res/filters.json"
+        for count, noted in [(801, True), (771, False)]:
+            checks.notes.clear()
+            options = [f"Tag {number}" for number in range(count)]
+            path.write_text(json.dumps([{"type": "multi-select", "id": "tags", "isGenre": True, "canExclude": False, "options": options}], indent='\t') + '\n')
+            checks.check_filters_json(path)
+            self.assertEqual(any("stutter" in note for note in checks.notes), noted, count)
 
     def madara_consumer(self):
         (self.source / "src").mkdir()
