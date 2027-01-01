@@ -2,7 +2,7 @@
 title: Philia Scans (en.philiascans)
 type: subsystem
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2027-01-01
 sources:
   - code: sources/en.philiascans/src
   - code: sources/en.philiascans/res
@@ -22,6 +22,8 @@ and the reader. Browsing has no working API, so it reads the page's flight data 
 - Home needs five requests: three lists, the front page for Opened Today and Finished and Loved,
   and `/api/home-feed/near-you`.
 - New chapters start in early access, so Just Updated marks them locked instead of hiding them.
+- A page that no longer holds a row's data counts as an error (`cards` in `src/helpers.rs`). Home shows
+  the rows that loaded and returns the error only when none did.
 
 ## Reader
 
