@@ -267,6 +267,9 @@ fn slug(name: &str) -> String {
 pub fn search_url(query: Option<&str>, page: i32, filters: &[FilterValue]) -> String {
 	let mut qs = QueryParameters::new();
 	let mut use_search = query.is_some();
+	let mut released = None;
+	// The site's "after" choice changes nothing, so the filter leaves it out.
+	let mut released_method = "eq";
 	let mut sort = "";
 	let mut demographic = String::from("0");
 	let mut genre = String::from("0");
@@ -278,6 +281,9 @@ pub fn search_url(query: Option<&str>, page: i32, filters: &[FilterValue]) -> St
 	for filter in filters {
 		match filter {
 			FilterValue::Select { value, .. } if value.is_empty() => {}
+			FilterValue::Select { id, value } if id == "released_method" => {
+				released_method = value;
+			}
 			FilterValue::Sort { index, .. } => {
 				sort = SORTS.get(*index as usize).copied().unwrap_or_default();
 			}
@@ -310,19 +316,20 @@ pub fn search_url(query: Option<&str>, page: i32, filters: &[FilterValue]) -> St
 					qs.push_encoded("rating", Some(stars));
 				}
 			}
+			FilterValue::Text { id, value } if id == "released" => released = Some(value.as_str()),
 			FilterValue::Text { id, value } => {
 				use_search = true;
-				if let Some(method) = id.strip_prefix("released-") {
-					qs.push_encoded("released_method", Some(method));
-					qs.push("released", Some(value));
-				} else {
-					qs.push(id, Some(value));
-				}
+				qs.push(id, Some(value));
 			}
 			_ => {}
 		}
 	}
 
+	if let Some(year) = released {
+		use_search = true;
+		qs.push_encoded("released_method", Some(released_method));
+		qs.push("released", Some(year));
+	}
 	if use_search {
 		qs.push_encoded("page", Some(&format!("{page}")));
 		return format!("{BASE_URL}/search?{qs}");

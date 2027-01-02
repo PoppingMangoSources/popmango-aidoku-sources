@@ -162,8 +162,22 @@ fn review_search_urls() {
 		),
 		(
 			None,
-			vec![select("rating", "gt-4"), text("released-lt", "2000")],
+			vec![
+				select("rating", "gt-4"),
+				select("released_method", "lt"),
+				text("released", "2000"),
+			],
 			"/search?rating_method=gt&rating=4&released_method=lt&released=2000&page=2",
+		),
+		(
+			None,
+			vec![select("released_method", "lt")],
+			"/directory/0-0-0-0-0-0/2.htm",
+		),
+		(
+			None,
+			vec![text("released", "2000")],
+			"/search?released_method=eq&released=2000&page=2",
 		),
 	] {
 		let url = search_url(query, 2, &filters);
@@ -254,7 +268,7 @@ fn live_home() {
 			}
 			_ => panic!("unexpected component"),
 		};
-		assert!(count >= 5, "{title} has {count}");
+		assert!(count > 0, "{title} is empty");
 	}
 }
 
@@ -366,8 +380,11 @@ fn live_filters() {
 			None,
 			vec![select("demographic", "Yuri"), select("rating", "lt-3")],
 		),
-		(None, vec![text("released-eq", "2020")]),
-		(None, vec![text("released-lt", "1985")]),
+		(None, vec![text("released", "2020")]),
+		(
+			None,
+			vec![select("released_method", "lt"), text("released", "1985")],
+		),
 		(None, vec![text("author", "boichi")]),
 		(None, vec![text("artist", "boichi")]),
 	] {

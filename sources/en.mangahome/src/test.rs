@@ -147,8 +147,22 @@ fn review_search_urls() {
 		),
 		(
 			None,
-			vec![select("rating", "gt-4"), text("released-lt", "2000")],
+			vec![
+				select("rating", "gt-4"),
+				select("released_method", "lt"),
+				text("released", "2000"),
+			],
 			"/search?rating_method=gt&rating=4&released_method=lt&released=2000&page=2",
+		),
+		(
+			None,
+			vec![select("released_method", "lt")],
+			"/directory/2.html",
+		),
+		(
+			None,
+			vec![text("released", "2000")],
+			"/search?released_method=eq&released=2000&page=2",
 		),
 	] {
 		let url = search_url(query, 2, &filters);
@@ -293,8 +307,8 @@ fn live_filters() {
 		vec![genres(&["Shoujo"], &["Romance", "Comedy"])],
 		vec![select("type", "manhua"), select("rating", "gt-4")],
 		vec![select("rating", "eq-5")],
-		vec![text("released-eq", "2015")],
-		vec![text("released-lt", "1990")],
+		vec![text("released", "2015")],
+		vec![select("released_method", "lt"), text("released", "1990")],
 		vec![text("author", "clamp")],
 		vec![text("artist", "clamp")],
 	] {

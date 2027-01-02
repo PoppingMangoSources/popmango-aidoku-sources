@@ -2,7 +2,7 @@
 	"info": {
 		"id": "en.mangatown",
 		"name": "MangaTown",
-		"version": 9,
+		"version": 10,
 		"url": "https://www.mangatown.com",
 		"urls": ["https://www.mangatown.com", "https://m.mangatown.com"],
 		"contentRating": 1,
