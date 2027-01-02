@@ -1,0 +1,13 @@
+{
+	"info": {
+		"id": "en.knoxt",
+		"name": "KnoxT",
+		"version": 1,
+		"url": "https://knoxt.space",
+		"contentRating": 1,
+		"languages": [
+			"en"
+		],
+		"minAppVersion": "0.8.3"
+	}
+}
