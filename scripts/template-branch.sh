@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Prepare a template submission from a committed snapshot: one commit for the template, then one
-# per source that uses it, each without fork tests, at version 1 or one above upstream's. Run it as
+# per source that uses it, each without fork tests, one version above upstream's or the
+# legacy source's, or at 1. Run it as
 # scripts/pr-branch.sh --template <name> <id>... --body "<template>" --body "<id>"... [--from <ref>] [--push]
 # An update to a template upstream already has names its commit: --subject "fix(<name>): ...".
 set -euo pipefail
@@ -93,7 +94,8 @@ for i in "${!ids[@]}"; do
         fi
         add "sources/$id" "$update" "${bodies[$((i + 1))]}" "$version"
     else
-        add "sources/$id" "feat: add $id" "${bodies[$((i + 1))]}"
+        version=$(python3 -c 'import runpy, sys; print(runpy.run_path(sys.argv[1])["initial_upstream_version"](sys.argv[2]))' "$tooling/scripts/check-upstream-scope.py" "$id")
+        add "sources/$id" "feat: add $id" "${bodies[$((i + 1))]}" "$version"
     fi
 done
 
