@@ -86,6 +86,10 @@ fn review_keys() {
 		manga_key("https://newm.mangahere.cc/manga/gate?x=1"),
 		Some("gate".into())
 	);
+	assert_eq!(
+		manga_key("https://m.mangahere.cc/roll_manga/gate/v02/c005/"),
+		Some("gate".into())
+	);
 	assert_eq!(manga_key("https://www.mangahere.cc/hot/"), None);
 	assert_eq!(manga_key("https://example.com/manga/gate/"), None);
 	for (url, key) in [
@@ -93,6 +97,10 @@ fn review_keys() {
 		("/manga/gate/c005.5/", Some("c005.5")),
 		("/manga/gate/", None),
 		("/manga/gate/comments/", None),
+		(
+			"https://m.mangahere.cc/roll_manga/gate/v02/c005/",
+			Some("v02/c005"),
+		),
 	] {
 		assert_eq!(chapter_key(url).as_deref(), key, "{url}");
 	}
@@ -153,8 +161,22 @@ fn review_search_urls() {
 		),
 		(
 			None,
-			vec![select("rating", "gt-4"), text("released-lt", "2000")],
+			vec![
+				select("rating", "gt-4"),
+				select("released_method", "lt"),
+				text("released", "2000"),
+			],
 			"/search?rating_method=gt&rating=4&released_method=lt&released=2000&page=2",
+		),
+		(
+			None,
+			vec![select("released_method", "lt")],
+			"/directory/2.htm",
+		),
+		(
+			None,
+			vec![text("released", "2000")],
+			"/search?released_method=eq&released=2000&page=2",
 		),
 	] {
 		let url = search_url(query, 2, &filters);
@@ -186,6 +208,7 @@ fn review_packed_reader() {
 		.collect();
 	assert_eq!(urls, ["https://host/p1.jpg", "https://host/p2.jpg"]);
 	assert!(image_list("<script>var a;</script>").is_none());
+	assert!(image_list("<script>eval(function(p,a,c,k,e,d){return p;}('0 1=[];',62,2,'var|newImgs'.split('|'),0,{}))</script>").is_none());
 
 	let script = "var chapterid =33037; var imagecount=88;";
 	assert_eq!(script_number(script, "chapterid"), Some(33037));
@@ -383,8 +406,15 @@ fn live_filters() {
 		(None, vec![select("status", "on_going")]),
 		(None, vec![select("type", "4"), select("rating", "gt-4")]),
 		(None, vec![select("type", "4"), select("rating", "lt-2")]),
-		(None, vec![select("type", "4"), text("released-eq", "2005")]),
-		(None, vec![select("type", "4"), text("released-lt", "2005")]),
+		(None, vec![select("type", "4"), text("released", "2005")]),
+		(
+			None,
+			vec![
+				select("type", "4"),
+				select("released_method", "lt"),
+				text("released", "2005"),
+			],
+		),
 		(None, vec![text("author", "boichi")]),
 		(None, vec![text("artist", "boichi")]),
 	] {
