@@ -5,7 +5,7 @@
 <p align="center">
   <img src="media/badge-platform.svg" alt="iOS / iPadOS" height="28"/>
   <img src="media/badge-aidoku.svg" alt="Aidoku 0.8+" height="28"/>
-  <img src="media/badge-sources.svg" alt="18 sources" height="28"/>
+  <img src="media/badge-sources.svg" alt="19 sources" height="28"/>
   <img src="media/badge-unofficial.svg" alt="Best effort, not maintained 24/7" height="28"/>
 </p>
 
@@ -38,7 +38,7 @@ These are Aidoku sources for sites that aren't in [Aidoku Community sources](htt
 
 ## Route select
 
-<sub><b>18 routes</b> in this repository. Add the whole repository with the button up top, or tap <b>Choose route</b> to install one source on its own.</sub>
+<sub><b>19 routes</b> in this repository. Add the whole repository with the button up top, or tap <b>Choose route</b> to install one source on its own.</sub>
 
 ### Manga, manhwa & manhua
 
@@ -80,10 +80,11 @@ These are Aidoku sources for sites that aren't in [Aidoku Community sources](htt
 
 <table>
 <tr>
+<td align="center" width="50%"><img src="sources/en.cyrisia/res/icon.png" width="64"/><br/><b>Cyrisia</b><br/><sub><a href="https://cyrisia.com">cyrisia.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.cyrisia-v1.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.cyrisia-v1.aix">.aix (v1)</a></sub></td>
 <td align="center" width="50%"><img src="sources/en.lnori/res/icon.png" width="64"/><br/><b>LNori</b><br/><sub><a href="https://lnori.com">lnori.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.lnori-v1.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.lnori-v1.aix">.aix (v1)</a></sub></td>
-<td align="center" width="50%"><img src="media/sources/mvlempyr.png" width="64"/><br/><b>MVLEMPYR</b><br/><sub><a href="https://www.mvlempyr.io">mvlempyr.io</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mvlempyr-v9.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mvlempyr-v9.aix">.aix (v9)</a></sub></td>
 </tr>
 <tr>
+<td align="center" width="50%"><img src="media/sources/mvlempyr.png" width="64"/><br/><b>MVLEMPYR</b><br/><sub><a href="https://www.mvlempyr.io">mvlempyr.io</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mvlempyr-v9.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mvlempyr-v9.aix">.aix (v9)</a></sub></td>
 <td align="center" width="50%"><img src="media/sources/novelcool.png" width="64"/><br/><b>NovelCool</b><br/><sub><a href="https://www.novelcool.com">novelcool.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.novelcool-v7.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.novelcool-v7.aix">.aix (v7)</a></sub></td>
 </tr>
 </table>

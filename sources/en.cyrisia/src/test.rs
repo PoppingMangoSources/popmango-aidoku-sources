@@ -1,0 +1,756 @@
+use crate::{
+	BASE_URL, Cyrisia, PAGE_SIZE,
+	helpers::{
+		chapter_label, content_rating, display_title, fold, is_blocked, viewer, volume_label,
+	},
+	home, markdown,
+	models::{Kind, Metadata, Picks, Series, Updates},
+};
+use aidoku::{
+	Chapter, ContentRating, DeepLinkHandler, DeepLinkResult, FilterValue, Home, HomeComponentValue,
+	ImageRequestProvider, Listing, ListingProvider, Manga, MangaStatus, PageContent, Source,
+	Viewer,
+	alloc::{String, Vec, string::ToString, vec},
+	imports::{
+		defaults::{DefaultValue, defaults_set},
+		html::Html,
+		net::Request,
+	},
+	prelude::*,
+};
+use aidoku_test::aidoku_test;
+use serde_json::{Value, json};
+
+const BOOKWORM: &str = "Ascendance of a Bookworm";
+
+fn switch(key: &str, value: bool) {
+	defaults_set(key, DefaultValue::Bool(value));
+}
+
+fn series(name: &str, kind: &str, week: u32, labels: &[&str]) -> Series {
+	let mut series: Series = serde_json::from_value(json!({
+		"name": name,
+		"kind": kind,
+		"epubs": ["00001 - Chapter 1.txt"],
+		"count": 1,
+		"updated": 1,
+		"week": week,
+		"mature": labels.contains(&"Adult"),
+	}))
+	.expect("series");
+	series.metadata = Metadata {
+		genres: labels.iter().map(|label| label.to_string()).collect(),
+		status: "ongoing".into(),
+		..Default::default()
+	};
+	series
+}
+
+fn picks(names: &[&str]) -> Picks {
+	serde_json::from_value(json!({ "ok": true, "series": names })).expect("picks")
+}
+
+fn updates(items: &[(&str, u32)]) -> Updates {
+	let items: Vec<Value> = items
+		.iter()
+		.map(|(name, count)| {
+			json!({
+				"name": name,
+				"added_volumes": count,
+				"added_at": "2027-01-02T08:19:44.388194+00:00",
+			})
+		})
+		.collect();
+	serde_json::from_value(json!({ "series": items })).expect("updates")
+}
+
+fn labels(id: &str, included: &[&str], excluded: &[&str]) -> FilterValue {
+	let owned = |names: &[&str]| names.iter().map(|name| name.to_string()).collect();
+	FilterValue::MultiSelect {
+		id: id.into(),
+		included: owned(included),
+		excluded: owned(excluded),
+	}
+}
+
+fn select(id: &str, value: &str) -> FilterValue {
+	FilterValue::Select {
+		id: id.into(),
+		value: value.into(),
+	}
+}
+
+fn sort(index: i32) -> FilterValue {
+	FilterValue::Sort {
+		id: "sort".into(),
+		index,
+		ascending: false,
+	}
+}
+
+fn update(key: &str, details: bool, chapters: bool) -> aidoku::Result<Manga> {
+	Cyrisia::new().get_manga_update(
+		Manga {
+			key: key.into(),
+			..Default::default()
+		},
+		details,
+		chapters,
+	)
+}
+
+fn pages(series: &str, file: &str) -> aidoku::Result<Vec<aidoku::Page>> {
+	Cyrisia::new().get_page_list(
+		Manga {
+			key: series.into(),
+			..Default::default()
+		},
+		Chapter {
+			key: file.into(),
+			..Default::default()
+		},
+	)
+}
+
+fn text(series: &str, file: &str) -> String {
+	let mut pages = pages(series, file).expect("pages");
+	assert_eq!(pages.len(), 1, "the text reader needs a single page");
+	match pages.remove(0).content {
+		PageContent::Text(text) => text,
+		_ => panic!("{series} is not text"),
+	}
+}
+
+#[aidoku_test]
+fn review_chapter_labels() {
+	for (label, volume, number, title) in [
+		("Chapter 1", None, Some(1.0), None),
+		("vol 1 · Chapter 2.1", Some(1.0), Some(2.1), None),
+		(
+			"Chapter 1: Nightmare Begins",
+			None,
+			Some(1.0),
+			Some("Nightmare Begins"),
+		),
+		(
+			"Chapter 3289 Broken Covenant",
+			None,
+			Some(3289.0),
+			Some("Broken Covenant"),
+		),
+		("Chapter 162 [1 more]", None, Some(162.0), Some("[1 more]")),
+		("185 - Admire", None, Some(185.0), Some("Admire")),
+		("Prologue", None, None, Some("Prologue")),
+		("100 Days Later", None, None, Some("100 Days Later")),
+	] {
+		let parsed = chapter_label(label);
+		assert_eq!(
+			(parsed.0, parsed.1, parsed.2.as_deref()),
+			(volume, number, title),
+			"{label}"
+		);
+	}
+}
+
+#[aidoku_test]
+fn review_volume_labels() {
+	for (file, series, volume, title, publisher) in [
+		(
+			"86 - Volume 01 [Yen Press][Kobo].epub",
+			"86",
+			Some(1.0),
+			None,
+			Some("Yen Press"),
+		),
+		(
+			"Chitose - Volume 06.5 [Yen Press]{v2}[Kobo].epub",
+			"Chitose",
+			Some(6.5),
+			None,
+			Some("Yen Press"),
+		),
+		(
+			"Bakemono - Volume 01 - Bakemonogatari (Part 1) [Vertical].epub",
+			"Bakemono",
+			Some(1.0),
+			Some("Bakemonogatari (Part 1)"),
+			Some("Vertical"),
+		),
+		(
+			"Bookworm - Part 5 Avatar of a Goddess v10 [J-Novel Club].epub",
+			"Bookworm",
+			Some(10.0),
+			Some("Part 5 Avatar of a Goddess"),
+			Some("J-Novel Club"),
+		),
+		(
+			"Slime - Volume 03 [Yen Press].epub",
+			"Slime (Light Novel)",
+			Some(3.0),
+			None,
+			Some("Yen Press"),
+		),
+		(
+			"Bookworm - Short Story Collection 02 [J-Novel Club].epub",
+			"Bookworm",
+			None,
+			Some("Short Story Collection 02"),
+			Some("J-Novel Club"),
+		),
+		(
+			"Omnibus - Volume 01-02 [Kodansha].epub",
+			"Omnibus",
+			None,
+			Some("Volume 01-02"),
+			Some("Kodansha"),
+		),
+		("Archmage [Book 1].epub", "Archmage", Some(1.0), None, None),
+		(
+			"Moscow 2160, Vol. 1.epub",
+			"Moscow 2160",
+			Some(1.0),
+			None,
+			None,
+		),
+		("Sahan.epub", "Sahan", None, Some("Sahan"), None),
+		(
+			"I'm the Hero - Vol 14 [Yen Press].epub",
+			"I’m The Hero",
+			Some(14.0),
+			None,
+			Some("Yen Press"),
+		),
+	] {
+		let parsed = volume_label(file, series);
+		assert_eq!(
+			(parsed.0, parsed.1.as_deref(), parsed.2.as_deref()),
+			(volume, title, publisher),
+			"{file}"
+		);
+	}
+}
+
+#[aidoku_test]
+fn review_novels_are_labelled_once() {
+	assert_eq!(display_title("86", Kind::LightNovel, true), "86 (Novel)");
+	assert_eq!(display_title("86", Kind::LightNovel, false), "86");
+	assert_eq!(
+		display_title("Overgeared (Web Novel)", Kind::WebNovel, true),
+		"Overgeared (Web Novel)"
+	);
+	assert_eq!(display_title("Blue Lock", Kind::Comic, true), "Blue Lock");
+}
+
+#[aidoku_test]
+fn review_search_rank() {
+	let mut item = series("I'm Not a Hero!", "webnovel", 0, &["Isekai"]);
+	item.metadata.aliases = "Boku wa Yuusha\nHero Denied".into();
+	for (query, rank) in [
+		("im not a hero", Some(0)),
+		("hero denied", Some(0)),
+		("I’m not", Some(1)),
+		("yuusha", Some(2)),
+		("isekai", Some(3)),
+		("dragon", None),
+	] {
+		assert_eq!(item.rank(&fold(query)), rank, "{query}");
+	}
+}
+
+#[aidoku_test]
+fn review_ratings_and_viewers() {
+	let own =
+		|labels: &[&str]| -> Vec<String> { labels.iter().map(|label| label.to_string()).collect() };
+	assert_eq!(
+		content_rating(&own(&["Drama"]), &own(&["adult"])),
+		ContentRating::NSFW
+	);
+	assert_eq!(
+		content_rating(&own(&["Ecchi"]), &[]),
+		ContentRating::Suggestive
+	);
+	assert_eq!(
+		content_rating(&own(&["Drama"]), &[]),
+		ContentRating::Unknown
+	);
+	assert_eq!(viewer(Kind::Comic, &own(&["Manhwa"])), Viewer::Webtoon);
+	assert_eq!(viewer(Kind::Comic, &own(&["Drama"])), Viewer::RightToLeft);
+	assert_eq!(viewer(Kind::WebNovel, &own(&["Manhwa"])), Viewer::Unknown);
+}
+
+// The order, row styles and content the owner asked for. The runner can't read the rows' ISO dates.
+#[aidoku_test]
+fn review_home_rows() {
+	let library = [
+		series("First", "webnovel", 1, &["Fantasy", "Action"]),
+		series("Second", "ln", 9, &[]),
+		series("Third", "comic", 5, &[]),
+	];
+	let layout = home::layout(
+		&library,
+		&picks(&["Third", "First", "Gone"]),
+		updates(&[("Second", 1), ("First", 5)]),
+	);
+	let titles: Vec<&str> = layout
+		.components
+		.iter()
+		.filter_map(|component| component.title.as_deref())
+		.collect();
+	assert_eq!(
+		titles,
+		[
+			"Cyrisia's Picks",
+			"Popular",
+			"Trending This Week",
+			"Latest Updates"
+		]
+	);
+	let names = |index: usize| -> Vec<String> {
+		match &layout.components[index].value {
+			HomeComponentValue::BigScroller { entries, .. } => {
+				entries.iter().map(|manga| manga.title.clone()).collect()
+			}
+			HomeComponentValue::Scroller { entries, .. } => {
+				entries.iter().map(|link| link.title.clone()).collect()
+			}
+			HomeComponentValue::MangaChapterList { entries, .. } => entries
+				.iter()
+				.map(|entry| {
+					format!(
+						"{} {}",
+						entry.manga.title,
+						entry.chapter.title.as_deref().unwrap_or_default()
+					)
+				})
+				.collect(),
+			_ => panic!("unexpected row"),
+		}
+	};
+	assert!(matches!(
+		layout.components[0].value,
+		HomeComponentValue::BigScroller { .. }
+	));
+	assert!(matches!(
+		layout.components[3].value,
+		HomeComponentValue::MangaChapterList { .. }
+	));
+	assert_eq!(names(0), ["Third", "First (Novel)"]);
+	assert_eq!(names(1), ["First (Novel)", "Second (Novel)", "Third"]);
+	assert_eq!(names(2), ["Second (Novel)", "Third", "First (Novel)"]);
+	assert_eq!(
+		names(3),
+		["Second (Novel) +1 Volume", "First (Novel) +5 Chapters"]
+	);
+	let HomeComponentValue::BigScroller { entries, .. } = &layout.components[0].value else {
+		panic!("the picks are not a big scroller");
+	};
+	assert_eq!(
+		entries[1].tags,
+		Some(vec!["Action".into(), "Fantasy".into()])
+	);
+	assert_eq!(entries[1].status, MangaStatus::Ongoing);
+}
+
+#[aidoku_test]
+fn review_settings_reach_every_row() {
+	let library = [
+		series("Plain", "webnovel", 1, &[]),
+		series("Adult", "comic", 2, &["Adult"]),
+		series("Machine", "webnovel", 3, &["MTL"]),
+	];
+	let rows = || -> Vec<usize> {
+		home::layout(
+			&library,
+			&picks(&["Plain", "Adult", "Machine"]),
+			updates(&[("Plain", 1), ("Adult", 1), ("Machine", 1)]),
+		)
+		.components
+		.iter()
+		.map(|component| match &component.value {
+			HomeComponentValue::BigScroller { entries, .. } => entries.len(),
+			HomeComponentValue::Scroller { entries, .. } => entries.len(),
+			HomeComponentValue::MangaChapterList { entries, .. } => entries.len(),
+			_ => 0,
+		})
+		.collect()
+	};
+	assert_eq!(rows(), [2; 4], "mature is hidden and MTL shown by default");
+	switch("showMature", true);
+	assert_eq!(rows(), [3; 4]);
+	switch("hideMtl", true);
+	assert_eq!(rows(), [2; 4]);
+	switch("showMature", false);
+	assert_eq!(rows(), [1; 4]);
+}
+
+#[aidoku_test]
+fn review_resources_match_the_request() {
+	let source: Value = serde_json::from_str(include_str!("../res/source.json")).expect("source");
+	let names: Vec<&str> = source["listings"]
+		.as_array()
+		.expect("listings")
+		.iter()
+		.filter_map(|listing| listing["name"].as_str())
+		.collect();
+	assert_eq!(names, ["Light Novels", "Web Novels", "Comics"]);
+
+	let settings: Value =
+		serde_json::from_str(include_str!("../res/settings.json")).expect("settings");
+	let login = &settings[0]["items"][0];
+	assert_eq!(login["type"], "login");
+	assert_eq!(login["method"], "basic");
+	let switches: Vec<(&str, bool)> = settings[1]["items"]
+		.as_array()
+		.expect("switches")
+		.iter()
+		.filter_map(|item| Some((item["key"].as_str()?, item["default"].as_bool()?)))
+		.collect();
+	assert_eq!(
+		switches,
+		[
+			("showMature", false),
+			("hideMtl", false),
+			("labelNovels", true)
+		]
+	);
+
+	let filters: Value =
+		serde_json::from_str(include_str!("../res/filters.json")).expect("filters");
+	for index in [3, 4] {
+		assert_eq!(filters[index]["canExclude"], true);
+		let options: Vec<String> = filters[index]["options"]
+			.as_array()
+			.expect("options")
+			.iter()
+			.filter_map(|option| Some(option.as_str()?.into()))
+			.collect();
+		assert!(options.len() > 150 && !is_blocked(&options));
+	}
+}
+
+#[aidoku_test]
+fn review_text_is_one_paragraph_per_line() {
+	let html = Html::parse(
+		"<body><h2>Chapter 1</h2><p>A line\n  wrapped by the <i>book</i>.</p>\
+		<p><img src='a.jpg'/></p><div><p><b>Loud</b><br/>1. Not a list [x]</p></div></body>",
+	)
+	.expect("html");
+	assert_eq!(
+		markdown::parse(&html.select_first("body").expect("body")),
+		"## Chapter 1\n\nA line wrapped by the *book*.\n\n**Loud**\n\n1\\. Not a list \\[x\\]"
+	);
+}
+
+#[aidoku_test]
+fn review_deep_links() {
+	let open = |path: &str| {
+		Cyrisia::new()
+			.handle_deep_link(format!("{BASE_URL}{path}"))
+			.expect("deep link")
+	};
+	assert!(matches!(
+		open("/series/Ascendance%20of%20a%20Bookworm?tab=1"),
+		Some(DeepLinkResult::Manga { key }) if key == BOOKWORM
+	));
+	assert!(matches!(
+		open("/read/Blue%20Lock/Chapter%20001.cbz"),
+		Some(DeepLinkResult::Chapter { manga_key, key })
+			if manga_key == "Blue Lock" && key == "Chapter 001.cbz"
+	));
+	for path in ["", "/", "/series/", "/read/Blue%20Lock", "/bookmarks"] {
+		assert!(open(path).is_none(), "{path}");
+	}
+}
+
+#[aidoku_test]
+fn live_home() {
+	let layout = Cyrisia::new().get_home().expect("home");
+	assert_eq!(layout.components.len(), 4);
+	for component in layout.components {
+		let covers: Vec<Option<String>> = match component.value {
+			HomeComponentValue::BigScroller { entries, .. } => {
+				entries.into_iter().map(|manga| manga.cover).collect()
+			}
+			HomeComponentValue::Scroller { entries, .. } => {
+				entries.into_iter().map(|link| link.image_url).collect()
+			}
+			HomeComponentValue::MangaChapterList { entries, .. } => {
+				entries.into_iter().map(|entry| entry.manga.cover).collect()
+			}
+			_ => panic!("unexpected row"),
+		};
+		println!("{:?} {}", component.title, covers.len());
+		let cover = covers[0].as_deref().expect("cover");
+		let response = Request::get(cover).expect("url").send().expect("cover");
+		assert_eq!(response.status_code(), 200, "{cover}");
+	}
+}
+
+#[aidoku_test]
+fn live_search() {
+	let source = Cyrisia::new();
+	let search = |query: Option<&str>, page: i32, filters: Vec<FilterValue>| {
+		source
+			.get_search_manga_list(query.map(Into::into), page, filters)
+			.expect("search")
+	};
+	let keys = |query: Option<&str>, filters: Vec<FilterValue>| -> Vec<String> {
+		search(query, 1, filters)
+			.entries
+			.into_iter()
+			.map(|manga| manga.key)
+			.collect()
+	};
+	let first = search(None, 1, Vec::new());
+	let second = search(None, 2, Vec::new());
+	assert!(first.has_next_page && second.has_next_page);
+	assert_eq!(first.entries.len(), PAGE_SIZE);
+	assert!(
+		first
+			.entries
+			.iter()
+			.all(|manga| second.entries.iter().all(|other| other.key != manga.key))
+	);
+	assert_eq!(
+		keys(Some("ascendance of a bookworm"), Vec::new())[0],
+		BOOKWORM
+	);
+	assert!(keys(Some("zzqqxxyy"), Vec::new()).is_empty());
+
+	let library = source.library.borrow();
+	assert!(library.len() > 70_000);
+	assert!(library.iter().all(|series| {
+		!is_blocked(&series.metadata.genres) && !is_blocked(&series.metadata.tags)
+	}));
+	let find = |key: &String| {
+		library
+			.iter()
+			.find(|series| series.name == *key)
+			.expect("series")
+	};
+	let in_order = |index: i32, ordered: fn(&Series, &Series) -> bool| {
+		let found = keys(None, vec![sort(index)]);
+		assert!(
+			found
+				.windows(2)
+				.all(|pair| ordered(find(&pair[0]), find(&pair[1]))),
+			"sort {index}: {found:?}"
+		);
+	};
+	in_order(1, |a, b| a.rating >= b.rating);
+	in_order(2, |a, b| a.week >= b.week);
+	in_order(3, |a, b| a.views >= b.views);
+	in_order(4, |a, b| a.favorites >= b.favorites);
+	in_order(5, |a, b| a.name.to_lowercase() <= b.name.to_lowercase());
+	in_order(6, |a, b| a.name.to_lowercase() >= b.name.to_lowercase());
+	in_order(7, |a, b| a.updated >= b.updated);
+	in_order(8, |a, b| a.count >= b.count);
+	in_order(9, |a, b| a.count <= b.count);
+
+	for (id, kind) in [
+		("ln", Kind::LightNovel),
+		("webnovel", Kind::WebNovel),
+		("comic", Kind::Comic),
+	] {
+		let found = source
+			.get_manga_list(
+				Listing {
+					id: id.into(),
+					..Default::default()
+				},
+				1,
+			)
+			.expect("listing")
+			.entries;
+		assert_eq!(found.len(), PAGE_SIZE);
+		assert!(
+			found.iter().all(|manga| find(&manga.key).kind == kind),
+			"{id}"
+		);
+	}
+	for status in ["ongoing", "completed"] {
+		let found = keys(None, vec![select("status", status)]);
+		assert!(!found.is_empty());
+		assert!(found.iter().all(|key| find(key).metadata.status == status));
+	}
+	let found = keys(
+		None,
+		vec![
+			labels("genres", &["Slice Of Life", "Comedy"], &["Romance"]),
+			labels("tags", &["Isekai"], &["Magic"]),
+		],
+	);
+	assert!(!found.is_empty());
+	assert!(found.iter().all(|key| {
+		let metadata = &find(key).metadata;
+		["Slice of life", "Comedy", "Isekai"]
+			.iter()
+			.all(|label| metadata.has(label))
+			&& !metadata.has("Romance")
+			&& !metadata.has("Magic")
+	}));
+
+	let adult = || keys(None, vec![labels("genres", &["Adult"], &[])]);
+	assert!(adult().is_empty());
+	switch("showMature", true);
+	assert!(!adult().is_empty());
+	switch("hideMtl", true);
+	let found = keys(None, vec![select("type", "webnovel"), sort(7)]);
+	assert!(found.iter().all(|key| !find(key).metadata.has("MTL")));
+	assert!(!keys(None, vec![labels("tags", &["MTL"], &[])]).is_empty());
+}
+
+#[aidoku_test]
+fn live_filter_options_match_the_site() {
+	let source = Cyrisia::new();
+	source.load_library().expect("library");
+	let library = source.library.borrow();
+	let filters: Value =
+		serde_json::from_str(include_str!("../res/filters.json")).expect("filters");
+	let mut options: Vec<String> = [3, 4]
+		.iter()
+		.filter_map(|&index: &usize| filters[index]["options"].as_array())
+		.flatten()
+		.filter_map(|option| Some(option.as_str()?.to_lowercase()))
+		.collect();
+	options.sort_unstable();
+	let mut site: Vec<String> = library
+		.iter()
+		.flat_map(|series| series.metadata.genres.iter().chain(&series.metadata.tags))
+		.map(|label| label.to_lowercase())
+		.collect();
+	site.sort_unstable();
+	site.dedup();
+	let missing: Vec<&String> = site
+		.iter()
+		.filter(|label| options.binary_search(label).is_err())
+		.collect();
+	assert!(missing.is_empty(), "the site has new labels: {missing:?}");
+}
+
+#[aidoku_test]
+fn live_light_novel() {
+	let manga = update(BOOKWORM, true, true).expect("details");
+	assert_eq!(manga.title, "Ascendance of a Bookworm (Novel)");
+	assert_eq!(manga.status, MangaStatus::Completed);
+	assert!(manga.description.expect("description").contains("Myne"));
+	assert!(manga.tags.expect("tags").contains(&"Isekai".into()));
+	let chapters = manga.chapters.expect("chapters");
+	assert!(chapters.len() > 40);
+	for chapter in &chapters {
+		println!(
+			"{:?} {:?} {:?}",
+			chapter.volume_number, chapter.title, chapter.scanlators
+		);
+	}
+	let volume = chapters
+		.iter()
+		.find(|chapter| {
+			chapter.volume_number == Some(1.0)
+				&& chapter
+					.title
+					.as_deref()
+					.is_some_and(|title| title.starts_with("Part 1"))
+		})
+		.expect("first volume");
+	let text = text(BOOKWORM, &volume.key);
+	println!("{} bytes\n{}", text.len(), &text[..600]);
+	assert!(text.len() > 200_000);
+	assert!(text.contains("Myne") && !text.contains("![]"));
+	let longest = text.split("\n\n").map(str::len).max().unwrap_or_default();
+	assert!(longest < 6_000, "{longest}");
+}
+
+// Books from different publishers, whose files are laid out differently
+#[aidoku_test]
+fn live_epub_layouts() {
+	for (series, file) in [
+		("86", "86 - Volume 01 [Yen Press][Kobo].epub"),
+		(
+			"Kokoro",
+			"Kokoro - Complete [Dover Publications][Kindle].epub",
+		),
+		(
+			"A Tale of the Secret Saint ZERO",
+			"A Tale of the Secret Saint ZERO - Vol 05 [Seven Seas][Stick][B7A30D65].epub",
+		),
+		(
+			"Disney Twisted-Wonderland",
+			"Disney Twisted-Wonderland - Volume 02 [VIZ Media].epub",
+		),
+	] {
+		let text = text(series, file);
+		println!(
+			"== {file}: {} bytes, {} paragraphs\n{}\n...\n{}",
+			text.len(),
+			text.split("\n\n").count(),
+			text.chars().take(300).collect::<String>(),
+			text.chars().skip(40_000).take(500).collect::<String>()
+		);
+		assert!(text.len() > 150_000, "{file}");
+	}
+}
+
+#[aidoku_test]
+fn live_web_novel() {
+	const KEY: &str = "I'm Not a Supernatural Entity!";
+	let manga = update(KEY, false, true).expect("chapters");
+	let chapters = manga.chapters.expect("chapters");
+	let first = chapters.last().expect("first chapter");
+	assert_eq!(first.chapter_number, Some(1.0));
+	assert_eq!(first.title.as_deref(), Some("Small Merchandise Store"));
+	assert!(
+		chapters
+			.windows(2)
+			.all(|pair| pair[0].chapter_number > pair[1].chapter_number)
+	);
+	let text = text(KEY, &first.key);
+	println!("{}", &text.chars().take(400).collect::<String>());
+	assert!(text.len() > 2_000);
+}
+
+#[aidoku_test]
+fn live_comics() {
+	for (series, file, hosted) in [
+		("Blue Lock", "Chapter 001.cbz", false),
+		(
+			"Mabarai-san Hunts Me Down",
+			"Vol 01 - Chapter 001.cbz",
+			true,
+		),
+	] {
+		let mut pages = pages(series, file).expect("pages");
+		assert!(pages.len() > 10);
+		let PageContent::Url(url, context) = pages.swap_remove(1).content else {
+			panic!("not an image page");
+		};
+		assert_eq!(url.starts_with(BASE_URL), hosted, "{url}");
+		let response = Cyrisia::new()
+			.get_image_request(url, context)
+			.expect("request")
+			.send()
+			.expect("image");
+		assert_eq!(response.status_code(), 200);
+		assert!(response.get_data().expect("data").len() > 5_000);
+	}
+	let manga = update("Mabarai-san Hunts Me Down", true, true).expect("details");
+	assert_ne!(manga.viewer, Viewer::Unknown);
+	let chapters = manga.chapters.expect("chapters");
+	let first = chapters.last().expect("first");
+	assert_eq!(
+		(first.volume_number, first.chapter_number),
+		(Some(1.0), Some(1.0))
+	);
+}
+
+#[aidoku_test]
+fn live_unknown_series() {
+	const KEY: &str = "No Such Series Here";
+	let error = update(KEY, true, false).expect_err("details");
+	println!("{error:?}");
+	assert!(format!("{error:?}").contains("doesn't list"));
+	assert!(update(KEY, false, true).is_err());
+	assert!(pages(KEY, "Chapter 001.cbz").is_err());
+	assert!(pages(KEY, "00001 - Chapter 1.txt").is_err());
+	assert!(pages(KEY, "Volume 01.epub").is_err());
+}
