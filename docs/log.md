@@ -549,3 +549,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - New page [[wetriedtls]] for the new source: search, paid chapters, shuffled comic pages and covers.
   Verified at `c13a56f`.
+
+## [2027-01-02] update | subsystems/lnori, subsystems/cyrisia
+
+- [[lnori]]: pictures join the chapter beside them, and both sources can list whole volumes.
+  Verified at `2de9084`.

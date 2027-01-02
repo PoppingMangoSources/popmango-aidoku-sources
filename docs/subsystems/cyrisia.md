@@ -11,9 +11,10 @@ sources:
   - code: sources/en.cyrisia/src/epub.rs
   - code: sources/en.cyrisia/src/markdown.rs
   - code: sources/en.cyrisia/src/auth.rs
+  - code: sources/en.cyrisia/src/settings.rs
   - code: sources/en.cyrisia/src/test.rs
   - ext: https://cyrisia.com
-verified_at: 5743a03
+verified_at: 2de9084
 ---
 
 Comics, web novels and light novels (about 75,000 series) behind a JSON API, with no bot protection.
@@ -101,6 +102,9 @@ Picture pages download only when shown: each asks for its own stretch of the boo
 
 > ⚠️ The app caches page pictures by address alone, and every picture of a volume shares one address. Each
 > page adds `?picture=START`, which the site ignores, so they don't all show the first one.
+
+Whole Volumes (off by default, beside that switch) lists a light novel's volumes as one chapter each, with
+the Illustrations chapter still after it. Its note warns about the Scroll reader.
 
 ## Sign-in
 

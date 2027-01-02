@@ -10,9 +10,10 @@ sources:
   - code: sources/en.lnori/src/home.rs
   - code: sources/en.lnori/src/markdown.rs
   - code: sources/en.lnori/src/models.rs
+  - code: sources/en.lnori/src/settings.rs
   - code: sources/en.lnori/src/test.rs
   - ext: https://lnori.com
-verified_at: 5743a03
+verified_at: 2de9084
 ---
 
 Light novels from plain server HTML, with no API and no protection in the way.
@@ -46,6 +47,13 @@ each, sent together). `book.rs` cuts the page as text and never parses a whole b
 > place and keeps the first name. Chapters have no numbers and name their volume, because the app skips
 > chapters that share a volume without a chapter number, or a title with the one before.
 
+Most books (39 of 43 sampled) list color inserts, maps and bonus art as entries of their own. `sections`
+puts each at the start of the chapter after it, or at the end of the last chapter when none follows. An
+entry named a comic or manga is something to read, so it stays a chapter.
+
+Whole Volumes (off by default) lists the volumes as they are, with no request for each. Its note warns
+about the Scroll reader. A chapter key without `#` opens the whole volume either way.
+
 > ⚠️ A sequel restarts at Volume 1 under the same label (Classroom of the Elite Year 2, and SS, SP and
 > SH volumes). Only the slug tells them apart, so `volumes` titles them from it when a number repeats.
 
@@ -55,7 +63,8 @@ The site gives no status and no dates.
 
 > ⚠️ The app opens its text reader only for a chapter that is a single text page, so a chapter is one
 > page of Markdown. An image page beside it would open the comic reader, which cuts long text off.
-> Color inserts and galleries have no text, so they open there as image pages.
+> Only a comic inside a book opens there. The heading the site hides counts as text, so `is_pictures`
+> skips it.
 
 Illustrations are Markdown images inside the text, as the merged Chinese novel sources have them. The
 scrolling text reader draws them; the paged one skips pictures from the network.
@@ -68,4 +77,5 @@ Most bold and italic text is styled inline instead of tagged, which `markdown.rs
 > ⚠️ The site empties a styled span that held only a space ("I" and "was" run together on its own page).
 > In 72 books an empty styled span was never anything else, so the converter writes a space for it.
 
-Not checked in the app yet: the split chapters in both text reader styles and the picture chapters.
+Not checked in the app yet: the joined pictures, a comic inside a book and a whole volume in the paged
+style.
