@@ -1172,6 +1172,7 @@ class SurvivingMutantTests(unittest.TestCase):
             ('let c = Chapter { language: Some("en".into()) };\n', 'chapter language'),
             ('let a = defaults_get::<String>("a");\n', 'outside settings.rs'),
             ('bail!(AidokuError::Unimplemented);\n', 'Unimplemented'),
+            ('html.select("div:has(> h2)");\n', 'never matches in the app'),
             ('if let Some(q) = query.map(str::trim).filter(|q| !q.is_empty()) {}\n', 'empty query'),
             ('let browse = query.as_deref().is_none_or(str::is_empty);\n', 'empty query'),
         ]

@@ -110,6 +110,7 @@ What kkantan asked for on #624, #637, #824, #828, #833 and #835. None of it is s
 | What was flagged | The rule |
 |---|---|
 | Everything in `lib.rs` | JSON types in `models.rs`, free functions in `helpers.rs`; `lib.rs` keeps the trait impls. |
+| "can the librs be skinnier" for the HeanCMS sources, 66 to 136 lines where the middle of the 130 merged template sources is 31 (owner, "u should always do so for templates") | A template source's `lib.rs` holds its params and short overrides. Give the template constructors that keep a home row to one line (`Row::scroller("Top New", Api("/rankings#/new"))`), and put longer overrides in their own module (`home.rs`, `reader.rs`). |
 | `fn into_manga(self)` / hand-built `Chapter` in a loop | `impl From<Item> for Manga` (and `Chapter`) in `models.rs`, then `.map(Into::into)`. |
 | `AidokuError::message(..)`, `.map_err(\|_\| ..)` on `Request::post` | `error!`/`bail!`. Don't remap a request error: `Request::get`/`post` only fails on a bad url, and `send` already gives a network error. |
 | `.string()?` then `serde_json::from_str` | `.json_owned()` or `.send()?.json()`. |

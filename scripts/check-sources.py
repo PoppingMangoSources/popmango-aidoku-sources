@@ -335,6 +335,11 @@ PAGE_SIZE = re.compile(r"page_size:\s*Some\((\d+)\)")
 CHAPTER_LANGUAGE = re.compile(r"\blanguage:\s*Some\(")
 # Rules from review comments on other contributors' PRs (AGENTS.md / CLAUDE.md section 3).
 LINE_RULES = [
+    # SwiftSoup 2.13.7 checks the page's root instead of the element, so the match is always false.
+    (
+        re.compile(r":has\(\s*[>+~]"),
+        "opens :has() with a combinator, which never matches in the app; use :has(h2), not :has(> h2)",
+    ),
     (
         re.compile(r"!needs_details\s*&&\s*!needs_chapters|!needs_chapters\s*&&\s*!needs_details"),
         "guards against neither flag being set; get_manga_update is never called that way",
