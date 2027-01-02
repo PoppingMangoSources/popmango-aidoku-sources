@@ -32,7 +32,7 @@ which the site hands to every visitor.
 
 > ⚠️ The latest updates feed has chapter numbers but no chapter ids, so those rows open the series.
 
-Only that feed quotes a score, and trending sends genre names where the series endpoint sends
+That feed sends the score as a string where the others send a number, and trending sends genre names where the series endpoint sends
 objects; `src/models.rs` reads both.
 
 Not checked in the app yet.
