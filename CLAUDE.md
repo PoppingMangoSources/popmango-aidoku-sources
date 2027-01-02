@@ -204,6 +204,7 @@ somewhere.
 | LNori | [`docs/subsystems/lnori.md`](docs/subsystems/lnori.md) |
 | Cyrisia | [`docs/subsystems/cyrisia.md`](docs/subsystems/cyrisia.md) |
 | Bunkobon | [`docs/subsystems/bunkobon.md`](docs/subsystems/bunkobon.md) |
+| Royal Road | [`docs/subsystems/royalroad.md`](docs/subsystems/royalroad.md) |
 | We Tried TLs | [`docs/subsystems/wetriedtls.md`](docs/subsystems/wetriedtls.md) |
 | Mangago | [`docs/subsystems/mangago.md`](docs/subsystems/mangago.md) |
 

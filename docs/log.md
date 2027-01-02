@@ -569,3 +569,7 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - [[bunkobon]] added. [[cyrisia]]: publishers' sign-up and welcome pages get no chapter. [[wetriedtls]] and
   [[readme-and-site]] checked. Verified at `bdc98b5`.
+
+## [2027-01-02] create | subsystems/royalroad
+
+- [[royalroad]] added. [[readme-and-site]] checked. Verified at `8bae433`.

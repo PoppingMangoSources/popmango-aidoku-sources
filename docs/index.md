@@ -33,7 +33,8 @@ traps found in them. It grows as work touches new areas.
 - Working on MangaTown from upstream: [[mangatown]]
 - Working on MangaHere: [[mangahere]]; MangaHome: [[mangahome]]
 - Working on ReiManga: [[reimanga]]; MVLEMPYR: [[mvlempyr]]; LNori: [[lnori]];
-  Cyrisia: [[cyrisia]]; Bunkobon: [[bunkobon]]; We Tried TLs: [[wetriedtls]]
+  Cyrisia: [[cyrisia]]; Bunkobon: [[bunkobon]]; We Tried TLs: [[wetriedtls]];
+  Royal Road: [[royalroad]]
 - Working on MangaBerri, MangaCherri or MangaMikan: [[mangafruit]]
 - Working on MangaHub from upstream: [[mangahub]]
 - Working on Mangago: [[mangago]]
@@ -93,6 +94,7 @@ _(none yet)_
 - [[cyrisia]] -- Cyrisia's whole-library search, comic referers and text read out of EPUB files
 - [[bunkobon]] -- Bunkobon's categories, download limit and volumes cut into parts unread
 - [[wetriedtls]] -- We Tried TLs' shuffled comic pages, paid chapters and slugs the chapter list refuses
+- [[royalroad]] -- Royal Road's lists, chapter script, hidden sentence and why no live test can run
 
 ## decisions
 
