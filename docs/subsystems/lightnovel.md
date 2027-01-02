@@ -11,8 +11,8 @@ sources:
   - code: sources/en.pandatranslations
   - ext: https://knoxt.space
   - ext: https://lazygirltranslations.com
-  - ext: https://noodlebrainsquad.com
-  - ext: https://pandatranslations.org
+  - ext: https://noodlebrainsquad.org
+  - ext: https://panda-translations.com
 verified_at: 95730eb
 ---
 
