@@ -14,6 +14,7 @@ import argparse
 import hashlib
 import json
 import re
+import runpy
 import struct
 import subprocess
 import sys
@@ -898,6 +899,13 @@ def check_version_bump(source: Path, version: int, base: str, lock_sync: bool = 
         fail(path, f"breakingChangeVersion {breaking} from {base} was removed or lowered")
 
 
+def check_legacy_version(path: Path, source_id: str, version: int) -> None:
+    # The app offers an update only for a higher version than the one installed
+    first = runpy.run_path(str(Path(__file__).with_name("check-upstream-scope.py")))["initial_upstream_version"](source_id)
+    if version < first:
+        fail(path, f"version {version} is not above the legacy source's; start at {first}")
+
+
 RELEASE_PROFILE = ('panic = "abort"', 'opt-level = "s"', "strip = true", "lto = true")
 AIDOKU_TEST = re.compile(r"#\[aidoku_test\]\s*fn (\w+)\(\)[^{]*\{(.*?)\n\}", re.S)
 
@@ -1153,6 +1161,8 @@ def check_source(source_id: str, base: str | None, upstream: bool = False) -> No
     check_script_files(source)
 
     version = info.get("info", {}).get("version")
+    if isinstance(version, int):
+        check_legacy_version(source / "res" / "source.json", source_id, version)
     if upstream:
         if base and isinstance(version, int):
             check_version_bump(source, version, base, lock_sync=True)

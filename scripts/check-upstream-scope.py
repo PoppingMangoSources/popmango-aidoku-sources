@@ -25,10 +25,42 @@ TEMPLATE_BRANCH = re.compile(r"(?:feat/([a-z0-9_]+)-template|fix/([a-z0-9_]+))\Z
 REVIEW_FIX = re.compile(r"fix\([a-z0-9_.-]+\): address review feedback")
 REMOVAL_BRANCHES = {"remove-dead-sources"}
 MULTI_SOURCE_BRANCHES = {"update-urls"}
-# Versions shipped in Aidoku-Community/legacy-sources, so new ports publish at legacy + 1.
+# Every source in Aidoku-Community/legacy-sources (f5435aa), so ports publish at legacy + 1.
 LEGACY_SOURCE_VERSIONS = {
-    "en.mangapill": 2,
+    "en.arcrelight": 3,
+    "en.assortedscans": 4,
+    "en.dynastyscans": 3,
+    "en.galaxydegenscans": 1,
+    "en.hentai2read": 2,
+    "en.lhtranslation": 4,
+    "en.mangademon": 5,
+    "en.mangafox": 4,
     "en.mangakatana": 3,
+    "en.mangapill": 2,
+    "en.mangareadorg": 1,
+    "en.mangatx": 9,
+    "en.manhwatop": 2,
+    "en.omegascans": 3,
+    "en.rizzfables": 1,
+    "en.tcbscans": 5,
+    "en.toonily": 9,
+    "en.weebcentral": 5,
+    "fr.bluesolo": 1,
+    "id.kanzenin": 5,
+    "id.komiktap": 6,
+    "id.shinigami": 6,
+    "it.mangaworld": 4,
+    "it.mangaworldadult": 3,
+    "multi.komga": 3,
+    "multi.mangadex": 8,
+    "multi.simplyhentai": 2,
+    "multi.webtoon": 3,
+    "multi.xkcd": 1,
+    "ru.hentai-chan": 4,
+    "ru.manga-chan": 3,
+    "zh.baozimanhua": 3,
+    "zh.mangabz": 4,
+    "zh.manhuagui": 5,
 }
 
 

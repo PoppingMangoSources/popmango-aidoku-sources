@@ -99,6 +99,12 @@ class CardRuleTests(unittest.TestCase):
             checks.check_version_bump(self.source, 3, "origin/main")
         self.assertTrue(any("not bumped" in failure for failure in checks.failures))
 
+    def test_port_starts_above_the_legacy_version(self):
+        for source_id, version, fails in [("en.omegascans", 3, True), ("en.omegascans", 4, False), ("en.example", 1, False)]:
+            checks.failures.clear()
+            checks.check_legacy_version(self.path, source_id, version)
+            self.assertEqual(any("legacy" in f for f in checks.failures), fails, (source_id, version))
+
     def test_breaking_change_version_is_kept(self):
         (self.source / "Cargo.toml").write_text('[dependencies]\n')
         before = '{"info":{"version":3},"config":{"breakingChangeVersion":3}}'
