@@ -15,8 +15,9 @@ use heancms::{Feed, HeanCms, Impl, Layout, Params};
 mod test;
 
 // The web view is never on screen, so it draws no frames for the page to wait on
-const FRAMES_SCRIPT: &str =
-	"window.requestAnimationFrame = (run) => setTimeout(() => run(performance.now()), 16);";
+const FRAMES_SCRIPT: &str = r#"{
+	window.requestAnimationFrame = (run) => setTimeout(() => run(performance.now()), 16);
+}"#;
 
 struct LuaComic;
 
@@ -99,7 +100,7 @@ impl Impl for LuaComic {
 		for _ in 0..20 {
 			// An eval can fail while the page is busy
 			if let Ok(html) = view.eval(
-				"document.querySelector('#reader-container:has([data-reader-line])')?.innerHTML ?? 'pending'",
+				"document.querySelector('#reader-container [data-reader-line]')?.closest('#reader-container').innerHTML ?? 'pending'",
 			) && html != "pending"
 			{
 				return Ok(html);
