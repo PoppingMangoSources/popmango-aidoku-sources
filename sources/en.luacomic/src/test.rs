@@ -9,15 +9,15 @@ use serde_json::Value;
 fn review_home_order() {
 	let params = LuaComic.params();
 	let rows: [(Option<&str>, &str); 9] = core::array::from_fn(|index| {
-		let (title, layout, _) = params.home_rows[index];
-		let kind = match layout {
+		let row = &params.home_rows[index];
+		let kind = match row.layout {
 			Layout::Banners => "banners",
 			Layout::BigScroller => "big scroller",
-			Layout::Scroller(_) => "scroller",
-			Layout::Updates(_) => "chapters",
+			Layout::Scroller => "scroller",
+			Layout::Updates => "chapters",
 			Layout::Ranking => "ranking",
 		};
-		(title, kind)
+		(row.title, kind)
 	});
 	assert_eq!(params.home_rows.len(), rows.len());
 	assert_eq!(

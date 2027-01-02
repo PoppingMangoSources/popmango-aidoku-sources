@@ -19,36 +19,43 @@ const PAGE: &str = "/";
 // What each path answered
 pub type Answers = HashMap<String, Value>;
 
-fn read<T: DeserializeOwned>(answers: &Answers, feed: Feed) -> Result<Vec<T>> {
+// The path to request, and where in its answer the series are
+fn split_path(path: &'static str) -> (&'static str, &'static str) {
+	path.split_once('#').unwrap_or((path, ""))
+}
+
+fn read<T: DeserializeOwned>(answers: &Answers, row: &Row) -> Result<Vec<T>> {
 	let missing = || error!("A home section is missing");
-	let lists: Vec<&Value> = match feed {
-		Feed::Api(path, pointer) => vec![
-			answers
-				.get(path)
-				.and_then(|answer| match pointer {
-					Some(pointer) => answer.pointer(pointer),
-					None => Some(answer),
+	let section = |title: Option<&str>, keys: &[&str]| -> Result<Vec<&Value>> {
+		let section = answers
+			.get(PAGE)
+			.and_then(Value::as_array)
+			.and_then(|sections| {
+				sections.iter().find(|section| {
+					let name = section["title"]
+						.as_str()
+						.or_else(|| section["section"]["title"].as_str());
+					// Some titles end in an emoji, and some sections have none
+					title.map_or(name.is_none(), |title| {
+						name.is_some_and(|name| name.starts_with(title))
+					}) && keys.iter().all(|key| section[*key].is_array())
 				})
-				.ok_or_else(missing)?,
-		],
-		Feed::Page(title, keys) => {
-			let section = answers
-				.get(PAGE)
-				.and_then(Value::as_array)
-				.and_then(|sections| {
-					sections.iter().find(|section| {
-						let name = section["title"]
-							.as_str()
-							.or_else(|| section["section"]["title"].as_str());
-						// Some titles end in an emoji, and some sections have none
-						title.map_or(name.is_none(), |title| {
-							name.is_some_and(|name| name.starts_with(title))
-						}) && keys.iter().all(|key| section[*key].is_array())
-					})
-				})
-				.ok_or_else(missing)?;
-			keys.iter().map(|key| &section[*key]).collect()
+			})
+			.ok_or_else(missing)?;
+		Ok(keys.iter().map(|key| &section[*key]).collect())
+	};
+	let lists = match row.feed {
+		Feed::Api(path) => {
+			let (path, pointer) = split_path(path);
+			vec![
+				answers
+					.get(path)
+					.and_then(|answer| answer.pointer(pointer))
+					.ok_or_else(missing)?,
+			]
 		}
+		Feed::Page(keys) => section(row.title, keys)?,
+		Feed::Untitled(keys) => section(None, keys)?,
 	};
 	let mut items = Vec::new();
 	for list in lists {
@@ -59,14 +66,14 @@ fn read<T: DeserializeOwned>(answers: &Answers, feed: Feed) -> Result<Vec<T>> {
 
 fn fill(
 	params: &Params,
-	(title, layout, feed): Row,
+	row: &Row,
 	answers: &Answers,
 	hidden: &[String],
 ) -> Result<HomeComponentValue> {
 	let label_novels = settings::label_novels();
 	let is_shown = |series: &Series| !hidden.contains(&series.series_slug);
 	let series = || -> Result<Vec<Series>> {
-		let mut series = read(answers, feed)?;
+		let mut series = read(answers, row)?;
 		series.retain(is_shown);
 		Ok(series)
 	};
@@ -76,16 +83,14 @@ fn fill(
 			.map(|series| series.card(params, label_novels).into())
 			.collect())
 	};
-	let listing = |id: &str| {
-		Some(Listing {
-			id: id.into(),
-			name: title?.into(),
-			..Default::default()
-		})
-	};
-	Ok(match layout {
+	let listing = row.listing.zip(row.title).map(|(id, title)| Listing {
+		id: id.into(),
+		name: title.into(),
+		..Default::default()
+	});
+	Ok(match row.layout {
 		Layout::Banners => HomeComponentValue::ImageScroller {
-			links: read::<Banner>(answers, feed)?
+			links: read::<Banner>(answers, row)?
 				.into_iter()
 				.filter(|banner| !banner.is_hidden && is_shown(&banner.series))
 				.map(|banner| {
@@ -110,9 +115,9 @@ fn fill(
 				.collect(),
 			auto_scroll_interval: Some(5.0),
 		},
-		Layout::Scroller(id) => HomeComponentValue::Scroller {
+		Layout::Scroller => HomeComponentValue::Scroller {
 			entries: links()?,
-			listing: id.and_then(listing),
+			listing,
 		},
 		Layout::Ranking => HomeComponentValue::MangaList {
 			ranking: true,
@@ -120,11 +125,11 @@ fn fill(
 			entries: links()?,
 			listing: None,
 		},
-		Layout::Updates(id) => {
+		Layout::Updates => {
 			let show_locked = settings::show_locked();
 			let mut series = series()?;
 			// The page lists comics and novels apart
-			if let Feed::Page(..) = feed {
+			if let Feed::Page(_) = row.feed {
 				series.sort_unstable_by(|a, b| b.latest.cmp(&a.latest));
 			}
 			HomeComponentValue::MangaChapterList {
@@ -139,7 +144,7 @@ fn fill(
 						})
 					})
 					.collect(),
-				listing: listing(id),
+				listing,
 			}
 		}
 	})
@@ -163,8 +168,8 @@ pub fn components(
 		.home_rows
 		.iter()
 		.filter_map(|row| {
-			fill(params, *row, answers, hidden)
-				.map(|value| component(row.0, value))
+			fill(params, row, answers, hidden)
+				.map(|value| component(row.title, value))
 				.map_err(|error| failure.get_or_insert(error))
 				.ok()
 		})
@@ -184,15 +189,15 @@ pub fn get_home(params: &Params) -> Result<HomeLayout> {
 		components: params
 			.home_rows
 			.iter()
-			.map(|(title, layout, _)| {
-				let value = match layout {
+			.map(|row| {
+				let value = match row.layout {
 					Layout::Banners => HomeComponentValue::empty_image_scroller(),
 					Layout::BigScroller => HomeComponentValue::empty_big_scroller(),
-					Layout::Scroller(_) => HomeComponentValue::empty_scroller(),
+					Layout::Scroller => HomeComponentValue::empty_scroller(),
 					Layout::Ranking => HomeComponentValue::empty_manga_list(),
-					Layout::Updates(_) => HomeComponentValue::empty_manga_chapter_list(),
+					Layout::Updates => HomeComponentValue::empty_manga_chapter_list(),
 				};
-				component(*title, value)
+				component(row.title, value)
 			})
 			.collect(),
 	}));
@@ -200,10 +205,10 @@ pub fn get_home(params: &Params) -> Result<HomeLayout> {
 	let adult_path = adult_path(params);
 	let mut paths: Vec<&str> = adult_path.as_deref().into_iter().collect();
 	// Several rows can share one answer
-	for (_, _, feed) in params.home_rows {
-		let path = match feed {
-			Feed::Api(path, _) => path,
-			Feed::Page(..) => PAGE,
+	for row in &params.home_rows {
+		let path = match row.feed {
+			Feed::Api(path) => split_path(path).0,
+			Feed::Page(_) | Feed::Untitled(_) => PAGE,
 		};
 		if !paths.contains(&path) {
 			paths.push(path);
@@ -255,9 +260,9 @@ pub fn page_sections(params: &Params, flight: &str) -> Value {
 	let keys: Vec<&str> = params
 		.home_rows
 		.iter()
-		.filter_map(|(_, _, feed)| match feed {
-			Feed::Page(_, keys) => Some(*keys),
-			Feed::Api(..) => None,
+		.filter_map(|row| match row.feed {
+			Feed::Page(keys) | Feed::Untitled(keys) => Some(keys),
+			Feed::Api(_) => None,
 		})
 		.flatten()
 		.copied()

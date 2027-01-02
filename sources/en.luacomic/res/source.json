@@ -2,7 +2,7 @@
 	"info": {
 		"id": "en.luacomic",
 		"name": "Lua Comic",
-		"version": 2,
+		"version": 3,
 		"url": "https://luacomic.org",
 		"contentRating": 1,
 		"languages": [

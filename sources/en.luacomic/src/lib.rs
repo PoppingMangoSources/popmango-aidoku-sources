@@ -1,7 +1,7 @@
 #![no_std]
 use aidoku::{
 	Result, Source,
-	alloc::String,
+	alloc::{String, vec},
 	imports::{
 		js::{WebView, WebViewUserScript},
 		net::Request,
@@ -9,7 +9,10 @@ use aidoku::{
 	},
 	prelude::*,
 };
-use heancms::{Feed, HeanCms, Impl, Layout, Params};
+use heancms::{
+	Feed::{Api, Page, Untitled},
+	HeanCms, Impl, Params, Row,
+};
 
 #[cfg(test)]
 mod test;
@@ -38,48 +41,16 @@ impl Impl for LuaComic {
 				("rating", "desc"),
 				("title", "desc"),
 			],
-			home_rows: &[
-				(None, Layout::Banners, Feed::Page(None, &["banners"])),
-				(
-					Some("Featured"),
-					Layout::BigScroller,
-					Feed::Page(None, &["series"]),
-				),
-				(
-					Some("Popular Today"),
-					Layout::Scroller(None),
-					Feed::Page(Some("Popular Today"), &["all"]),
-				),
-				(
-					Some("Most Followers"),
-					Layout::Scroller(None),
-					Feed::Page(Some("Most Followers"), &["series"]),
-				),
-				(
-					Some("Latest Updates"),
-					Layout::Updates("latest"),
-					Feed::Page(Some("Latest Updates"), &["comics", "novels"]),
-				),
-				(
-					Some("New Series"),
-					Layout::Scroller(None),
-					Feed::Page(Some("New Series"), &["series"]),
-				),
-				(
-					Some("Editor's Choice"),
-					Layout::BigScroller,
-					Feed::Page(Some("Editor's Choice"), &["series"]),
-				),
-				(
-					Some("Recently Completed"),
-					Layout::Scroller(None),
-					Feed::Page(Some("Recently Completed"), &["series"]),
-				),
-				(
-					Some("Trending This Week"),
-					Layout::Scroller(None),
-					Feed::Api("/trending?type=weekly", None),
-				),
+			home_rows: vec![
+				Row::banners(Untitled(&["banners"])),
+				Row::big_scroller("Featured", Untitled(&["series"])),
+				Row::scroller("Popular Today", Page(&["all"])),
+				Row::scroller("Most Followers", Page(&["series"])),
+				Row::updates("Latest Updates", Page(&["comics", "novels"])).opens("latest"),
+				Row::scroller("New Series", Page(&["series"])),
+				Row::big_scroller("Editor's Choice", Page(&["series"])),
+				Row::scroller("Recently Completed", Page(&["series"])),
+				Row::scroller("Trending This Week", Api("/trending?type=weekly")),
 			],
 			// Adult, Smut and R-18
 			adult_tags: Some("341,342,352"),

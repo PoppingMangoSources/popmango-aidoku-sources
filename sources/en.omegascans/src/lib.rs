@@ -1,6 +1,6 @@
 #![no_std]
-use aidoku::{ContentRating, Source, prelude::*};
-use heancms::{Feed, HeanCms, Impl, Layout, Params};
+use aidoku::{ContentRating, Source, alloc::vec, prelude::*};
+use heancms::{Feed::Api, HeanCms, Impl, Params, Row};
 
 #[cfg(test)]
 mod test;
@@ -24,37 +24,23 @@ impl Impl for OmegaScans {
 				("title", "desc"),
 			],
 			// The site leaves its partners' series out of these rows
-			home_rows: &[
-				(None, Layout::Banners, Feed::Api("/banners", None)),
-				(
-					Some("New Series"),
-					Layout::Scroller(None),
-					Feed::Api(
-						"/query?perPage=20&orderBy=created_at&order=desc&partner=false",
-						Some("/data"),
-					),
+			home_rows: vec![
+				Row::banners(Api("/banners")),
+				Row::scroller(
+					"New Series",
+					Api("/query?perPage=20&orderBy=created_at&partner=false#/data"),
 				),
-				(
-					Some("Latest Comic Updates"),
-					Layout::Updates("Comic"),
-					Feed::Api(
-						"/query?series_type=Comic&perPage=20&orderBy=latest&order=desc&partner=false",
-						Some("/data"),
-					),
-				),
-				(
-					Some("Trending This Week"),
-					Layout::Scroller(None),
-					Feed::Api("/trending?type=weekly", None),
-				),
-				(
-					Some("Latest Novel Updates"),
-					Layout::Updates("Novel"),
-					Feed::Api(
-						"/query?series_type=Novel&perPage=20&orderBy=latest&order=desc",
-						Some("/data"),
-					),
-				),
+				Row::updates(
+					"Latest Comic Updates",
+					Api("/query?series_type=Comic&perPage=20&orderBy=latest&partner=false#/data"),
+				)
+				.opens("Comic"),
+				Row::scroller("Trending This Week", Api("/trending?type=weekly")),
+				Row::updates(
+					"Latest Novel Updates",
+					Api("/query?series_type=Novel&perPage=20&orderBy=latest#/data"),
+				)
+				.opens("Novel"),
 			],
 			resize_covers: true,
 			content_rating: Some(ContentRating::NSFW),

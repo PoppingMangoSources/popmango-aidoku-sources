@@ -1,13 +1,13 @@
-use crate::models::{ComicPage, Reader};
+use crate::models::{ComicPage, Reader, SeriesId};
 use aidoku::{
 	Page, PageContent, PageContext, Result,
-	alloc::{Vec, string::ToString},
+	alloc::{String, Vec, string::ToString},
 	canvas::Rect,
 	imports::canvas::{Canvas, ImageRef},
 	prelude::*,
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use heancms::{Params, fetch, text_page};
+use heancms::{Paginated, Params, SeriesChapter, fetch, show_locked, text_page};
 
 #[derive(Debug, PartialEq)]
 pub struct Tiles {
@@ -103,6 +103,33 @@ impl Tiles {
 		}
 		canvas.get_image()
 	}
+}
+
+pub fn chapters(params: &Params, slug: &str) -> Result<Vec<SeriesChapter>> {
+	// The chapter lists refuse a slug that starts with a number
+	let series: String = if slug.starts_with(|c: char| c.is_ascii_digit()) {
+		fetch::<SeriesId>(params, &format!("/series/{slug}"))?
+			.id
+			.to_string()
+	} else {
+		slug.into()
+	};
+	let mut chapters = Vec::new();
+	// Chapters still for sale are listed apart
+	if show_locked() {
+		chapters.extend(fetch::<Paginated<_>>(params, &format!("/chapters/{series}/paid"))?.data);
+	}
+	for page in 1.. {
+		let result: Paginated<_> = fetch(
+			params,
+			&format!("/chapters/{series}?page={page}&perPage=1000"),
+		)?;
+		chapters.extend(result.data);
+		if page >= result.meta.last_page {
+			break;
+		}
+	}
+	Ok(chapters)
 }
 
 pub fn pages(params: &Params, series: &str, chapter: &str) -> Result<Vec<Page>> {

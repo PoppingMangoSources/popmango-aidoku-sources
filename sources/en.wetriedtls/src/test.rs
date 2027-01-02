@@ -103,15 +103,15 @@ fn review_home_order() {
 		.params()
 		.home_rows
 		.iter()
-		.map(|(title, layout, _)| {
-			let kind = match layout {
-				Layout::Scroller(None) => "scroller",
-				Layout::Scroller(Some("Comic")) => "scroller to comics",
-				Layout::Ranking => "ranking",
-				Layout::Updates("latest") => "chapters to latest",
+		.map(|row| {
+			let kind = match (row.layout, row.listing) {
+				(Layout::Scroller, None) => "scroller",
+				(Layout::Scroller, Some("Comic")) => "scroller to comics",
+				(Layout::Ranking, None) => "ranking",
+				(Layout::Updates, Some("latest")) => "chapters to latest",
 				_ => "other",
 			};
-			(*title, kind)
+			(row.title, kind)
 		})
 		.collect();
 	assert_eq!(

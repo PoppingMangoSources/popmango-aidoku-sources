@@ -26,21 +26,65 @@ pub use settings::show_locked;
 pub enum Layout {
 	Banners,
 	BigScroller,
-	// With the listing it opens
-	Scroller(Option<&'static str>),
+	Scroller,
 	Ranking,
-	Updates(&'static str),
+	Updates,
 }
 
 #[derive(Clone, Copy)]
 pub enum Feed {
-	// A path of the API, and where in its answer the series are if not at the top
-	Api(&'static str, Option<&'static str>),
-	// How a section of the home page is titled, and its lists
-	Page(Option<&'static str>, &'static [&'static str]),
+	// A path of the API, with a JSON pointer after "#" when the series aren't at the top
+	Api(&'static str),
+	// The lists of the home page section with the row's title
+	Page(&'static [&'static str]),
+	// The lists of a home page section without a title
+	Untitled(&'static [&'static str]),
 }
 
-pub type Row = (Option<&'static str>, Layout, Feed);
+pub struct Row {
+	pub title: Option<&'static str>,
+	pub layout: Layout,
+	pub feed: Feed,
+	pub listing: Option<&'static str>,
+}
+
+impl Row {
+	fn new(title: Option<&'static str>, layout: Layout, feed: Feed) -> Self {
+		Self {
+			title,
+			layout,
+			feed,
+			listing: None,
+		}
+	}
+
+	pub fn banners(feed: Feed) -> Self {
+		Self::new(None, Layout::Banners, feed)
+	}
+
+	pub fn big_scroller(title: &'static str, feed: Feed) -> Self {
+		Self::new(Some(title), Layout::BigScroller, feed)
+	}
+
+	pub fn scroller(title: &'static str, feed: Feed) -> Self {
+		Self::new(Some(title), Layout::Scroller, feed)
+	}
+
+	pub fn ranking(title: &'static str, feed: Feed) -> Self {
+		Self::new(Some(title), Layout::Ranking, feed)
+	}
+
+	pub fn updates(title: &'static str, feed: Feed) -> Self {
+		Self::new(Some(title), Layout::Updates, feed)
+	}
+
+	pub fn opens(self, listing: &'static str) -> Self {
+		Self {
+			listing: Some(listing),
+			..self
+		}
+	}
+}
 
 #[derive(Default)]
 pub struct Params {
@@ -48,7 +92,7 @@ pub struct Params {
 	pub api_url: &'static str,
 	// `orderBy` and `order` of each option of the sort filter
 	pub sorts: &'static [(&'static str, &'static str)],
-	pub home_rows: &'static [Row],
+	pub home_rows: Vec<Row>,
 	// Loads covers through the site's image resizer
 	pub resize_covers: bool,
 	// For a site that has only one

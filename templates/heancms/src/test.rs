@@ -1,7 +1,8 @@
 #![expect(clippy::unwrap_used)]
 
 use crate::{
-	Feed, HeanCms, Impl, Layout, Params,
+	Feed::{Api, Page, Untitled},
+	HeanCms, Impl, Params, Row,
 	helpers::{adult_path, credits, description, text_page},
 	home::{Answers, components, page_sections},
 	models::{Series, SeriesChapter},
@@ -9,7 +10,7 @@ use crate::{
 use aidoku::{
 	Chapter, ContentRating, DeepLinkHandler, DeepLinkResult, HomeComponent, HomeComponentValue,
 	LinkValue, MangaStatus, PageContent, Source, Viewer,
-	alloc::{String, Vec, string::ToString},
+	alloc::{String, Vec, string::ToString, vec},
 	imports::defaults::{DefaultValue, defaults_set},
 	prelude::*,
 	serde::de::DeserializeOwned,
@@ -29,38 +30,14 @@ impl Impl for Site {
 			base_url: "https://site.example",
 			api_url: "https://api.site.example",
 			sorts: &[("latest", "desc")],
-			home_rows: &[
-				(None, Layout::Banners, Feed::Page(None, &["banners"])),
-				(
-					Some("Featured"),
-					Layout::BigScroller,
-					Feed::Page(None, &["series"]),
-				),
-				(
-					Some("Popular Today"),
-					Layout::Scroller(None),
-					Feed::Page(Some("Popular Today"), &["all"]),
-				),
-				(
-					Some("Latest Updates"),
-					Layout::Updates("latest"),
-					Feed::Page(Some("Latest Updates"), &["comics", "novels"]),
-				),
-				(
-					Some("Most Followers"),
-					Layout::Scroller(Some("followers")),
-					Feed::Page(Some("Most Followers"), &["series"]),
-				),
-				(
-					Some("Top"),
-					Layout::Ranking,
-					Feed::Api("/rankings", Some("/weekly")),
-				),
-				(
-					Some("Gone"),
-					Layout::Scroller(None),
-					Feed::Api("/gone", None),
-				),
+			home_rows: vec![
+				Row::banners(Untitled(&["banners"])),
+				Row::big_scroller("Featured", Untitled(&["series"])),
+				Row::scroller("Popular Today", Page(&["all"])),
+				Row::updates("Latest Updates", Page(&["comics", "novels"])).opens("latest"),
+				Row::scroller("Most Followers", Page(&["series"])).opens("followers"),
+				Row::ranking("Top", Api("/rankings#/weekly")),
+				Row::scroller("Gone", Api("/gone")),
 			],
 			adult_tags: Some("341,352"),
 			..Default::default()
