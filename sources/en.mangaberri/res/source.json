@@ -2,9 +2,9 @@
 	"info": {
 		"id": "en.mangaberri",
 		"name": "MangaBerri",
-		"version": 9,
+		"version": 10,
 		"url": "https://mangaberri.com",
-		"contentRating": 2,
+		"contentRating": 1,
 		"languages": [
 			"en"
 		],

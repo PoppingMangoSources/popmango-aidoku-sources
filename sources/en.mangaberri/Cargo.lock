@@ -165,6 +165,14 @@ version = "0.1.0"
 dependencies = [
  "aidoku",
  "aidoku-test",
+ "mangafruit",
+]
+
+[[package]]
+name = "mangafruit"
+version = "0.1.0"
+dependencies = [
+ "aidoku",
 ]
 
 [[package]]

@@ -2,9 +2,9 @@
 	"info": {
 		"id": "en.mangacherri",
 		"name": "MangaCherri",
-		"version": 11,
+		"version": 12,
 		"url": "https://mangacherri.com",
-		"contentRating": 2,
+		"contentRating": 1,
 		"languages": [
 			"en"
 		],
