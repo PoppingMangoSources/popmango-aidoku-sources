@@ -35,6 +35,7 @@ impl Source for DivineDaoLibrary {
 		let mut qs = QueryParameters::new();
 		// The story list is a tenth of the search's size, but only sorts
 		let mut is_search = query.is_some();
+		let mut search = query.unwrap_or_default();
 		for filter in filters {
 			match filter {
 				FilterValue::Sort {
@@ -52,6 +53,12 @@ impl Source for DivineDaoLibrary {
 				FilterValue::Check { id, value } if value > 0 => {
 					is_search = true;
 					qs.push_encoded(&id, Some("1"));
+				}
+				// The site's own author filter only knows who posts the stories
+				FilterValue::Text { value, .. } => {
+					is_search = true;
+					search.push(' ');
+					search.push_str(&value);
 				}
 				FilterValue::MultiSelect {
 					id,
@@ -72,7 +79,7 @@ impl Source for DivineDaoLibrary {
 		if !is_search {
 			return list(&format!("{BASE_URL}/stories/page/{page}/?{qs}"));
 		}
-		qs.push("s", Some(query.as_deref().unwrap_or_default()));
+		qs.push("s", Some(search.trim()));
 		qs.push_encoded("post_type", Some("fcn_story"));
 		list(&format!("{BASE_URL}/page/{page}/?{qs}"))
 	}

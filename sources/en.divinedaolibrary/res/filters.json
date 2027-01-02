@@ -851,6 +851,13 @@
 		"hideFromHeader": true
 	},
 	{
+		"type": "text",
+		"id": "author",
+		"title": "Author",
+		"placeholder": "e.g. Dy Reitou",
+		"hideFromHeader": true
+	},
+	{
 		"type": "select",
 		"id": "miw",
 		"title": "Minimum Words",

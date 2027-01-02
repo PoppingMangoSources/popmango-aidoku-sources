@@ -214,6 +214,27 @@ fn live_search() {
 }
 
 #[aidoku_test]
+fn live_authors() {
+	let author = |name: &str| {
+		vec![FilterValue::Text {
+			id: "author".into(),
+			value: name.into(),
+		}]
+	};
+	for name in ["Dy Reitou", "dy冷凍"] {
+		assert_eq!(titles(author(name)), ["Live Dungeon!"]);
+	}
+	let with_query = |query: &str| {
+		DivineDaoLibrary
+			.get_search_manga_list(Some(query.into()), 1, author("Dy Reitou"))
+			.unwrap()
+			.entries
+			.len()
+	};
+	assert_eq!((with_query("dungeon"), with_query("dragon")), (1, 0));
+}
+
+#[aidoku_test]
 fn live_genres() {
 	let included = titles(vec![genres(&["7477"], &[])]);
 	assert!(included.len() == 2);
