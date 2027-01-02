@@ -250,6 +250,8 @@ impl Book {
 			}
 		}
 		starts.sort_unstable_by_key(|(start, _)| *start);
+		// The app skips a chapter titled like the one before it
+		starts.dedup_by(|next, chapter| next.1.eq_ignore_ascii_case(&chapter.1));
 		match starts.first_mut() {
 			Some((start, _)) => *start = 0,
 			None => starts.push((0, String::new())),
