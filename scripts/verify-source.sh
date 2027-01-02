@@ -42,5 +42,7 @@ RUSTFLAGS=-Dwarnings aidoku package
 test -s package.aix
 aidoku verify package.aix
 if [ "${2:-}" = --test ]; then
+	# The wasm allocator rechecks its whole heap on every allocation when these are on
+	export CARGO_PROFILE_TEST_DEBUG_ASSERTIONS=false
 	cargo test --target wasm32-unknown-unknown
 fi

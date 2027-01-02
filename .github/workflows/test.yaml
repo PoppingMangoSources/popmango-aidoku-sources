@@ -30,6 +30,10 @@ defaults:
 permissions:
   contents: read
 
+env:
+  # The wasm allocator rechecks its whole heap on every allocation when these are on
+  CARGO_PROFILE_TEST_DEBUG_ASSERTIONS: "false"
+
 jobs:
   test:
     name: Test sources

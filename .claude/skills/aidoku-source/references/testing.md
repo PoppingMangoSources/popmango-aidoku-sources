@@ -64,6 +64,11 @@ Running them:
   connection whatever user agent it sends (`en.atsumaru`: 200 from `curl`, 403 here, same string). Change `DEFAULT_USER_AGENT` in a
   scratch copy of aidoku-rs `crates/test-runner/src/imports/net.rs`, build it, and point
   `CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER` at the result.
+- Tests that hold a large response crawl in a plain `cargo test`: with debug assertions on, the
+  allocator (`talc`, `scan_for_errors`) rechecks its whole heap on every allocation. Set
+  `CARGO_PROFILE_TEST_DEBUG_ASSERTIONS=false`, as `verify-source.sh --test` and `test.yaml` do
+  (`en.cyrisia`, a 20 MB library: 18 tests in 25 seconds, unfinished after 7 minutes without it;
+  integer overflow still panics). The app's release build never has the check.
 - The runner's `parse_date` converts the format to chrono's and drops quoted literals and
   fractional seconds, so an ISO format such as `"yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"` (the app parses
   it, `en.novelbuddy` ships it) returns `None` there (verified on `en.novelarchive`). Check such
