@@ -10,7 +10,7 @@ sources:
   - code: sources/en.wetriedtls/src/test.rs
   - code: templates/heancms
   - ext: https://wetriedtls.com
-verified_at: 0fd59d0
+verified_at: 53f3d28
 ---
 
 About 190 novels and 20 comics behind a JSON API (`api.wetriedtls.com`), with no bot protection and no

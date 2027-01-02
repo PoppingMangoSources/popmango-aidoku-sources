@@ -10,7 +10,7 @@ sources:
   - ext: https://github.com/Aidoku-Community/sources/pull/824
   - ext: https://luacomic.org
   - ext: https://omegascans.org
-verified_at: b450d0e
+verified_at: 53f3d28
 ---
 
 The JSON API behind HeanCMS sites (`api.<site>`). The template replaces a closed upstream submission with
@@ -35,6 +35,9 @@ Genres and tags are static lists. `templates/heancms/scripts/update_tags.py` wri
 
 A row's feed is an API path or a section of the site's own home page, which answers its data alone when
 asked with `RSC: 1`. Rows that share an answer share the request: Lua Comic's nine rows take two.
+
+A consumer writes each row as one call, such as `Row::scroller("Top New", Api("/rankings#/new"))`: the part
+after `#` is where in the answer the series are, and `.opens("latest")` links the row to a listing.
 
 > ⚠️ A text row of that data ends after its byte length, with no newline before the next row. `rsc.rs`
 > counts the bytes; splitting on lines loses the section after every long description.

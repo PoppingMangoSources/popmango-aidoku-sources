@@ -7,7 +7,7 @@ sources:
   - ext: https://github.com/Aidoku-Community/sources/tree/main/sources/en.mangago
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/tree/feat/en.mangago/sources/en.mangago
   - ext: https://www.mangago.me
-verified_at: 4e3c965
+verified_at: 53f3d28
 ---
 
 Mangago (`mangago.me`) is upstream's own source, never kept on `main`. The home page and listings
@@ -41,6 +41,9 @@ Five requests at once: new manga, `/topmanga/`, the home page, Popularity and la
 order is the owner's: New Manga, Week's Top, Featured Manga, Popular Manga, Latest Update, then
 each genre's list. Week's Top is on `/topmanga/`, not the site's home page. New Manga's authors, summary, genres and status are all in its list row, the
 status only as an icon (`manga_opened` or `manga_closed`) in the title's style.
+
+> ⚠️ Week's Top is found with `div:has(h2)` and its exact title. `div:has(> h2)` passed every test and never
+> matched in the app (SwiftSoup 2.13.7), so the row was missing until the owner saw it (2027-01-02).
 
 Chapter keys are the site's own links. Nearly all end in `/pg-1/`, so an opened link is given that
 ending, whatever page it was copied from.
