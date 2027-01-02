@@ -564,3 +564,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - [[cyrisia]]: illustrations follow the chapter they belong to. [[dante]] and [[readme-and-site]] checked
   after the archive. Verified at `ff514ff`.
+
+## [2027-01-02] create | subsystems/bunkobon
+
+- [[bunkobon]] added. [[cyrisia]]: publishers' sign-up and welcome pages get no chapter. [[wetriedtls]] and
+  [[readme-and-site]] checked. Verified at `bdc98b5`.

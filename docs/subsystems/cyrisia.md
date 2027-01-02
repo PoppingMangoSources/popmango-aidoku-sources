@@ -14,7 +14,7 @@ sources:
   - code: sources/en.cyrisia/src/settings.rs
   - code: sources/en.cyrisia/src/test.rs
   - ext: https://cyrisia.com
-verified_at: ff514ff
+verified_at: bdc98b5
 ---
 
 Comics, web novels and light novels (about 75,000 series) behind a JSON API, with no bot protection.
@@ -96,7 +96,7 @@ own, and its text reader doesn't draw `data:` images. Each chapter
 with pictures is followed by one that shows them, "TITLE - Illustrations" (`showIllustrations`, on by
 default, under Experimental). Pictures on skipped pages, such as an unlisted color insert or title page,
 join the next chapter's, without the cover. Pictures under 20 KB are logos and scene breaks and are left
-out, and so is J-Novel Club's larger logo. Sections that are only pictures, such as color inserts, open as
+out, and so are J-Novel Club's larger logo and the small cover on Yen Press's "Welcome" page. Sections that are only pictures, such as color inserts, open as
 image pages and get no second chapter.
 
 To place them the chapter list downloads each volume's text (about 200 KB) with its contents, in the same
@@ -105,6 +105,10 @@ Whole Volumes on, the text isn't downloaded.
 
 > ⚠️ A page can hold its picture as `<image xlink:href>` in an SVG, which the test runner's parser can't
 > read. `Book::pictures` looks through the tags as text instead, which also spares parsing a whole series.
+
+`FRONT_MATTER` names the sections that get no chapter: contents, copyright, and the publishers' sign-up and
+welcome pages. In 2,076 volumes read on 2027-01-02 "Welcome" was always such a page, while "Begin Reading" was
+sometimes the story, so that one stays.
 
 > ⚠️ Some Yen Press books draw the chapter's title as a picture of 30 to 140 KB, the size of a real
 > illustration in others, so a chapter there can have an Illustrations chapter with only that.
