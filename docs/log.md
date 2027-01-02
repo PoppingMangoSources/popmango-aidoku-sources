@@ -525,3 +525,7 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
   [[mangago]], [[mangatown]], [[mangahere]], [[mangahome]], [[mangathemesia-consumers]]
 - MangaBerri's Most Read row is back, and the wrong reason for dropping it is corrected. [[mangafruit]]
 - MVLEMPYR's search rules from the site's search page. [[mvlempyr]]
+
+## [2027-01-02] create | LNori
+
+- New page for the new light novel source. [[lnori]], [[readme-and-site]]

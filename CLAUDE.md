@@ -201,6 +201,7 @@ somewhere.
 | MangaFruit template | [`docs/subsystems/mangafruit.md`](docs/subsystems/mangafruit.md) |
 | ReiManga | [`docs/subsystems/reimanga.md`](docs/subsystems/reimanga.md) |
 | MVLEMPYR | [`docs/subsystems/mvlempyr.md`](docs/subsystems/mvlempyr.md) |
+| LNori | [`docs/subsystems/lnori.md`](docs/subsystems/lnori.md) |
 | Mangago | [`docs/subsystems/mangago.md`](docs/subsystems/mangago.md) |
 
 ---
