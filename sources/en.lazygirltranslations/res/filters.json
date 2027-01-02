@@ -1,0 +1,118 @@
+[
+	{
+		"type": "sort",
+		"id": "order",
+		"canAscend": false,
+		"options": [
+			"Default",
+			"A-Z",
+			"Z-A",
+			"Latest Update",
+			"Latest Added",
+			"Popular",
+			"Rating"
+		]
+	},
+	{
+		"type": "select",
+		"id": "status",
+		"title": "Status",
+		"options": [
+			"All",
+			"Ongoing",
+			"Hiatus",
+			"Completed"
+		],
+		"ids": [
+			"",
+			"ongoing",
+			"hiatus",
+			"completed"
+		]
+	},
+	{
+		"type": "multi-select",
+		"id": "type[]",
+		"title": "Type",
+		"canExclude": false,
+		"options": [
+			"Chinese Novel",
+			"Published Novel (CN)",
+			"Web Novel"
+		],
+		"ids": [
+			"chinese-novel",
+			"published-novel-cn",
+			"web-novel"
+		]
+	},
+	{
+		"type": "multi-select",
+		"id": "genre[]",
+		"title": "Genres",
+		"isGenre": true,
+		"canExclude": false,
+		"options": [
+			"Action",
+			"Adult",
+			"Adventure",
+			"BL",
+			"Comedy",
+			"Drama",
+			"Fantasy",
+			"Gender Bender",
+			"Harem",
+			"Historical",
+			"Horror",
+			"Josei",
+			"Martial Arts",
+			"Mature",
+			"Mystery",
+			"Psychological",
+			"Romance",
+			"School Life",
+			"Sci-fi",
+			"Shoujo",
+			"Shounen Ai",
+			"Slice of Life",
+			"Smut",
+			"Sports",
+			"Supernatural",
+			"Tragedy",
+			"Wuxia",
+			"Xianxia",
+			"Yaoi"
+		],
+		"ids": [
+			"action",
+			"adult",
+			"adventure",
+			"bl",
+			"comedy",
+			"drama",
+			"fantasy",
+			"gender-bender",
+			"harem",
+			"historical",
+			"horror",
+			"josei",
+			"martial-arts",
+			"mature",
+			"mystery",
+			"psychological",
+			"romance",
+			"school-life",
+			"sci-fi",
+			"shoujo",
+			"shounen-ai",
+			"slice-of-life",
+			"smut",
+			"sports",
+			"supernatural",
+			"tragedy",
+			"wuxia",
+			"xianxia",
+			"yaoi"
+		]
+	}
+]

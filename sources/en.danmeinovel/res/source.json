@@ -1,0 +1,13 @@
+{
+	"info": {
+		"id": "en.danmeinovel",
+		"name": "Danmei Novel",
+		"version": 1,
+		"url": "https://danmeinovel.com",
+		"contentRating": 1,
+		"languages": [
+			"en"
+		],
+		"minAppVersion": "0.8.3"
+	}
+}

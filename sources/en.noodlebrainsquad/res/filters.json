@@ -1,0 +1,77 @@
+[
+	{
+		"type": "sort",
+		"id": "order",
+		"canAscend": false,
+		"options": [
+			"Default",
+			"A-Z",
+			"Z-A",
+			"Latest Update",
+			"Latest Added",
+			"Popular"
+		]
+	},
+	{
+		"type": "select",
+		"id": "status",
+		"title": "Status",
+		"options": [
+			"All",
+			"Ongoing",
+			"Hiatus",
+			"Completed"
+		],
+		"ids": [
+			"",
+			"ongoing",
+			"hiatus",
+			"completed"
+		]
+	},
+	{
+		"type": "multi-select",
+		"id": "type[]",
+		"title": "Type",
+		"canExclude": false,
+		"options": [
+			"Web Novel"
+		],
+		"ids": [
+			"web-novel"
+		]
+	},
+	{
+		"type": "multi-select",
+		"id": "genre[]",
+		"title": "Genres",
+		"isGenre": true,
+		"canExclude": false,
+		"options": [
+			"Action",
+			"Comedy",
+			"Drama",
+			"Fantasy",
+			"Gaming",
+			"Historical",
+			"Psychological",
+			"School Life",
+			"Shounen",
+			"Slice of Life",
+			"Supernatural"
+		],
+		"ids": [
+			"action",
+			"comedy",
+			"drama",
+			"fantasy",
+			"gaming",
+			"historical",
+			"psychological",
+			"school-life",
+			"shounen",
+			"slice-of-life",
+			"supernatural"
+		]
+	}
+]

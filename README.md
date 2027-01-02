@@ -5,7 +5,7 @@
 <p align="center">
   <img src="media/badge-platform.svg" alt="iOS / iPadOS" height="28"/>
   <img src="media/badge-aidoku.svg" alt="Aidoku 0.8+" height="28"/>
-  <img src="media/badge-sources.svg" alt="20 sources" height="28"/>
+  <img src="media/badge-sources.svg" alt="30 sources" height="28"/>
   <img src="media/badge-unofficial.svg" alt="Best effort, not maintained 24/7" height="28"/>
 </p>
 
@@ -38,7 +38,7 @@ These are Aidoku sources for sites that aren't in [Aidoku Community sources](htt
 
 ## Route select
 
-<sub><b>20 routes</b> in this repository. Add the whole repository with the button up top, or tap <b>Choose route</b> to install one source on its own.</sub>
+<sub><b>30 routes</b> in this repository. Add the whole repository with the button up top, or tap <b>Choose route</b> to install one source on its own.</sub>
 
 ### Manga, manhwa & manhua
 
@@ -80,12 +80,32 @@ These are Aidoku sources for sites that aren't in [Aidoku Community sources](htt
 <td align="center" width="50%"><img src="sources/en.cyrisia/res/icon.png" width="64"/><br/><b>Cyrisia</b><br/><sub><a href="https://cyrisia.com">cyrisia.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.cyrisia-v7.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.cyrisia-v7.aix">.aix (v7)</a></sub></td>
 </tr>
 <tr>
+<td align="center" width="50%"><img src="sources/en.danmeinovel/res/icon.png" width="64"/><br/><b>Danmei Novel</b><br/><sub><a href="https://danmeinovel.com">danmeinovel.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.danmeinovel-v1.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.danmeinovel-v1.aix">.aix (v1)</a></sub></td>
+<td align="center" width="50%"><img src="sources/en.divinedaolibrary/res/icon.png" width="64"/><br/><b>Divine Dao Library</b><br/><sub><a href="https://www.divinedaolibrary.com">www.divinedaolibrary.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.divinedaolibrary-v1.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.divinedaolibrary-v1.aix">.aix (v1)</a></sub></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="sources/en.exiledrebels/res/icon.png" width="64"/><br/><b>Exiled Rebels</b><br/><sub><a href="https://exiledrebelsscanlations.com">exiledrebelsscanlations.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.exiledrebels-v1.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.exiledrebels-v1.aix">.aix (v1)</a></sub></td>
+<td align="center" width="50%"><img src="sources/en.foxaholic/res/icon.png" width="64"/><br/><b>Foxaholic</b><br/><sub><a href="https://www.foxaholic.com">www.foxaholic.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.foxaholic-v1.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.foxaholic-v1.aix">.aix (v1)</a></sub></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="sources/en.knoxt/res/icon.png" width="64"/><br/><b>KnoxT</b><br/><sub><a href="https://knoxt.space">knoxt.space</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.knoxt-v1.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.knoxt-v1.aix">.aix (v1)</a></sub></td>
+<td align="center" width="50%"><img src="sources/en.lazygirltranslations/res/icon.png" width="64"/><br/><b>Lazy Girl Translations</b><br/><sub><a href="https://lazygirltranslations.com">lazygirltranslations.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.lazygirltranslations-v1.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.lazygirltranslations-v1.aix">.aix (v1)</a></sub></td>
+</tr>
+<tr>
 <td align="center" width="50%"><img src="sources/en.lnori/res/icon.png" width="64"/><br/><b>LNori</b><br/><sub><a href="https://lnori.com">lnori.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.lnori-v4.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.lnori-v4.aix">.aix (v4)</a></sub></td>
 <td align="center" width="50%"><img src="media/sources/mvlempyr.png" width="64"/><br/><b>MVLEMPYR</b><br/><sub><a href="https://www.mvlempyr.io">mvlempyr.io</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mvlempyr-v9.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mvlempyr-v9.aix">.aix (v9)</a></sub></td>
 </tr>
 <tr>
+<td align="center" width="50%"><img src="sources/en.noodlebrainsquad/res/icon.png" width="64"/><br/><b>Noodle Brain Squad</b><br/><sub><a href="https://noodlebrainsquad.org">noodlebrainsquad.org</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.noodlebrainsquad-v1.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.noodlebrainsquad-v1.aix">.aix (v1)</a></sub></td>
 <td align="center" width="50%"><img src="media/sources/novelcool.png" width="64"/><br/><b>NovelCool</b><br/><sub><a href="https://www.novelcool.com">novelcool.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.novelcool-v7.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.novelcool-v7.aix">.aix (v7)</a></sub></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="sources/en.pandatranslations/res/icon.png" width="64"/><br/><b>Panda Translations</b><br/><sub><a href="https://panda-translations.com">panda-translations.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.pandatranslations-v1.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.pandatranslations-v1.aix">.aix (v1)</a></sub></td>
+<td align="center" width="50%"><img src="sources/en.readnovel/res/icon.png" width="64"/><br/><b>ReadNovel</b><br/><sub><a href="https://readnovel.eu">readnovel.eu</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.readnovel-v1.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.readnovel-v1.aix">.aix (v1)</a></sub></td>
+</tr>
+<tr>
 <td align="center" width="50%"><img src="sources/en.royalroad/res/icon.png" width="64"/><br/><b>Royal Road</b><br/><sub><a href="https://www.royalroad.com">royalroad.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.royalroad-v2.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.royalroad-v2.aix">.aix (v2)</a></sub></td>
+<td align="center" width="50%"><img src="sources/en.sleepytranslations/res/icon.png" width="64"/><br/><b>Sleepy Translations</b><br/><sub><a href="https://sleepytranslations.com">sleepytranslations.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.sleepytranslations-v1.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.sleepytranslations-v1.aix">.aix (v1)</a></sub></td>
 </tr>
 <tr>
 <td align="center" width="50%"><img src="sources/en.wetriedtls/res/icon.png" width="64"/><br/><b>We Tried TLs</b><br/><sub><a href="https://wetriedtls.com">wetriedtls.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.wetriedtls-v5.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.wetriedtls-v5.aix">.aix (v5)</a></sub></td>

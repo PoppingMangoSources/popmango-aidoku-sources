@@ -1,0 +1,13 @@
+{
+	"info": {
+		"id": "en.lazygirltranslations",
+		"name": "Lazy Girl Translations",
+		"version": 1,
+		"url": "https://lazygirltranslations.com",
+		"contentRating": 1,
+		"languages": [
+			"en"
+		],
+		"minAppVersion": "0.8.3"
+	}
+}
