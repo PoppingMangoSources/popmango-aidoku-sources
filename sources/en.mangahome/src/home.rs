@@ -114,17 +114,13 @@ impl Home for MangaHome {
 			Request::get(format!("{BASE_URL}/latest/1.html"))?,
 		];
 		let mut last_error = None;
-		let docs: Vec<Option<Document>> = Request::send_all(requests)
-			.into_iter()
-			.map(|response| {
-				response
-					.map_err(Into::into)
-					.and_then(|response| checked_html(&response))
-					.map_err(|err| last_error = Some(err))
-					.ok()
-			})
-			.collect();
-		let mut docs = docs.into_iter();
+		let mut docs = Request::send_all(requests).into_iter().map(|response| {
+			response
+				.map_err(Into::into)
+				.and_then(|response| checked_html(&response))
+				.map_err(|err| last_error = Some(err))
+				.ok()
+		});
 		let home = docs.next().flatten();
 		let latest = docs.next().flatten();
 		let layout = layout(home.as_ref(), latest.as_ref());

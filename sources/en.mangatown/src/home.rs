@@ -156,17 +156,13 @@ impl Home for MangaTown {
 			Request::get(format!("{BASE_URL}/hot/?wviews.za"))?,
 		];
 		let mut last_error = None;
-		let docs: Vec<Option<Document>> = Request::send_all(requests)
-			.into_iter()
-			.map(|response| {
-				response
-					.map_err(Into::into)
-					.and_then(|response| checked_html(&response))
-					.map_err(|err| last_error = Some(err))
-					.ok()
-			})
-			.collect();
-		let mut docs = docs.into_iter();
+		let mut docs = Request::send_all(requests).into_iter().map(|response| {
+			response
+				.map_err(Into::into)
+				.and_then(|response| checked_html(&response))
+				.map_err(|err| last_error = Some(err))
+				.ok()
+		});
 		let home = docs.next().flatten();
 		let latest = docs.next().flatten();
 		let hot_week = docs.next().flatten();
