@@ -20,8 +20,8 @@ mod settings;
 #[cfg(test)]
 mod test;
 
-use epub::Section;
-use helpers::{ILLUSTRATIONS, book_url, fold, reader_url};
+use epub::{ILLUSTRATIONS, Section};
+use helpers::{book_url, fold, reader_url};
 use markdown::Styles;
 use models::{DetailsResponse, Kind, Series};
 
@@ -181,7 +181,7 @@ impl Source for Cyrisia {
 			let url = book_url(&manga.key, file);
 			let referer = reader_url(&manga.key, file);
 			let pages = if illustrated.is_some() {
-				epub::illustrations(&url, &referer)?
+				epub::illustrations(&url, &referer, section.as_ref())?
 			} else {
 				epub::pages(&url, &referer, section.as_ref())?
 			};

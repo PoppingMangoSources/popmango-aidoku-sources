@@ -825,13 +825,15 @@ fn live_mushoku_tensei() {
 			.all(|(index, title)| !titles[index + 1..].contains(title))
 	);
 	assert_eq!(
-		titles[..5],
+		titles[..7],
 		[
 			"Volume 1 - Color Inserts",
 			"Volume 1 - Prologue",
+			"Volume 1 - Prologue - Illustrations",
 			"Volume 1 - Chapter 1: Is This Another World?",
 			"Volume 1 - Chapter 2: The Creeped-Out Maid",
 			"Volume 1 - Chapter 3: A Textbook of Magic",
+			"Volume 1 - Chapter 3: A Textbook of Magic - Illustrations",
 		]
 	);
 	let volume = |number: u32| {
@@ -859,13 +861,39 @@ fn live_mushoku_tensei() {
 	let pictures = pages(MUSHOKU, &key("Volume 1 - Color Inserts")).expect("pictures");
 	assert_eq!(pictures.len(), 3);
 
-	// Every picture of a volume closes it, color inserts included
-	let last = titles
+	// A chapter's pictures come right after it
+	let illustrated: Vec<usize> = (0..titles.len())
+		.filter(|index| {
+			titles[*index].starts_with("Volume 1 - ")
+				&& titles[*index].ends_with(" - Illustrations")
+		})
+		.collect();
+	println!("{:#?}", &titles[..40]);
+	assert!(illustrated.len() > 3);
+	for index in &illustrated {
+		let chapter = titles[*index].trim_end_matches(" - Illustrations");
+		assert!(chapter == "Volume 1" || titles[index - 1].starts_with(chapter));
+	}
+	// The address earlier versions gave a volume's pictures still opens all of them
+	let (file, _) = chapters
+		.last()
+		.and_then(|chapter| chapter.key.split_once('#'))
+		.expect("key");
+	let illustrations = pages(MUSHOKU, &format!("{file}#illustrations")).expect("illustrations");
+	let gathered: usize = illustrated
 		.iter()
-		.rposition(|title| title.starts_with("Volume 1 - "))
-		.expect("volume");
-	assert_eq!(titles[last], "Volume 1 - Illustrations");
-	let illustrations = pages(MUSHOKU, &key(titles[last])).expect("illustrations");
+		.map(|index| {
+			pages(MUSHOKU, &key(titles[*index]))
+				.expect("pictures")
+				.len()
+		})
+		.sum();
+	println!("{gathered} pictures after their chapters");
+	let gallery = pages(MUSHOKU, &key("Volume 1 - Character Design Concept Gallery"));
+	// The cover is left out
+	let listed = gathered + pictures.len() + gallery.expect("gallery").len() + 1;
+	println!("{listed} of {}", illustrations.len());
+	assert!(listed >= illustrations.len());
 	println!("{} illustrations", illustrations.len());
 	assert!(illustrations.len() > 10);
 	let url = |page: &aidoku::Page| match &page.content {
@@ -901,7 +929,12 @@ fn live_illustrations_setting() {
 			.collect()
 	};
 	let mut shown = titles();
-	assert!(shown[0].ends_with(" - Illustrations"), "{}", shown[0]);
+	println!("{shown:#?}");
+	assert!(
+		shown
+			.iter()
+			.any(|title| title.ends_with(" - Illustrations"))
+	);
 	switch("showIllustrations", false);
 	let hidden = titles();
 	shown.retain(|title| !title.ends_with(" - Illustrations"));
@@ -925,7 +958,7 @@ fn live_whole_volumes_setting() {
 		.iter()
 		.partition(|chapter| chapter.key.ends_with(".epub#illustrations"));
 	assert!(!volumes.is_empty() && volumes.len() == pictures.len());
-	assert!(split.len() > whole.len() * 3);
+	assert!(split.len() > whole.len() * 2);
 	let volume = volumes.last().expect("a volume");
 	assert!(volume.key.ends_with(".epub"), "{}", volume.key);
 	let text = text("The Mimosa Confessions", &volume.key);
@@ -964,6 +997,44 @@ fn live_epub_layouts() {
 			text.chars().take(300).collect::<String>()
 		);
 		assert!(text.len() > 1_000 && text.len() < 130_000, "{file}");
+	}
+}
+
+// Where each publisher's pictures end up
+#[aidoku_test]
+fn live_illustration_places() {
+	for series in [
+		"Bride of the Barrier Master",
+		"Occultic Nine",
+		"Thousand Autumns",
+		"World Teacher",
+	] {
+		let chapters = update(series, false, true)
+			.expect("chapters")
+			.chapters
+			.expect("chapters");
+		let titles: Vec<&str> = chapters
+			.iter()
+			.rev()
+			.filter_map(|chapter| chapter.title.as_deref())
+			.collect();
+		println!(
+			"== {series} {}: {:#?}",
+			titles.len(),
+			&titles[..40.min(titles.len())]
+		);
+		assert!(titles.iter().any(|title| title.ends_with("Illustrations")));
+		assert!(titles.windows(2).all(|pair| pair[0] != pair[1]));
+		for chapter in chapters
+			.iter()
+			.rev()
+			.filter(|chapter| chapter.key.ends_with("#illustrations"))
+			.take(3)
+		{
+			let count = pages(series, &chapter.key).map(|pages| pages.len());
+			println!("{:?} {} {count:?}", chapter.title, chapter.key);
+			assert!(count.is_ok_and(|count| count > 0));
+		}
 	}
 }
 

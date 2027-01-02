@@ -59,7 +59,7 @@
 				"type": "switch",
 				"key": "showIllustrations",
 				"title": "Show Illustrations",
-				"subtitle": "Add a chapter with every picture to the end of each light novel volume.",
+				"subtitle": "After each light novel chapter with pictures, add a chapter that shows them.",
 				"default": true
 			},
 			{

@@ -72,7 +72,7 @@ These are Aidoku sources for sites that aren't in [Aidoku Community sources](htt
 
 <table>
 <tr>
-<td align="center" width="50%"><img src="sources/en.cyrisia/res/icon.png" width="64"/><br/><b>Cyrisia</b><br/><sub><a href="https://cyrisia.com">cyrisia.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.cyrisia-v4.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.cyrisia-v4.aix">.aix (v4)</a></sub></td>
+<td align="center" width="50%"><img src="sources/en.cyrisia/res/icon.png" width="64"/><br/><b>Cyrisia</b><br/><sub><a href="https://cyrisia.com">cyrisia.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.cyrisia-v5.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.cyrisia-v5.aix">.aix (v5)</a></sub></td>
 <td align="center" width="50%"><img src="sources/en.lnori/res/icon.png" width="64"/><br/><b>LNori</b><br/><sub><a href="https://lnori.com">lnori.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.lnori-v3.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.lnori-v3.aix">.aix (v3)</a></sub></td>
 </tr>
 <tr>
