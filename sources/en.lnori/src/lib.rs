@@ -1,13 +1,14 @@
 #![no_std]
 use aidoku::{
 	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, Listing, ListingProvider, Manga,
-	MangaPageResult, Page, PageContent, Result, Source,
+	MangaPageResult, Page, Result, Source,
 	alloc::{String, Vec, vec},
-	imports::net::Request,
+	imports::{net::Request, std::send_partial_result},
 	prelude::*,
 };
 use core::{cell::RefCell, cmp::Reverse};
 
+mod book;
 mod helpers;
 mod home;
 mod markdown;
@@ -15,7 +16,7 @@ mod models;
 #[cfg(test)]
 mod test;
 
-use helpers::{content_rating, title_case, volumes};
+use helpers::{chapters, content_rating, title_case, volumes};
 use models::Series;
 
 const BASE_URL: &str = "https://lnori.com";
@@ -116,9 +117,7 @@ impl Source for LNori {
 		let Some(title) = text(".s-title") else {
 			bail!("LNori doesn't list this series");
 		};
-		if needs_chapters {
-			manga.chapters = Some(volumes(&html, &manga.key, &title));
-		}
+		let volumes = needs_chapters.then(|| volumes(&html, &manga.key, &title));
 		if needs_details {
 			let mut tags: Vec<String> = html
 				.select(".tags-box.desktop a")
@@ -138,24 +137,27 @@ impl Source for LNori {
 			manga.url = Some(url);
 			manga.content_rating = content_rating(&tags);
 			manga.tags = Some(tags);
+			if needs_chapters {
+				send_partial_result(&manga);
+			}
+		}
+		if let Some(volumes) = volumes {
+			manga.chapters = Some(chapters(volumes)?);
 		}
 		Ok(manga)
 	}
 
 	fn get_page_list(&self, _manga: Manga, chapter: Chapter) -> Result<Vec<Page>> {
-		let text = Request::get(format!("{BASE_URL}/book/{}", chapter.key))?
-			.html()?
-			.select_first(".content-body")
-			.map(|content| markdown::parse(&content))
-			.unwrap_or_default();
-		if text.is_empty() {
-			bail!("LNori has no text for this volume");
+		let (key, section) = match chapter.key.split_once('#') {
+			Some((key, section)) => (key, Some(section)),
+			None => (chapter.key.as_str(), None),
+		};
+		let html = Request::get(format!("{BASE_URL}/book/{key}"))?.string()?;
+		let pages = book::pages(&html, section)?;
+		if pages.is_empty() {
+			bail!("LNori has nothing to show for this chapter");
 		}
-		// The text reader opens only for a chapter that is a single text page
-		Ok(vec![Page {
-			content: PageContent::text(text),
-			..Default::default()
-		}])
+		Ok(pages)
 	}
 }
 
@@ -191,11 +193,11 @@ impl DeepLinkHandler for LNori {
 						.split('"')
 						.next()
 				};
+				// The site opens a whole volume, which is many chapters here
 				property("series_id")
 					.zip(property("series_slug"))
-					.map(|(id, slug)| DeepLinkResult::Chapter {
-						manga_key: format!("{id}/{slug}"),
-						key,
+					.map(|(id, slug)| DeepLinkResult::Manga {
+						key: format!("{id}/{slug}"),
 					})
 			}
 			_ => None,

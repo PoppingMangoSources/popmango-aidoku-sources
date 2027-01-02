@@ -1,8 +1,11 @@
-use crate::BASE_URL;
+use crate::{BASE_URL, book};
 use aidoku::{
-	Chapter, ContentRating, Manga,
+	Chapter, ContentRating, Manga, Result,
 	alloc::{String, Vec},
-	imports::html::{Document, Element},
+	imports::{
+		html::{Document, Element},
+		net::Request,
+	},
 	prelude::*,
 };
 
@@ -138,6 +141,51 @@ pub fn volumes(html: &Document, series_key: &str, series_title: &str) -> Vec<Cha
 	}
 	chapters.reverse();
 	chapters
+}
+
+// Each volume as the chapters its book lists, newest first like the volumes. The app skips chapters
+// that share a volume without a chapter number, as duplicates, so their titles name the volume instead.
+pub fn chapters(volumes: Vec<Chapter>) -> Result<Vec<Chapter>> {
+	if volumes.is_empty() {
+		return Ok(volumes);
+	}
+	let requests = volumes
+		.iter()
+		.map(|volume| Ok(Request::get(format!("{BASE_URL}/book/{}", volume.key))?))
+		.collect::<Result<Vec<_>>>()?;
+	let mut chapters = Vec::new();
+	for (volume, response) in volumes.into_iter().zip(Request::send_all(requests)) {
+		let html = response?.get_string()?;
+		let sections = book::sections(&html);
+		if sections.is_empty() {
+			chapters.push(volume);
+			continue;
+		}
+		let name = volume
+			.volume_number
+			.map(|number| format!("Volume {number}"));
+		let mut name = [name, volume.title]
+			.into_iter()
+			.flatten()
+			.collect::<Vec<_>>()
+			.join(", ");
+		if !name.is_empty() {
+			name.push_str(" - ");
+		}
+		chapters.extend(sections.iter().rev().map(|section| {
+			Chapter {
+				key: format!("{}#{}", volume.key, section.id),
+				title: Some(format!("{name}{}", section.title)),
+				url: volume
+					.url
+					.as_ref()
+					.map(|url| format!("{url}#{}", section.id)),
+				thumbnail: volume.thumbnail.clone(),
+				..Default::default()
+			}
+		}));
+	}
+	Ok(chapters)
 }
 
 fn slug(key: &str) -> &str {

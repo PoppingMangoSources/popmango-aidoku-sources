@@ -1,5 +1,5 @@
 use crate::{
-	BASE_URL, LNori, PAGE_SIZE,
+	BASE_URL, LNori, PAGE_SIZE, book,
 	helpers::{title_case, volume_label, volumes},
 	home, markdown,
 };
@@ -165,6 +165,73 @@ fn review_text_keeps_emphasis_and_images() {
 		markdown::parse(&html.select_first(".content-body").unwrap()),
 		"## Prologue\n\n![](https://img.lnori.com/1-02.jpg)\n\nShe *knew* 3 \\* 4.\n\n**Ballista![](https://img.lnori.com/1-07.jpg)Rei**\n\n---\n\n\\- End"
 	);
+}
+
+// Most of the site's bold and italic text is styled instead of tagged
+#[aidoku_test]
+fn review_styled_text() {
+	let html = Html::parse(
+		r#"<div><p><span style=" font-weight: bold; font-size: 1.17em;">Prologue</span></p><p><span style=" font-weight: bold; font-size: 3.00em;">I</span><span style=" font-weight: bold;"></span><span style=" font-size: 1.00em;">was <span style=" font-style: italic; font-size: 1.00em;">late</span>.</span></p></div>"#,
+	)
+	.unwrap();
+	assert_eq!(
+		markdown::parse(&html.select_first("div").unwrap()),
+		"**Prologue**\n\n**I** was *late*."
+	);
+}
+
+#[aidoku_test]
+fn review_sections() {
+	let page = |id: &str, size: usize| {
+		format!(
+			r#"<section class="chapter" id="{id}"><p>{}</p></section>"#,
+			"word ".repeat(size / 5)
+		)
+	};
+	let link = |id: &str, title: &str| format!(r##"<li><a href="#{id}">{title}</a></li>"##);
+	let html = format!(
+		r#"<nav id="toc-list"><ul>{}</ul></nav><article class="content-body">{}</article>"#,
+		[
+			link("p1", "Cover"),
+			link("p2", "Title Page"),
+			link("p3", "One"),
+			link("p3", "A heading in it"),
+			link("p4", "Two"),
+			link("p5", "two"),
+		]
+		.concat(),
+		[
+			page("p1", 50),
+			page("p2", 30_000),
+			page("p3", 100),
+			page("p4", 200_000),
+			page("p5", 100)
+		]
+		.concat()
+	);
+	let sections = book::sections(&html);
+	let listed: Vec<(&str, &str)> = sections
+		.iter()
+		.map(|section| (section.id.as_str(), section.title.as_str()))
+		.collect();
+	assert_eq!(
+		listed,
+		[
+			("p2", "Title Page"),
+			("p3", "One"),
+			("p4", "Two (Part 1)"),
+			("p4-2", "Two (Part 2)"),
+		]
+	);
+	assert!(book::sections("<html></html>").is_empty());
+
+	let text = (0..50)
+		.map(|index| format!("Paragraph {index}"))
+		.collect::<Vec<_>>()
+		.join("\n\n");
+	let parts: Vec<String> = (1..=3).map(|part| book::cut(&text, part, 3)).collect();
+	assert!(parts.iter().all(|part| !part.is_empty()));
+	assert_eq!(parts.join("\n\n"), text);
 }
 
 // The owner's order: a featured banner, the seasonal row as a plain scroller, then a ranked popular
@@ -374,12 +441,10 @@ fn live_details() {
 	);
 	assert_eq!(manga.content_rating, ContentRating::Safe);
 	let chapters = manga.chapters.unwrap();
-	assert!(chapters.len() > 25);
-	let first = chapters.last().unwrap();
-	assert_eq!(first.volume_number, Some(1.0));
+	assert!(chapters.len() > 500);
 	assert_eq!(
-		first.title.as_deref(),
-		Some("Part 1: Daughter of a Soldier")
+		chapters.last().unwrap().title.as_deref(),
+		Some("Volume 1, Part 1: Daughter of a Soldier - Color Illustrations")
 	);
 	assert!(
 		chapters
@@ -406,19 +471,75 @@ fn live_details() {
 
 #[aidoku_test]
 fn live_sequel_volumes() {
-	let chapters = update("4557/classroom-of-the-elite", false, true)
+	const KEY: &str = "4557/classroom-of-the-elite";
+	let html = Request::get(format!("{BASE_URL}/series/{KEY}"))
 		.unwrap()
-		.chapters
+		.html()
 		.unwrap();
+	let volumes = volumes(
+		&html,
+		KEY,
+		&html.select_first(".s-title").unwrap().text().unwrap(),
+	);
 	let named = |number: f32| -> Vec<Option<&str>> {
-		chapters
+		volumes
 			.iter()
-			.filter(|chapter| chapter.volume_number == Some(number))
-			.map(|chapter| chapter.title.as_deref())
+			.filter(|volume| volume.volume_number == Some(number))
+			.map(|volume| volume.title.as_deref())
 			.collect()
 	};
 	assert_eq!(named(1.0), [Some("Year 3"), Some("Year 2"), None]);
 	assert_eq!(named(4.5), [Some("Year 2"), None]);
+}
+
+#[aidoku_test]
+fn live_volume_chapters() {
+	let chapters = update("3336/mushoku-tensei-jobless-reincarnation", false, true)
+		.unwrap()
+		.chapters
+		.unwrap();
+	let mut titles: Vec<&str> = chapters
+		.iter()
+		.filter_map(|chapter| chapter.title.as_deref())
+		.collect();
+	titles.reverse();
+	println!("{}\n{:#?}", titles.len(), &titles[..20]);
+	assert_eq!(
+		titles[..4],
+		[
+			"Volume 1 - Color Inserts",
+			"Volume 1 - Prologue",
+			"Volume 1 - Chapter 1: Is This Another World?",
+			"Volume 1 - Chapter 2: The Creeped-Out Maid",
+		]
+	);
+	// The app skips a chapter that shares its number or title with the one before it
+	assert!(titles.windows(2).all(|pair| pair[0] != pair[1]));
+	assert!(
+		chapters
+			.iter()
+			.all(|chapter| chapter.volume_number.is_none() && chapter.chapter_number.is_none())
+	);
+
+	let key = |title: &str| {
+		&chapters
+			.iter()
+			.find(|chapter| chapter.title.as_deref() == Some(title))
+			.unwrap()
+			.key
+	};
+	let pages = read(key("Volume 1 - Prologue"));
+	let PageContent::Text(text) = &pages[0].content else {
+		panic!("the prologue isn't text");
+	};
+	println!("{}", text.chars().take(300).collect::<String>());
+	assert!(text.starts_with("**Prologue**\n\n**I** was a thirty-four-year-old"));
+	assert!(!text.contains("Is This Another World"));
+	let pictures = read(key("Volume 1 - Color Inserts"));
+	assert!(pictures.len() > 3);
+	assert!(pictures.iter().all(
+		|page| matches!(&page.content, PageContent::Url(url, _) if url.starts_with("https://img."))
+	));
 }
 
 #[aidoku_test]
@@ -483,6 +604,55 @@ fn live_pages() {
 	);
 }
 
+fn read(key: &str) -> Vec<aidoku::Page> {
+	LNori::new()
+		.get_page_list(
+			Manga::default(),
+			Chapter {
+				key: key.into(),
+				..Default::default()
+			},
+		)
+		.unwrap()
+}
+
+// Joined back together, the chapters of a book are the whole book
+#[aidoku_test]
+fn live_chapters_cover_the_book() {
+	for key in [
+		"12020/mushoku-tensei-jobless-reincarnation-vol-1",
+		"28895/i-m-a-noble-on-the-brink-of-ruin-so-i-might-as-well-try-mastering-magic-volume-1",
+		"21127/kino-no-tabi-volume-1",
+		"37418/accidentally-in-love-the-witch-the-knight-and-the-love-potion-slipup-volume-1",
+	] {
+		let html = Request::get(format!("{BASE_URL}/book/{key}"))
+			.unwrap()
+			.string()
+			.unwrap();
+		let of = |id: Option<&str>| match &book::pages(&html, id).unwrap()[0].content {
+			PageContent::Text(text) => letters(text),
+			_ => String::new(),
+		};
+		let sections = book::sections(&html);
+		let whole = of(None);
+		let mut joined = 0;
+		let mut rest = whole.as_str();
+		for section in &sections {
+			let text = of(Some(&section.id));
+			println!("{key} {} {} {}", section.id, section.title, text.len());
+			assert!(text.len() < 130_000);
+			joined += text.len();
+			rest = rest.split_once(&text).expect("a chapter out of order").1;
+		}
+		// Only title and copyright pages are left out
+		assert!(
+			whole.len() - joined < 6_000,
+			"{key} {} {joined}",
+			whole.len()
+		);
+	}
+}
+
 #[aidoku_test]
 fn live_deep_links() {
 	let open = |path: &str| {
@@ -498,9 +668,8 @@ fn live_deep_links() {
 	);
 	assert_eq!(
 		open("/book/9177/overlord-vol-1-the-undead-king#page07"),
-		Some(DeepLinkResult::Chapter {
-			manga_key: "2405/overlord".into(),
-			key: "9177/overlord-vol-1-the-undead-king".into(),
+		Some(DeepLinkResult::Manga {
+			key: "2405/overlord".into()
 		})
 	);
 	for path in [
