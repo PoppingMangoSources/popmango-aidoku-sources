@@ -864,6 +864,13 @@ class CardRuleTests(unittest.TestCase):
             checks.check_api_use(path, body)
             self.assertEqual(any('returns a page list' in n for n in checks.notes), noted, body)
 
+    def test_pages_given_as_images_are_noted(self):
+        path = self.source / 'src/lib.rs'
+        for body, noted in [("content: PageContent::image(picture),", True), ("content: PageContent::url_context(url, context),", False)]:
+            checks.notes.clear()
+            checks.check_api_use(path, body)
+            self.assertEqual(any('Upscale Images' in n for n in checks.notes), noted, body)
+
     def test_reviewed_templates_cover_uncommitted_and_unmerged_ones(self):
         """Dante's BTreeMap went to main unseen: its files were not committed when it was reviewed."""
         for name in ('edited', 'fresh', 'ours', 'theirs'):

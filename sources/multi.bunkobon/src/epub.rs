@@ -1,7 +1,10 @@
-use crate::markdown::{self, Styles};
+use crate::{
+	BASE_URL,
+	markdown::{self, Styles},
+};
 use aidoku::{
-	Page, PageContent, Result,
-	alloc::{String, Vec, vec},
+	Page, PageContent, PageContext, Result,
+	alloc::{String, Vec, string::ToString, vec},
 	helpers::uri::decode_uri,
 	imports::{canvas::ImageRef, html::Html},
 	prelude::*,
@@ -155,8 +158,23 @@ impl<'a> Book<'a> {
 		})
 	}
 
-	// Each picture once. Asking for them by address would download the whole book for each.
-	fn picture_pages(&self, pictures: Vec<&Entry>) -> Vec<Page> {
+	pub fn picture(&self, start: usize) -> Result<ImageRef> {
+		let Some(data) = self
+			.entries
+			.iter()
+			.find(|entry| entry.start == start)
+			.and_then(|entry| self.unpack(entry))
+		else {
+			bail!("This picture couldn't be unpacked");
+		};
+		Ok(ImageRef::new(&data))
+	}
+
+	// Each picture once. The address is the site's icon, which `process_page_image` swaps for the
+	// picture, since a picture has no address of its own. The app freezes on a page that is given as
+	// an image while Upscale Images is on.
+	fn picture_pages(url: &str, pictures: Vec<&Entry>) -> Vec<Page> {
+		let (_, book) = url.split_once('?').unwrap_or_default();
 		let mut starts = Vec::new();
 		pictures
 			.into_iter()
@@ -165,16 +183,26 @@ impl<'a> Book<'a> {
 				starts.push(entry.start);
 				is_new
 			})
-			.filter_map(|entry| {
-				Some(Page {
-					content: PageContent::image(ImageRef::new(&self.unpack(entry)?)),
+			.map(|entry| {
+				let mut context = PageContext::new();
+				context.insert("book".into(), url.into());
+				context.insert("picture".into(), entry.start.to_string());
+				Page {
+					// The app caches pictures by address
+					content: PageContent::url_context(
+						format!(
+							"{BASE_URL}/image/favicon-96x96.png?{book}&picture={}",
+							entry.start
+						),
+						context,
+					),
 					..Default::default()
-				})
+				}
 			})
 			.collect()
 	}
 
-	pub fn illustrations(&self) -> Result<Vec<Page>> {
+	pub fn illustrations(&self, url: &str) -> Result<Vec<Page>> {
 		let mut pictures = Vec::new();
 		for entry in self.reading_order()? {
 			pictures.extend(self.pictures(&self.read(entry)?));
@@ -187,11 +215,11 @@ impl<'a> Book<'a> {
 				..Default::default()
 			}]);
 		}
-		Ok(self.picture_pages(pictures))
+		Ok(Self::picture_pages(url, pictures))
 	}
 
 	// The text between two equal cuts of the book, each moved to the next paragraph
-	pub fn pages(&self, part: usize, count: usize) -> Result<Vec<Page>> {
+	pub fn pages(&self, url: &str, part: usize, count: usize) -> Result<Vec<Page>> {
 		let order = self.reading_order()?;
 		let mut styles = Styles::default();
 		for entry in self.entries.iter().filter(|entry| entry.is(&[".css"])) {
@@ -232,7 +260,7 @@ impl<'a> Book<'a> {
 			if pictures.is_empty() {
 				bail!("Bunkobon has nothing to show for this part");
 			}
-			return Ok(self.picture_pages(pictures));
+			return Ok(Self::picture_pages(url, pictures));
 		}
 		// The text reader opens only for a chapter that is a single text page
 		Ok(vec![Page {

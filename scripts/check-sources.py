@@ -602,6 +602,9 @@ def check_api_use(path: Path, text: str) -> None:
     pages = function_body(text, "get_page_list")
     if pages and re.search(r"\bPage(?:Content::|\s*\{)", pages[1]) and not re.search(r"is_empty\(\)|\bbail!|\berror!", pages[1]):
         note(path, f"line {pages[0]} returns a page list without refusing an empty one; bail with a message when there are no pages")
+    # ReaderPageView.swift upscales these on the main thread, which the upscaler waits for.
+    for match in re.finditer(r"\bPageContent::(?:image\(|Image\b)", text):
+        note(path, f"line {line(match)} gives a page as an image, which freezes the app with Upscale Images on; give an address and swap the picture in process_page_image")
     # kkantan on #940: appending ` (Novel)` without checking ends_with can double-label fallback titles.
     for match in re.finditer(r'(?:format!\(\s*"\{[^"}]+\}\s*\(Novel\)"|\.push_str\(\s*"\s*\(Novel\)")', text):
         at = line(match)

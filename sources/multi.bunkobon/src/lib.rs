@@ -1,10 +1,10 @@
 #![no_std]
 use aidoku::{
-	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, Listing, ListingProvider, Manga,
-	MangaPageResult, Page, Result, Source,
+	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, ImageResponse, Listing, ListingProvider,
+	Manga, MangaPageResult, Page, PageContext, PageImageProcessor, Result, Source,
 	alloc::{String, Vec, vec},
 	helpers::uri::QueryParameters,
-	imports::net::Request,
+	imports::{canvas::ImageRef, net::Request},
 	prelude::*,
 };
 use core::cell::RefCell;
@@ -26,15 +26,36 @@ const BASE_URL: &str = "https://bunkobon.moe";
 const PAGE_SIZE: i32 = 40;
 
 struct Bunkobon {
-	// The last volume opened. The site sends only whole books and limits how often, and its
-	// parts and pictures are all in one.
-	book: RefCell<Option<(String, Vec<u8>)>>,
+	// The last two volumes opened. The site sends only whole books and limits how often, and the
+	// app opens the next volume while the last one's pictures are still loading.
+	books: RefCell<Vec<(String, Vec<u8>)>>,
+}
+
+impl Bunkobon {
+	fn read_book<T>(&self, url: &str, read: impl FnOnce(Book) -> Result<T>) -> Result<T> {
+		let is_open = self.books.borrow().iter().any(|(open, _)| open == url);
+		if !is_open {
+			// Emptied first, so that three volumes are never in memory together
+			self.books.borrow_mut().truncate(1);
+			let data = helpers::download(url)?;
+			self.books.borrow_mut().insert(0, (url.into(), data));
+		}
+		let books = self.books.borrow();
+		let Some(book) = books
+			.iter()
+			.find(|(open, _)| open == url)
+			.and_then(|(_, data)| Book::new(data))
+		else {
+			bail!("This volume isn't a readable EPUB");
+		};
+		read(book)
+	}
 }
 
 impl Source for Bunkobon {
 	fn new() -> Self {
 		Self {
-			book: RefCell::default(),
+			books: RefCell::default(),
 		}
 	}
 
@@ -131,25 +152,25 @@ impl Source for Bunkobon {
 		};
 		let (id, section) = Section::from_key(&chapter.key);
 		let url = format!("{BASE_URL}/api/reader-epub?id={id}&lang={category}");
-		let is_open = self
-			.book
-			.borrow()
-			.as_ref()
-			.is_some_and(|(open, _)| *open == url);
-		if !is_open {
-			// Emptied first, so that two volumes are never in memory together
-			self.book.take();
-			let data = helpers::download(&url)?;
-			self.book.replace(Some((url, data)));
-		}
-		let book = self.book.borrow();
-		let Some(book) = book.as_ref().and_then(|(_, data)| Book::new(data)) else {
-			bail!("This volume isn't a readable EPUB");
+		self.read_book(&url, |book| match section {
+			Section::Illustrations => book.illustrations(&url),
+			Section::Part(part, count) => book.pages(&url, part, count),
+		})
+	}
+}
+
+impl PageImageProcessor for Bunkobon {
+	fn process_page_image(
+		&self,
+		response: ImageResponse,
+		context: Option<PageContext>,
+	) -> Result<ImageRef> {
+		let Some((url, start)) = context.as_ref().and_then(|context| {
+			Some((context.get("book")?, context.get("picture")?.parse().ok()?))
+		}) else {
+			return Ok(response.image);
 		};
-		match section {
-			Section::Illustrations => book.illustrations(),
-			Section::Part(part, count) => book.pages(part, count),
-		}
+		self.read_book(url, |book| book.picture(start))
 	}
 }
 
@@ -205,4 +226,10 @@ impl DeepLinkHandler for Bunkobon {
 	}
 }
 
-register_source!(Bunkobon, Home, ListingProvider, DeepLinkHandler);
+register_source!(
+	Bunkobon,
+	Home,
+	ListingProvider,
+	PageImageProcessor,
+	DeepLinkHandler
+);

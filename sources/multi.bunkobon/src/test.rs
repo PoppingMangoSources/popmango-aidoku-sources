@@ -5,11 +5,13 @@ use crate::{
 	models::{CatalogResponse, Series},
 };
 use aidoku::{
-	Chapter, ContentRating, DeepLinkHandler, DeepLinkResult, FilterValue, Home, HomeComponentValue,
-	Listing, ListingProvider, Manga, MangaStatus, PageContent, Source,
+	Chapter, ContentRating, DeepLinkHandler, DeepLinkResult, FilterValue, HashMap, Home,
+	HomeComponentValue, ImageRequest, ImageResponse, Listing, ListingProvider, Manga, MangaStatus,
+	PageContent, PageImageProcessor, Source,
 	alloc::{String, Vec, string::ToString, vec},
 	helpers::uri::QueryParameters,
 	imports::{
+		canvas::ImageRef,
 		defaults::{DefaultValue, defaults_set},
 		html::Html,
 	},
@@ -513,11 +515,39 @@ fn live_volume() {
 	let pictures = open(&source, REZERO, "12040/illustrations".into());
 	println!("{} pictures", pictures.len());
 	assert!(pictures.len() > 10);
-	assert!(
-		pictures
-			.iter()
-			.all(|content| matches!(content, PageContent::Image(_)))
-	);
+}
+
+// Given as images, these froze the app. Opening the next volume mustn't cost a download for each.
+#[aidoku_test]
+fn live_pictures() {
+	let source = Bunkobon::new();
+	let pictures = open(&source, "3768/en", "46622/illustrations".into());
+	assert!(pictures.len() > 5);
+	text(open(&source, "3768/en", "41629/1-5".into()));
+	let mut addresses = Vec::new();
+	for picture in pictures {
+		let PageContent::Url(url, context) = picture else {
+			panic!("not an address")
+		};
+		let image = source
+			.process_page_image(
+				ImageResponse {
+					code: 200,
+					headers: HashMap::new(),
+					request: ImageRequest {
+						url: Some(url.clone()),
+						headers: HashMap::new(),
+					},
+					image: ImageRef::new(&[]),
+				},
+				context,
+			)
+			.expect("picture");
+		println!("{} x {} {url}", image.width(), image.height());
+		assert!(image.width() > 300.0 && !addresses.contains(&url));
+		addresses.push(url);
+	}
+	assert_eq!(source.books.borrow().len(), 2);
 }
 
 #[aidoku_test]

@@ -72,7 +72,7 @@ These are Aidoku sources for sites that aren't in [Aidoku Community sources](htt
 
 <table>
 <tr>
-<td align="center" width="50%"><img src="sources/multi.bunkobon/res/icon.png" width="64"/><br/><b>Bunkobon</b><br/><sub><a href="https://bunkobon.moe">bunkobon.moe</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/multi.bunkobon-v1.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/multi.bunkobon-v1.aix">.aix (v1)</a></sub></td>
+<td align="center" width="50%"><img src="sources/multi.bunkobon/res/icon.png" width="64"/><br/><b>Bunkobon</b><br/><sub><a href="https://bunkobon.moe">bunkobon.moe</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/multi.bunkobon-v2.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/multi.bunkobon-v2.aix">.aix (v2)</a></sub></td>
 <td align="center" width="50%"><img src="sources/en.cyrisia/res/icon.png" width="64"/><br/><b>Cyrisia</b><br/><sub><a href="https://cyrisia.com">cyrisia.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.cyrisia-v6.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.cyrisia-v6.aix">.aix (v6)</a></sub></td>
 </tr>
 <tr>
