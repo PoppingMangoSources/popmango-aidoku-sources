@@ -581,3 +581,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 ## [2027-01-02] update | novel sources
 
 - [[lnori]], [[cyrisia]], [[bunkobon]], [[wetriedtls]], [[royalroad]]: functions renamed to match merged sources, behavior unchanged. Verified at `67c6a1d`.
+
+## [2027-01-02] add | subsystems/heancms
+
+- New page [[heancms]] for the template behind We Tried TLs, Lua Comic and Omega Scans. [[wetriedtls]] now
+  covers only its own chapter lists, comic tiles and covers.

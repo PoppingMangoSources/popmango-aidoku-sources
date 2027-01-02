@@ -5,18 +5,17 @@ created: 2027-01-02
 updated: 2027-01-02
 sources:
   - code: sources/en.wetriedtls/src/lib.rs
-  - code: sources/en.wetriedtls/src/home.rs
   - code: sources/en.wetriedtls/src/models.rs
-  - code: sources/en.wetriedtls/src/helpers.rs
   - code: sources/en.wetriedtls/src/reader.rs
-  - code: sources/en.wetriedtls/src/markdown.rs
   - code: sources/en.wetriedtls/src/test.rs
+  - code: templates/heancms
   - ext: https://wetriedtls.com
-verified_at: 67c6a1d
+verified_at: 0fd59d0
 ---
 
 About 190 novels and 20 comics behind a JSON API (`api.wetriedtls.com`), with no bot protection and no
-headers needed. Eighteen titles exist as both a novel and a comic, which is why Label Novels is on by default.
+headers needed. Eighteen titles exist as both a novel and a comic, which is why Label Novels is on by default. Search, home, details and
+text pages come from the template ([[heancms]]).
 
 ## Search and lists
 

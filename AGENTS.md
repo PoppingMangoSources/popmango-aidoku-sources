@@ -205,6 +205,7 @@ somewhere.
 | Cyrisia | [`docs/subsystems/cyrisia.md`](docs/subsystems/cyrisia.md) |
 | Bunkobon | [`docs/subsystems/bunkobon.md`](docs/subsystems/bunkobon.md) |
 | Royal Road | [`docs/subsystems/royalroad.md`](docs/subsystems/royalroad.md) |
+| HeanCMS template, Lua Comic and Omega Scans | [`docs/subsystems/heancms.md`](docs/subsystems/heancms.md) |
 | We Tried TLs | [`docs/subsystems/wetriedtls.md`](docs/subsystems/wetriedtls.md) |
 | Mangago | [`docs/subsystems/mangago.md`](docs/subsystems/mangago.md) |
 
@@ -303,7 +304,7 @@ common engine or theme:
 `obsidian`, `readnovelfull`.
 
 `dante` (Myth Toons and Ophelia Scans) merged in #1035. `mangafruit` (MangaBerri, MangaCherri and
-MangaMikan) is ours and not upstream yet.
+MangaMikan) and `heancms` (We Tried TLs, Lua Comic and Omega Scans) are ours and not upstream yet.
 
 Every upstream template is kept in `templates/` for future sources (owner's call, 2026-11-22):
 `iken`, `mangataro`, `zaimanhua` and `toonz` (merged in #927 with Toonz, Toonx, LewdManhwa and

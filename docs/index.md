@@ -34,6 +34,7 @@ traps found in them. It grows as work touches new areas.
 - Working on MangaHere: [[mangahere]]; MangaHome: [[mangahome]]
 - Working on ReiManga: [[reimanga]]; MVLEMPYR: [[mvlempyr]]; LNori: [[lnori]];
   Cyrisia: [[cyrisia]]; Bunkobon: [[bunkobon]]; We Tried TLs: [[wetriedtls]];
+  HeanCMS sites (We Tried TLs, Lua Comic, Omega Scans): [[heancms]];
   Royal Road: [[royalroad]]
 - Working on MangaBerri, MangaCherri or MangaMikan: [[mangafruit]]
 - Working on MangaHub from upstream: [[mangahub]]
@@ -93,6 +94,7 @@ _(none yet)_
 - [[lnori]] -- LNori's one-page library, volume naming and illustrated volumes as Markdown
 - [[cyrisia]] -- Cyrisia's whole-library search, comic referers and text read out of EPUB files
 - [[bunkobon]] -- Bunkobon's categories, download limit and volumes cut into parts unread
+- [[heancms]] -- the heancms template: home rows from the page's own data, hiding adult series, tag lists and Lua Comic's encrypted novels
 - [[wetriedtls]] -- We Tried TLs' shuffled comic pages, paid chapters and slugs the chapter list refuses
 - [[royalroad]] -- Royal Road's lists, chapter script, hidden sentence and why no live test can run
 
