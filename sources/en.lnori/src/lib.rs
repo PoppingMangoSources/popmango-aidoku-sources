@@ -1,0 +1,206 @@
+#![no_std]
+use aidoku::{
+	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, Listing, ListingProvider, Manga,
+	MangaPageResult, Page, PageContent, Result, Source,
+	alloc::{String, Vec, vec},
+	imports::net::Request,
+	prelude::*,
+};
+use core::{cell::RefCell, cmp::Reverse};
+
+mod helpers;
+mod home;
+mod markdown;
+mod models;
+#[cfg(test)]
+mod test;
+
+use helpers::{content_rating, title_case, volumes};
+use models::Series;
+
+const BASE_URL: &str = "https://lnori.com";
+const PAGE_SIZE: usize = 20;
+
+struct LNori {
+	// The site filters its whole library in the browser, so one page holds every series
+	library: RefCell<Vec<Series>>,
+}
+
+impl LNori {
+	fn load_library(&self) -> Result<()> {
+		let mut library = self.library.borrow_mut();
+		if library.is_empty() {
+			*library = Request::get(format!("{BASE_URL}/library"))?
+				.html()?
+				.select("#grid .card")
+				.into_iter()
+				.flatten()
+				.filter_map(|card| Series::new(&card))
+				.collect();
+			if library.is_empty() {
+				bail!("LNori's library page lists no series");
+			}
+		}
+		Ok(())
+	}
+}
+
+impl Source for LNori {
+	fn new() -> Self {
+		Self {
+			library: RefCell::default(),
+		}
+	}
+
+	fn get_search_manga_list(
+		&self,
+		query: Option<String>,
+		page: i32,
+		filters: Vec<FilterValue>,
+	) -> Result<MangaPageResult> {
+		let query = query.unwrap_or_default().to_lowercase();
+		let mut author = String::new();
+		let mut genres = Vec::new();
+		let mut year = String::new();
+		let mut sort = 0;
+		for filter in filters {
+			match filter {
+				FilterValue::Text { value, .. } => author = value.to_lowercase(),
+				FilterValue::MultiSelect { included, .. } => genres = included,
+				FilterValue::Select { value, .. } => year = value,
+				FilterValue::Sort { index, .. } => sort = index,
+				_ => {}
+			}
+		}
+
+		self.load_library()?;
+		let library = self.library.borrow();
+		let mut matches: Vec<&Series> = library
+			.iter()
+			.filter(|series| {
+				let name = series.author.to_lowercase();
+				(series.manga.title.to_lowercase().contains(&query) || name.contains(&query))
+					&& name.contains(&author)
+					&& genres.iter().all(|genre| series.genres.contains(genre))
+					&& (year.is_empty() || series.year == year)
+			})
+			.collect();
+		// The library is in order of relevance, which these stable sorts keep for ties
+		match sort {
+			1 => matches.sort_by_cached_key(|series| series.manga.title.to_lowercase()),
+			2 => matches.sort_by(|a, b| b.year.cmp(&a.year)),
+			3 => matches.sort_by_key(|series| Reverse(series.volumes)),
+			_ => {}
+		}
+		let end = page as usize * PAGE_SIZE;
+		Ok(MangaPageResult {
+			has_next_page: matches.len() > end,
+			entries: matches
+				.into_iter()
+				.skip(end - PAGE_SIZE)
+				.take(PAGE_SIZE)
+				.map(|series| series.manga.clone())
+				.collect(),
+		})
+	}
+
+	fn get_manga_update(
+		&self,
+		mut manga: Manga,
+		needs_details: bool,
+		needs_chapters: bool,
+	) -> Result<Manga> {
+		let url = format!("{BASE_URL}/series/{}", manga.key);
+		let html = Request::get(&url)?.html()?;
+		let text = |selector: &str| html.select_first(selector)?.text();
+		let Some(title) = text(".s-title") else {
+			bail!("LNori doesn't list this series");
+		};
+		if needs_chapters {
+			manga.chapters = Some(volumes(&html, &manga.key, &title));
+		}
+		if needs_details {
+			let mut tags: Vec<String> = html
+				.select(".tags-box.desktop a")
+				.into_iter()
+				.flatten()
+				.filter_map(|tag| Some(title_case(&tag.text()?)))
+				.collect();
+			tags.sort_unstable();
+			manga.title = title;
+			manga.cover = html
+				.select_first(".cover-wrap img")
+				.and_then(|image| image.attr("src"));
+			manga.authors = text(".author").map(|author| vec![author]);
+			manga.description = html
+				.select_first(".description")
+				.map(|description| markdown::parse(&description));
+			manga.url = Some(url);
+			manga.content_rating = content_rating(&tags);
+			manga.tags = Some(tags);
+		}
+		Ok(manga)
+	}
+
+	fn get_page_list(&self, _manga: Manga, chapter: Chapter) -> Result<Vec<Page>> {
+		let text = Request::get(format!("{BASE_URL}/book/{}", chapter.key))?
+			.html()?
+			.select_first(".content-body")
+			.map(|content| markdown::parse(&content))
+			.unwrap_or_default();
+		if text.is_empty() {
+			bail!("LNori has no text for this volume");
+		}
+		// The text reader opens only for a chapter that is a single text page
+		Ok(vec![Page {
+			content: PageContent::text(text),
+			..Default::default()
+		}])
+	}
+}
+
+impl ListingProvider for LNori {
+	fn get_manga_list(&self, listing: Listing, page: i32) -> Result<MangaPageResult> {
+		match listing.id.as_str() {
+			"popular" => self.get_search_manga_list(None, page, Vec::new()),
+			_ => bail!("Invalid listing"),
+		}
+	}
+}
+
+impl DeepLinkHandler for LNori {
+	fn handle_deep_link(&self, url: String) -> Result<Option<DeepLinkResult>> {
+		let path = url.split(['?', '#']).next().unwrap_or_default();
+		let mut segments = path.split('/').skip(3);
+		let kind = segments.next().unwrap_or_default();
+		let (Some(id), Some(slug)) = (segments.next(), segments.next()) else {
+			return Ok(None);
+		};
+		let key = format!("{id}/{slug}");
+		Ok(match kind {
+			"series" => Some(DeepLinkResult::Manga { key }),
+			"book" => {
+				let data = Request::get(format!("{BASE_URL}/book/{key}"))?
+					.html()?
+					.select_first("#app-data")
+					.and_then(|script| script.data().or_else(|| script.html()))
+					.unwrap_or_default();
+				let property = |name: &str| {
+					data.split_once(&format!(r#""name":"{name}","value":""#))?
+						.1
+						.split('"')
+						.next()
+				};
+				property("series_id")
+					.zip(property("series_slug"))
+					.map(|(id, slug)| DeepLinkResult::Chapter {
+						manga_key: format!("{id}/{slug}"),
+						key,
+					})
+			}
+			_ => None,
+		})
+	}
+}
+
+register_source!(LNori, Home, ListingProvider, DeepLinkHandler);
