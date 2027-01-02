@@ -529,3 +529,7 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 ## [2027-01-02] create | LNori
 
 - New page for the new light novel source. [[lnori]], [[readme-and-site]]
+
+## [2027-01-02] create | Cyrisia
+
+- New page for the new comic and novel source. [[cyrisia]], [[readme-and-site]]

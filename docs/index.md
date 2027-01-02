@@ -32,7 +32,8 @@ traps found in them. It grows as work touches new areas.
 - Working on MangaKatana: [[mangakatana]]
 - Working on MangaTown: [[mangatown]]
 - Working on MangaHere: [[mangahere]]; MangaHome: [[mangahome]]
-- Working on ReiManga: [[reimanga]]; MVLEMPYR: [[mvlempyr]]; LNori: [[lnori]]
+- Working on ReiManga: [[reimanga]]; MVLEMPYR: [[mvlempyr]]; LNori: [[lnori]];
+  Cyrisia: [[cyrisia]]
 - Working on MangaBerri, MangaCherri or MangaMikan: [[mangafruit]]
 - Working on MangaHub from upstream: [[mangahub]]
 - Working on Mangago: [[mangago]]
@@ -89,6 +90,7 @@ _(none yet)_
 - [[reimanga]] -- ReiManga's signed reader, packed image files and feeds without chapter ids
 - [[mvlempyr]] -- MVLEMPYR's whole-catalogue search, chapter tag ids and derived slugs
 - [[lnori]] -- LNori's one-page library, volume naming and illustrated volumes as Markdown
+- [[cyrisia]] -- Cyrisia's whole-library search, comic referers and text read out of EPUB files
 
 ## decisions
 

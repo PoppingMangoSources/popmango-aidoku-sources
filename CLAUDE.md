@@ -202,6 +202,7 @@ somewhere.
 | ReiManga | [`docs/subsystems/reimanga.md`](docs/subsystems/reimanga.md) |
 | MVLEMPYR | [`docs/subsystems/mvlempyr.md`](docs/subsystems/mvlempyr.md) |
 | LNori | [`docs/subsystems/lnori.md`](docs/subsystems/lnori.md) |
+| Cyrisia | [`docs/subsystems/cyrisia.md`](docs/subsystems/cyrisia.md) |
 | Mangago | [`docs/subsystems/mangago.md`](docs/subsystems/mangago.md) |
 
 ---
