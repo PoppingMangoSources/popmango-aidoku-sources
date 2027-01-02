@@ -1,0 +1,42 @@
+[
+	{
+		"type": "sort",
+		"id": "orderby",
+		"options": [
+			"Newest",
+			"Recently Updated",
+			"Title"
+		]
+	},
+	{
+		"type": "select",
+		"id": "slug",
+		"title": "Genre",
+		"options": [
+			"Any",
+			"Comedy",
+			"Cultivation",
+			"Fantasy",
+			"M-Preg",
+			"Matthia Novels",
+			"Modern",
+			"Mystery/Suspense",
+			"Omegaverse",
+			"Transmigration/Rebirth",
+			"Ongoing Novels"
+		],
+		"ids": [
+			"",
+			"Comedy",
+			"Cultivation",
+			"Fantasy",
+			"M-Preg",
+			"Matthia Novels",
+			"Modern",
+			"Mystery/Suspense",
+			"Omegaverse",
+			"Transmigration/Rebirth",
+			"Ongoing Novels"
+		]
+	}
+]

@@ -1,0 +1,13 @@
+{
+	"info": {
+		"id": "en.exiledrebels",
+		"name": "Exiled Rebels",
+		"version": 1,
+		"url": "https://exiledrebelsscanlations.com",
+		"contentRating": 1,
+		"languages": [
+			"en"
+		],
+		"minAppVersion": "0.8.3"
+	}
+}
