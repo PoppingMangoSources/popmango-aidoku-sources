@@ -76,21 +76,21 @@ pub fn layout(feeds: Feeds) -> HomeLayout {
 				Some(listing("Comic", "Comics")),
 			),
 		),
-		("Top New", scroller(Some(new), None)),
 		(
 			"Top Ongoing (Week)",
 			HomeComponentValue::MangaList {
 				ranking: true,
-				page_size: Some(3),
+				page_size: Some(4),
 				entries: links(ongoing),
 				listing: None,
 			},
 		),
+		("Top New", scroller(Some(new), None)),
 		("Top Completed (All Time)", scroller(Some(completed), None)),
 		(
 			"Latest Updates",
 			HomeComponentValue::MangaChapterList {
-				page_size: Some(4),
+				page_size: Some(5),
 				entries: latest,
 				listing: Some(listing("latest", "Latest Updates")),
 			},

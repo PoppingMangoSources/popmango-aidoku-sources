@@ -154,10 +154,12 @@ fn review_home_order() {
 				HomeComponentValue::Scroller { .. } => "scroller",
 				HomeComponentValue::MangaList {
 					ranking: true,
-					page_size: Some(3),
+					page_size: Some(4),
 					..
-				} => "ranking of 3",
-				HomeComponentValue::MangaChapterList { .. } => "chapters",
+				} => "ranking of 4",
+				HomeComponentValue::MangaChapterList {
+					page_size: Some(5), ..
+				} => "chapters, 5 a page",
 				_ => "other",
 			};
 			(component.title.as_deref().unwrap(), kind)
@@ -168,10 +170,10 @@ fn review_home_order() {
 		[
 			("Featured", "scroller"),
 			("Comics", "scroller"),
+			("Top Ongoing (Week)", "ranking of 4"),
 			("Top New", "scroller"),
-			("Top Ongoing (Week)", "ranking of 3"),
 			("Top Completed (All Time)", "scroller"),
-			("Latest Updates", "chapters"),
+			("Latest Updates", "chapters, 5 a page"),
 			("Sty Approved", "scroller"),
 			("Award-Winning Novels", "scroller"),
 		]
