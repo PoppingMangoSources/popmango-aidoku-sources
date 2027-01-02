@@ -1,6 +1,6 @@
 use crate::{
-	Params,
-	helpers::{cards, chapters, details, html, manga_key, reader_url},
+	Featured, Params,
+	helpers::{cards, chapters, details, document, html, manga_key, reader_url},
 	home,
 };
 use aidoku::{
@@ -8,8 +8,10 @@ use aidoku::{
 	PageContent, Result,
 	alloc::{String, Vec, string::ToString},
 	helpers::uri::QueryParameters,
+	imports::net::Request,
 	prelude::*,
 };
+use core::iter::once;
 
 pub trait Impl {
 	/// The site's value for each option of the sort filter, in order.
@@ -108,10 +110,23 @@ pub trait Impl {
 	}
 
 	fn get_home(&self, params: &Params) -> Result<HomeLayout> {
-		let html = html(&format!("{}{}", params.base_url, params.home_path))?;
-		let components = home::parse(params, &html);
+		let list = match params.featured {
+			Some(Featured::List { path, .. }) => Some(path),
+			_ => None,
+		};
+		let requests = once(params.home_path)
+			.chain(list)
+			.map(|path| Ok(Request::get(format!("{}{path}", params.base_url))?))
+			.collect::<Result<Vec<_>>>()?;
+		let mut last_error = None;
+		let mut pages = Request::send_all(requests)
+			.into_iter()
+			.map(|response| document(response?))
+			.map(|page| page.map_err(|error| last_error = Some(error)).ok());
+		let html = pages.next().flatten();
+		let components = home::parse(params, html, pages.next().flatten());
 		if components.is_empty() {
-			bail!("The home page was empty");
+			return Err(last_error.unwrap_or_else(|| error!("The home page was empty")));
 		}
 		Ok(HomeLayout { components })
 	}

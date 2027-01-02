@@ -4,14 +4,17 @@ use aidoku::{
 	alloc::{String, Vec, vec},
 	imports::{
 		html::{Document, Element, ElementList},
-		net::Request,
+		net::{Request, Response},
 		std::parse_date_with_options,
 	},
 	prelude::*,
 };
 
 pub fn html(url: &str) -> Result<Document> {
-	let response = Request::get(url)?.send()?;
+	document(Request::get(url)?.send()?)
+}
+
+pub fn document(response: Response) -> Result<Document> {
 	match response.status_code() {
 		200..=299 => Ok(response.get_html()?),
 		status => bail!("The site answered {status}"),

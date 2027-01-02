@@ -29,13 +29,13 @@ fn review_home_rows_in_order() {
 		.iter()
 		.map(|row| row.title.as_deref().unwrap())
 		.collect();
-	assert_eq!(titles, ["Featured", "Popular", "Latest Updates"]);
+	assert_eq!(titles, ["Most Read", "Popular", "Latest Updates"]);
 	for row in home.components {
 		let listing = match row.value {
 			HomeComponentValue::BigScroller { entries, .. } => {
+				assert!(entries.len() > 10);
 				assert!(entries.iter().all(|manga| {
-					manga.description.is_some()
-						&& manga.cover.is_some()
+					manga.cover.is_some()
 						&& manga.tags.as_ref().is_some_and(|tags| !tags.is_empty())
 						&& manga.status != MangaStatus::Unknown
 				}));

@@ -1,5 +1,5 @@
 use crate::{
-	Params, Row, RowStyle,
+	Featured, Params, Row, RowStyle,
 	helpers::{card, cards, chapter, status},
 };
 use aidoku::{
@@ -9,7 +9,7 @@ use aidoku::{
 	prelude::*,
 };
 
-fn featured(slide: &Element) -> Option<Manga> {
+fn slide(slide: &Element) -> Option<Manga> {
 	// The status, the genres, then `93 ch` where the site counts them.
 	let facts: Vec<String> = slide
 		.select(".hero-tags span, .spotlight__meta")?
@@ -31,6 +31,19 @@ fn featured(slide: &Element) -> Option<Manga> {
 				.collect(),
 		),
 		..card(slide)?
+	})
+}
+
+// A list card shows its main genre, then `55 chapters`.
+fn listed(item: &Element) -> Option<Manga> {
+	Some(Manga {
+		tags: item.select(".card-meta span").map(|facts| {
+			facts
+				.filter_map(|fact| fact.text())
+				.map(|fact| fact.replace(" chapter", " Chapter"))
+				.collect()
+		}),
+		..card(item)?
 	})
 }
 
@@ -89,12 +102,29 @@ fn row(html: &Document, row: &Row) -> Option<HomeComponent> {
 	})
 }
 
-pub fn parse(params: &Params, html: &Document) -> Vec<HomeComponent> {
-	let featured = params.featured.and_then(|title| {
-		let entries: Vec<_> = html
-			.select("section.hero, .spotlight__slide")?
-			.filter_map(|slide| featured(&slide))
-			.collect();
+pub fn parse(
+	params: &Params,
+	html: Option<Document>,
+	list: Option<Document>,
+) -> Vec<HomeComponent> {
+	let html = html.as_ref();
+	let featured = params.featured.and_then(|featured| {
+		let (title, entries): (_, Vec<_>) = match featured {
+			Featured::Slides { title } => (
+				title,
+				html?
+					.select("section.hero, .spotlight__slide")?
+					.filter_map(|item| slide(&item))
+					.collect(),
+			),
+			Featured::List { title, .. } => (
+				title,
+				list?
+					.select("article")?
+					.filter_map(|item| listed(&item))
+					.collect(),
+			),
+		};
 		(!entries.is_empty()).then(|| HomeComponent {
 			title: Some(title.into()),
 			value: HomeComponentValue::BigScroller {
@@ -106,6 +136,6 @@ pub fn parse(params: &Params, html: &Document) -> Vec<HomeComponent> {
 	});
 	featured
 		.into_iter()
-		.chain(params.rows.iter().filter_map(|item| row(html, item)))
+		.chain(params.rows.iter().filter_map(|item| row(html?, item)))
 		.collect()
 }

@@ -3,7 +3,7 @@
 mod test;
 
 use aidoku::{Source, prelude::*};
-use mangafruit::{Impl, MangaFruit, Params, Row, RowStyle};
+use mangafruit::{Featured, Impl, MangaFruit, Params, Row, RowStyle};
 
 struct MangaBerri;
 
@@ -18,7 +18,10 @@ impl Impl for MangaBerri {
 		Params {
 			base_url: "https://mangaberri.com".into(),
 			home_path: "/discover",
-			featured: Some("Featured"),
+			featured: Some(Featured::List {
+				title: "Most Read",
+				path: "/browse?sort=popular",
+			}),
 			rows: &[
 				Row {
 					heading: "Popular manga.",

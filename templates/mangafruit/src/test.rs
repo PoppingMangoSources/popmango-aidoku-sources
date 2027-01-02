@@ -1,6 +1,6 @@
 #![expect(clippy::unwrap_used)]
 use crate::{
-	Params, Row, RowStyle,
+	Featured, Params, Row, RowStyle,
 	helpers::{cards, chapters, details, manga_key, named_chapter, reader_url, status},
 	home,
 };
@@ -36,7 +36,7 @@ fn params(series_in_reader: bool) -> Params {
 	Params {
 		base_url: "https://fruit.test".into(),
 		home_path: "/home",
-		featured: Some("Featured"),
+		featured: Some(Featured::Slides { title: "Featured" }),
 		rows: ROWS,
 		series_in_reader,
 	}
@@ -194,7 +194,7 @@ fn review_home_rows_follow_params() {
 		"</div></section>",
 	]
 	.concat();
-	let components = home::parse(&params(false), &html(&page));
+	let components = home::parse(&params(false), Some(html(&page)), None);
 	let titles: Vec<_> = components
 		.iter()
 		.map(|row| row.title.as_deref().unwrap())
@@ -221,11 +221,37 @@ fn review_hero_facts() {
 	let page = r#"<section class="hero"><img src="/c/1"><h2>Fig</h2><div class="hero-tags"><span>● ongoing</span><span>Action</span></div>
 		<p class="hero-description">A fig.</p><a href="https://fruit.test/title/fig">Explore</a></section>
 		<section><header class="section-heading"><h2>Popular manga<span>.</span></h2></header><div><article><a href="https://fruit.test/title/fig"><img src="/c/1"><h3>Fig</h3></a></article></div></section>"#;
-	let components = home::parse(&params(true), &html(page));
+	let components = home::parse(&params(true), Some(html(page)), None);
 	assert_eq!(components.len(), 2);
 	let HomeComponentValue::BigScroller { entries, .. } = &components[0].value else {
 		panic!("not a big scroller");
 	};
 	assert_eq!(entries[0].status, MangaStatus::Ongoing);
 	assert_eq!(entries[0].tags.as_deref().unwrap(), ["Action"]);
+}
+
+#[aidoku_test]
+fn review_big_row_from_a_list() {
+	let params = Params {
+		featured: Some(Featured::List {
+			title: "Most Read",
+			path: "/browse?sort=popular",
+		}),
+		..params(true)
+	};
+	let list = r#"<article><a href="/title/a"><img src="/a.jpg"><span class="cover-label">ongoing</span><h3>A</h3></a><div class="card-meta"><span>Action</span><span>55 chapters</span></div></article>"#;
+	// The row still shows when the home page itself doesn't load.
+	let components = home::parse(&params, None, Some(html(list)));
+	assert_eq!(components.len(), 1);
+	assert_eq!(components[0].title.as_deref(), Some("Most Read"));
+	let HomeComponentValue::BigScroller { entries, .. } = &components[0].value else {
+		panic!("not a big scroller");
+	};
+	assert_eq!(entries[0].key, "a");
+	assert_eq!(entries[0].status, MangaStatus::Ongoing);
+	assert_eq!(
+		entries[0].tags.as_deref().unwrap(),
+		["Action", "55 Chapters"]
+	);
+	assert!(home::parse(&params, None, None).is_empty());
 }

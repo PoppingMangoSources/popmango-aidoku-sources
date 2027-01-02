@@ -3,7 +3,7 @@
 mod test;
 
 use aidoku::{Source, prelude::*};
-use mangafruit::{Impl, MangaFruit, Params, Row, RowStyle};
+use mangafruit::{Featured, Impl, MangaFruit, Params, Row, RowStyle};
 
 struct MangaMikan;
 
@@ -25,7 +25,9 @@ impl Impl for MangaMikan {
 		Params {
 			base_url: "https://mangamikan.com".into(),
 			home_path: "/home",
-			featured: Some("Readers' Favourite"),
+			featured: Some(Featured::Slides {
+				title: "Readers' Favourite",
+			}),
 			rows: &[
 				Row {
 					heading: "Most read",

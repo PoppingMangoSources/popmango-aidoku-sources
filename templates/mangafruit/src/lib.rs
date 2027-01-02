@@ -32,11 +32,22 @@ pub struct Row {
 	pub style: RowStyle,
 }
 
+/// Where the big row that opens the home gets its series.
+#[derive(Clone, Copy)]
+pub enum Featured {
+	/// The slides at the top of the site's home page.
+	Slides { title: &'static str },
+	/// One of the site's lists, which takes a second request.
+	List {
+		title: &'static str,
+		path: &'static str,
+	},
+}
+
 pub struct Params {
 	pub base_url: Cow<'static, str>,
 	pub home_path: &'static str,
-	/// The title for the series the home page opens with, where it has them.
-	pub featured: Option<&'static str>,
+	pub featured: Option<Featured>,
 	pub rows: &'static [Row],
 	/// Reader links are `read/{series}/{chapter}` rather than `read/{chapter}`.
 	pub series_in_reader: bool,
