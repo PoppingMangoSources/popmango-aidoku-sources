@@ -3,15 +3,15 @@ name = "mangahome"
 version = "0.1.0"
 edition = "2024"
 
+[lib]
+crate-type = ["cdylib"]
+
 [dependencies]
-aidoku = { git = "https://github.com/Aidoku/aidoku-rs.git", features = ["json"] }
+aidoku = { git = "https://github.com/Aidoku/aidoku-rs.git" }
 
 [dev-dependencies]
 aidoku = { git = "https://github.com/Aidoku/aidoku-rs.git", features = ["test"] }
 aidoku-test = { git = "https://github.com/Aidoku/aidoku-rs.git" }
-
-[lib]
-crate-type = ["cdylib"]
 
 [profile.dev]
 panic = "abort"

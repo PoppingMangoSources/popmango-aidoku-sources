@@ -1,82 +1,19 @@
 [
 	{
-		"type": "select",
-		"id": "type",
-		"title": "Type",
+		"type": "sort",
+		"id": "sort",
 		"options": [
-			"Any",
-			"Japanese Manga",
-			"Korean Manhwa",
-			"Chinese Manhua"
-		],
-		"ids": [
-			"",
-			"manga",
-			"manhwa",
-			"manhua"
-		]
-	},
-	{
-		"type": "text",
-		"id": "author",
-		"title": "Author",
-		"placeholder": "Author"
-	},
-	{
-		"type": "text",
-		"id": "artist",
-		"title": "Artist",
-		"placeholder": "Artist"
-	},
-	{
-		"type": "text",
-		"id": "released",
-		"title": "Release Year",
-		"placeholder": "Year"
-	},
-	{
-		"type": "select",
-		"id": "rating",
-		"title": "Rating",
-		"options": [
-			"Any star",
-			"No star",
-			"1 star",
-			"2 stars",
-			"3 stars",
-			"4 stars",
-			"5 stars"
-		],
-		"ids": [
-			"",
-			"0",
-			"1",
-			"2",
-			"3",
-			"4",
-			"5"
-		]
-	},
-	{
-		"type": "select",
-		"id": "status",
-		"title": "Status",
-		"options": [
-			"All",
-			"Ongoing",
-			"Completed"
-		],
-		"ids": [
-			"",
-			"0",
-			"1"
+			"Views",
+			"Views This Week",
+			"Rating",
+			"Update Time",
+			"Name"
 		]
 	},
 	{
 		"type": "multi-select",
 		"id": "genres",
 		"title": "Genres",
-		"usesTagStyle": true,
 		"isGenre": true,
 		"canExclude": true,
 		"options": [
@@ -105,33 +42,110 @@
 			"Tragedy",
 			"Yaoi",
 			"Yuri"
+		]
+	},
+	{
+		"type": "select",
+		"id": "status",
+		"title": "Status",
+		"options": [
+			"Any",
+			"Ongoing",
+			"Completed"
 		],
 		"ids": [
-			"action",
-			"adventure",
-			"comedy",
-			"doujinshi",
-			"drama",
-			"ecchi",
-			"fantasy",
-			"harem",
-			"historical",
-			"horror",
-			"josei",
-			"mature",
-			"mecha",
-			"mystery",
-			"psychological",
-			"romance",
-			"sci-fi",
-			"seinen",
-			"shoujo",
-			"shounen",
-			"sports",
-			"supernatural",
-			"tragedy",
-			"yaoi",
-			"yuri"
+			"",
+			"ongoing",
+			"completed"
 		]
+	},
+	{
+		"type": "select",
+		"id": "type",
+		"title": "Type",
+		"options": [
+			"Any",
+			"Japanese Manga",
+			"Korean Manhwa",
+			"Chinese Manhua"
+		],
+		"ids": [
+			"",
+			"manga",
+			"manhwa",
+			"manhua"
+		]
+	},
+	{
+		"type": "select",
+		"id": "rating",
+		"title": "Rating",
+		"hideFromHeader": true,
+		"options": [
+			"Any",
+			"5 Stars",
+			"4 Stars",
+			"3 Stars",
+			"2 Stars",
+			"1 Star",
+			"No Stars",
+			"More Than 4 Stars",
+			"More Than 3 Stars",
+			"More Than 2 Stars",
+			"More Than 1 Star",
+			"Less Than 5 Stars",
+			"Less Than 4 Stars",
+			"Less Than 3 Stars",
+			"Less Than 2 Stars"
+		],
+		"ids": [
+			"",
+			"eq-5",
+			"eq-4",
+			"eq-3",
+			"eq-2",
+			"eq-1",
+			"eq-0",
+			"gt-4",
+			"gt-3",
+			"gt-2",
+			"gt-1",
+			"lt-5",
+			"lt-4",
+			"lt-3",
+			"lt-2"
+		]
+	},
+	{
+		"type": "text",
+		"id": "author",
+		"title": "Author",
+		"placeholder": "Author name",
+		"hideFromHeader": true
+	},
+	{
+		"type": "text",
+		"id": "artist",
+		"title": "Artist",
+		"placeholder": "Artist name",
+		"hideFromHeader": true
+	},
+	{
+		"type": "text",
+		"id": "released-eq",
+		"title": "Released In",
+		"placeholder": "Year",
+		"hideFromHeader": true
+	},
+	{
+		"type": "text",
+		"id": "released-lt",
+		"title": "Released Before",
+		"placeholder": "Year",
+		"hideFromHeader": true
+	},
+	{
+		"type": "note",
+		"text": "Sorting works while browsing with up to one genre, status or type. Any other filter, or a search, uses the site's own order."
 	}
 ]
