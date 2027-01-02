@@ -1,97 +1,122 @@
 #![no_std]
 use aidoku::{
-	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, Home, HomeComponent, HomeComponentValue,
-	HomeLayout, Link, Listing, ListingProvider, Manga, MangaPageResult, MangaWithChapter, Page,
-	PageContent, Result, Source,
-	alloc::{String, Vec, string::ToString, vec},
-	imports::net::Request,
-	imports::std::{parse_date, send_partial_result},
+	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, Listing, ListingProvider, Manga,
+	MangaPageResult, Page, PageContent, Result, Source,
+	alloc::{String, Vec, vec},
+	imports::{net::Request, std::send_partial_result},
 	prelude::*,
 };
-use serde::{Deserialize, de::DeserializeOwned};
+use core::cell::RefCell;
 
+mod helpers;
+mod home;
 mod models;
-mod parser;
+mod search;
+#[cfg(test)]
+mod test;
 
-use models::*;
-use parser::*;
+use helpers::{
+	POST_PAGE_SIZE, chapter_posts, escape_markdown, get_json, name_to_key, paragraphs,
+	posts_request,
+};
+use models::{Novel, NovelDetails, Post};
+use search::{Search, sort_novels};
 
+const BASE_URL: &str = "https://www.mvlempyr.io";
+const API_URL: &str = "https://chap.heliosarchive.online/wp-json/wp/v2";
 const PAGE_SIZE: usize = 20;
+const CATALOGUE_PAGE_SIZE: usize = 10_000;
 
-#[derive(Deserialize, Default)]
-struct ChapterPost {
-	acf: Option<ChapterAcf>,
-	date: Option<String>,
+struct Mvlempyr {
+	// The site has no search endpoint, so its own search filters the whole catalogue too
+	catalogue: RefCell<Vec<Novel>>,
 }
 
-#[derive(Deserialize, Default)]
-struct ChapterAcf {
-	chapter_number: Option<serde_json::Value>,
-	novel_code: Option<serde_json::Value>,
-	ch_name: Option<String>,
-}
+impl Mvlempyr {
+	fn load_catalogue(&self) -> Result<()> {
+		let mut catalogue = self.catalogue.borrow_mut();
+		if catalogue.is_empty() {
+			let mut novels = Vec::new();
+			for page in 1.. {
+				let batch: Vec<Novel> = get_json(&format!(
+					"/mvl-novels?per_page={CATALOGUE_PAGE_SIZE}&page={page}"
+				))?;
+				let is_last = batch.len() < CATALOGUE_PAGE_SIZE;
+				novels.extend(batch);
+				if is_last {
+					break;
+				}
+			}
+			*catalogue = novels;
+		}
+		Ok(())
+	}
 
-fn get_json<T: DeserializeOwned>(url: &str) -> Result<T> {
-	Request::get(url)?
-		.header("Referer", &format!("{DOMAIN}/"))
-		.header("Accept", "application/json,*/*;q=0.8")
-		.send()?
-		.get_json_owned()
-}
+	fn browse(
+		&self,
+		page: i32,
+		sort: &str,
+		keep: impl Fn(&Novel) -> bool,
+	) -> Result<MangaPageResult> {
+		self.load_catalogue()?;
+		let catalogue = self.catalogue.borrow();
+		let mut novels: Vec<&Novel> = catalogue.iter().filter(|novel| keep(novel)).collect();
+		sort_novels(&mut novels, sort);
+		let end = page as usize * PAGE_SIZE;
+		Ok(MangaPageResult {
+			has_next_page: novels.len() > end,
+			entries: novels
+				.into_iter()
+				.skip(end - PAGE_SIZE)
+				.take(PAGE_SIZE)
+				.map(Into::into)
+				.collect(),
+		})
+	}
 
-fn get_html(url: &str) -> Result<aidoku::imports::html::Document> {
-	Ok(Request::get(url)?
-		.header("Referer", &format!("{DOMAIN}/"))
-		.html()?)
-}
-
-/// Fetches the full novel catalogue, which the site serves in one page.
-fn catalogue() -> Result<Vec<Novel>> {
-	let raw: Vec<serde_json::Value> = get_json(&format!(
-		"{CHAPTER_API}/wp-json/wp/v2/mvl-novels?per_page={CATALOGUE_PAGE_SIZE}&page=1"
-	))?;
-	Ok(raw.iter().filter_map(Novel::from_value).collect())
-}
-
-fn sorted_catalogue(sort: Sort) -> Result<Vec<Novel>> {
-	let mut novels = catalogue()?;
-	sort.apply(&mut novels);
-	Ok(novels)
-}
-
-fn page_of(novels: Vec<Novel>, page: i32) -> MangaPageResult {
-	let page = page.max(1) as usize;
-	let start = (page - 1) * PAGE_SIZE;
-	let has_next_page = novels.len() > start + PAGE_SIZE;
-	MangaPageResult {
-		entries: novels
-			.into_iter()
-			.skip(start)
-			.take(PAGE_SIZE)
-			.map(Manga::from)
-			.collect(),
-		has_next_page,
+	fn novel(&self, key: &str) -> Result<NovelDetails> {
+		let by_slug = |slug: &str| {
+			get_json::<Vec<NovelDetails>>(&format!("/mvl-novels?slug={slug}"))
+				.map(|mut novels| novels.pop())
+		};
+		if let Some(novel) = by_slug(key)? {
+			return Ok(novel);
+		}
+		// Updates take the key from the name, which a few slugs don't follow
+		self.load_catalogue()?;
+		self.catalogue
+			.borrow()
+			.iter()
+			.find(|novel| name_to_key(&novel.name) == key)
+			.and_then(|novel| by_slug(&novel.slug).transpose())
+			.ok_or(error!("MVLEMPYR doesn't list this novel"))?
 	}
 }
 
-fn rich_entries(source: &Mvlempyr, novels: Vec<Novel>, limit: usize) -> Vec<Manga> {
-	novels
-		.into_iter()
-		.take(limit)
-		.map(Manga::from)
-		.map(|manga| {
-			source
-				.get_manga_update(manga.clone(), true, false)
-				.unwrap_or(manga)
-		})
-		.collect()
+fn new_arrivals(page: i32) -> Result<MangaPageResult> {
+	let novels: Vec<Novel> = get_json(&format!("/mvl-novels?per_page={PAGE_SIZE}&page={page}"))?;
+	Ok(MangaPageResult {
+		has_next_page: novels.len() == PAGE_SIZE,
+		entries: novels.iter().map(Into::into).collect(),
+	})
 }
 
-struct Mvlempyr;
+fn latest(page: i32) -> Result<MangaPageResult> {
+	let posts: Vec<Post> = posts_request("", page)?.json_owned()?;
+	Ok(MangaPageResult {
+		has_next_page: posts.len() == POST_PAGE_SIZE,
+		entries: home::updates(posts)
+			.into_iter()
+			.map(|update| update.manga)
+			.collect(),
+	})
+}
 
 impl Source for Mvlempyr {
 	fn new() -> Self {
-		Self
+		Self {
+			catalogue: RefCell::default(),
+		}
 	}
 
 	fn get_search_manga_list(
@@ -100,48 +125,11 @@ impl Source for Mvlempyr {
 		page: i32,
 		filters: Vec<FilterValue>,
 	) -> Result<MangaPageResult> {
-		let query = query.unwrap_or_default();
-		let query = query.trim().to_lowercase();
-
-		let mut sort = Sort::Popular;
-		let mut status = String::from("all");
-		let mut included: Vec<String> = Vec::new();
-		let mut excluded: Vec<String> = Vec::new();
-		let mut match_all = true;
-		for filter in filters {
-			match filter {
-				FilterValue::Sort { index, .. } => sort = Sort::from_index(index),
-				FilterValue::Select { id, value } if id == "status" => status = value,
-				FilterValue::Select { id, value } if id == "genre_match" => {
-					match_all = value != "or"
-				}
-				FilterValue::MultiSelect {
-					id,
-					included: inc,
-					excluded: exc,
-				} if id == "genres" => {
-					included = inc;
-					excluded = exc;
-				}
-				_ => {}
-			}
+		let search = Search::new(query, filters);
+		if search == Search::default() {
+			return new_arrivals(page);
 		}
-
-		let mut novels = sorted_catalogue(sort)?;
-		novels.retain(|novel| {
-			if !query.is_empty() && !novel.name.to_lowercase().contains(&query) {
-				return false;
-			}
-			if status != "all" && !novel.status_matches(&status) {
-				return false;
-			}
-			if !novel.genres_match(&included, &excluded, match_all) {
-				return false;
-			}
-			true
-		});
-
-		Ok(page_of(novels, page))
+		self.browse(page, search.sort, |novel| search.matches(novel))
 	}
 
 	fn get_manga_update(
@@ -150,345 +138,84 @@ impl Source for Mvlempyr {
 		needs_details: bool,
 		needs_chapters: bool,
 	) -> Result<Manga> {
-		let slug = manga.key.clone();
-		let html = get_html(&format!("{DOMAIN}/novel/{slug}"))?;
-		let code = parse_novel_code(&html);
-
+		let details = self.novel(&manga.key)?;
+		let novel_code = details.novel.novel_code;
 		if needs_details {
-			let details = parse_novel_details(&html, &slug, code);
-			manga.copy_from(details);
-
+			manga.copy_from(Manga {
+				key: manga.key.clone(),
+				..details.into()
+			});
 			if needs_chapters {
 				send_partial_result(&manga);
 			}
 		}
-
 		if needs_chapters {
-			let Some(code) = code else {
-				bail!("Unable to determine the novel code for {slug}");
-			};
-			let tag = chapter_tag_id(code);
-			let mut chapters: Vec<Chapter> = Vec::new();
-			let mut page = 1;
-			loop {
-				let posts: Vec<ChapterPost> = get_json(&format!(
-					"{CHAPTER_API}/wp-json/wp/v2/posts?tags={tag}&per_page={CHAPTER_PAGE_SIZE}&page={page}"
-				))
-				.unwrap_or_default();
-				if posts.is_empty() {
-					break;
-				}
-				let count = posts.len();
-				chapters.extend(posts.into_iter().filter_map(|post| build_chapter(&post)));
-				if count < CHAPTER_PAGE_SIZE as usize || page >= 20 {
-					break;
-				}
-				page += 1;
-			}
-			chapters.sort_by(|a, b| {
-				b.chapter_number
-					.partial_cmp(&a.chapter_number)
-					.unwrap_or(core::cmp::Ordering::Equal)
-			});
-			manga.chapters = Some(chapters);
+			manga.chapters = Some(
+				chapter_posts(novel_code)?
+					.into_iter()
+					.map(Into::into)
+					.collect(),
+			);
 		}
-
 		Ok(manga)
 	}
 
 	fn get_page_list(&self, _manga: Manga, chapter: Chapter) -> Result<Vec<Page>> {
-		let html = get_html(&format!("{DOMAIN}/chapter/{}", chapter.key))?;
-		let text = parse_chapter_text(&html);
-		if text.is_empty() {
-			bail!("No readable content found");
+		let paragraphs: Vec<String> = Request::get(format!("{BASE_URL}/chapter/{}", chapter.key))?
+			.html()?
+			.select_first("#chapter")
+			.and_then(|chapter| chapter.html())
+			.map(|html| paragraphs(&html))
+			.unwrap_or_default()
+			.iter()
+			.map(|paragraph| escape_markdown(paragraph))
+			.collect();
+		if paragraphs.is_empty() {
+			bail!("This chapter has no text");
 		}
 		Ok(vec![Page {
-			content: PageContent::text(text),
+			content: PageContent::text(paragraphs.join("\n\n")),
 			..Default::default()
 		}])
 	}
 }
 
-fn build_chapter(post: &ChapterPost) -> Option<Chapter> {
-	let acf = post.acf.as_ref()?;
-	let number = number_of(acf.chapter_number.as_ref())?;
-	let code = number_of(acf.novel_code.as_ref())? as i64;
-	let title = acf
-		.ch_name
-		.as_deref()
-		.map(str::trim)
-		.filter(|t| !t.is_empty())
-		.map(|t| t.to_string());
-	let date_uploaded = post.date.as_deref().and_then(|raw| {
-		let trimmed = raw.trim();
-		(trimmed.len() >= 19).then(|| parse_date(&trimmed[..19], "yyyy-MM-dd'T'HH:mm:ss"))?
-	});
-	Some(Chapter {
-		key: format!("{code}-{}", format_number(number)),
-		title,
-		chapter_number: Some(number),
-		date_uploaded,
-		url: Some(format!("{DOMAIN}/chapter/{code}-{}", format_number(number))),
-		language: Some("en".into()),
-		..Default::default()
-	})
-}
-
-impl Home for Mvlempyr {
-	fn get_home(&self) -> Result<HomeLayout> {
-		let novels = catalogue()?;
-		let mut components: Vec<HomeComponent> = Vec::new();
-
-		let take = |sort: Sort, count: usize| -> Vec<Novel> {
-			let mut items = novels.clone();
-			sort.apply(&mut items);
-			items.into_iter().take(count).collect()
-		};
-
-		let popular = take(Sort::Popular, 8);
-		if !popular.is_empty() {
-			components.push(HomeComponent {
-				title: Some("Popular".into()),
-				subtitle: None,
-				value: HomeComponentValue::BigScroller {
-					entries: rich_entries(self, popular, 8),
-					auto_scroll_interval: Some(6.0),
-				},
-			});
-		}
-
-		for (title, id, sort) in [
-			("Trending", "trending", Sort::MostReviewed),
-			("Recommended", "recommended", Sort::MostChapters),
-		] {
-			let entries: Vec<Link> = take(sort, 20).into_iter().map(Link::from).collect();
-			if !entries.is_empty() {
-				components.push(HomeComponent {
-					title: Some(title.into()),
-					subtitle: None,
-					value: HomeComponentValue::Scroller {
-						entries,
-						listing: Some(Listing {
-							id: id.into(),
-							name: title.into(),
-							..Default::default()
-						}),
-					},
-				});
-			}
-		}
-
-		let top_rated = take(Sort::TopRated, 20);
-		if !top_rated.is_empty() {
-			components.push(HomeComponent {
-				title: Some("Top Rated".into()),
-				subtitle: None,
-				value: HomeComponentValue::MangaList {
-					ranking: true,
-					page_size: Some(5),
-					entries: top_rated.into_iter().map(Link::from).collect(),
-					listing: Some(Listing {
-						id: "top_rated".into(),
-						name: "Top Rated".into(),
-						..Default::default()
-					}),
-				},
-			});
-		}
-
-		// Newest chapter releases across the whole catalogue.
-		if let Ok(posts) = get_json::<Vec<ChapterPost>>(&format!(
-			"{CHAPTER_API}/wp-json/wp/v2/posts?per_page={LATEST_PAGE_SIZE}&page=1"
-		)) {
-			let entries: Vec<MangaWithChapter> = posts
-				.iter()
-				.filter_map(|post| {
-					let chapter = build_chapter(post)?;
-					let code = number_of(post.acf.as_ref()?.novel_code.as_ref())? as i64;
-					let novel = novels.iter().find(|n| n.code == code)?;
-					Some(MangaWithChapter {
-						manga: Manga::from(novel.clone()),
-						chapter,
-					})
-				})
-				.collect();
-			if !entries.is_empty() {
-				components.push(HomeComponent {
-					title: Some("New Updates".into()),
-					subtitle: None,
-					value: HomeComponentValue::MangaChapterList {
-						page_size: Some(5),
-						entries,
-						listing: Some(Listing {
-							id: "latest".into(),
-							name: "New Updates".into(),
-							..Default::default()
-						}),
-					},
-				});
-			}
-		}
-
-		for (title, id, sort) in [
-			("Most Reviewed", "most_reviewed", Sort::MostReviewed),
-			("New Arrivals", "new_arrivals", Sort::NewArrivals),
-		] {
-			let entries: Vec<Link> = take(sort, 20).into_iter().map(Link::from).collect();
-			if !entries.is_empty() {
-				components.push(HomeComponent {
-					title: Some(title.into()),
-					subtitle: None,
-					value: HomeComponentValue::Scroller {
-						entries,
-						listing: Some(Listing {
-							id: id.into(),
-							name: title.into(),
-							..Default::default()
-						}),
-					},
-				});
-			}
-		}
-
-		let completed: Vec<Link> = {
-			let mut items: Vec<Novel> = novels
-				.iter()
-				.filter(|n| n.status_matches("completed"))
-				.cloned()
-				.collect();
-			Sort::Popular.apply(&mut items);
-			items.into_iter().take(20).map(Link::from).collect()
-		};
-		if !completed.is_empty() {
-			components.push(HomeComponent {
-				title: Some("Completed".into()),
-				subtitle: None,
-				value: HomeComponentValue::Scroller {
-					entries: completed,
-					listing: Some(Listing {
-						id: "completed".into(),
-						name: "Completed".into(),
-						..Default::default()
-					}),
-				},
-			});
-		}
-
-		let romance: Vec<Link> = {
-			let mut items: Vec<Novel> = novels
-				.iter()
-				.filter(|novel| {
-					novel
-						.genres
-						.iter()
-						.any(|genre| genre.eq_ignore_ascii_case("romance"))
-				})
-				.cloned()
-				.collect();
-			Sort::Popular.apply(&mut items);
-			items.into_iter().take(20).map(Link::from).collect()
-		};
-		if !romance.is_empty() {
-			components.push(HomeComponent {
-				title: Some("Romance".into()),
-				subtitle: None,
-				value: HomeComponentValue::Scroller {
-					entries: romance,
-					listing: Some(Listing {
-						id: "romance".into(),
-						name: "Romance".into(),
-						..Default::default()
-					}),
-				},
-			});
-		}
-
-		Ok(HomeLayout { components })
-	}
-}
-
 impl ListingProvider for Mvlempyr {
 	fn get_manga_list(&self, listing: Listing, page: i32) -> Result<MangaPageResult> {
-		if listing.id == "latest" {
-			let posts: Vec<ChapterPost> = get_json(&format!(
-				"{CHAPTER_API}/wp-json/wp/v2/posts?per_page={LATEST_PAGE_SIZE}&page={}",
-				page.max(1)
-			))?;
-			let novels = catalogue()?;
-			let mut entries: Vec<Manga> = Vec::new();
-			for post in &posts {
-				let Some(code) = post
-					.acf
-					.as_ref()
-					.and_then(|acf| number_of(acf.novel_code.as_ref()))
-				else {
-					continue;
-				};
-				let code = code as i64;
-				if entries.iter().any(|m| m.key == code.to_string()) {
-					continue;
-				}
-				if let Some(novel) = novels.iter().find(|n| n.code == code) {
-					entries.push(Manga::from(novel.clone()));
-				}
-			}
-			return Ok(MangaPageResult {
-				has_next_page: posts.len() as i32 == LATEST_PAGE_SIZE,
-				entries,
-			});
+		match listing.id.as_str() {
+			"latest" => latest(page),
+			"new_arrivals" => new_arrivals(page),
+			"completed" => self.browse(page, "", |novel| novel.status == "Completed"),
+			"romance" => self.browse(page, "", |novel| {
+				novel.genre.iter().any(|genre| genre == "Romance")
+			}),
+			_ => bail!("Invalid listing"),
 		}
-
-		if listing.id == "completed" {
-			let mut novels: Vec<Novel> = catalogue()?
-				.into_iter()
-				.filter(|n| n.status_matches("completed"))
-				.collect();
-			Sort::Popular.apply(&mut novels);
-			return Ok(page_of(novels, page));
-		}
-
-		if listing.id == "romance" {
-			let mut novels: Vec<Novel> = catalogue()?
-				.into_iter()
-				.filter(|novel| {
-					novel
-						.genres
-						.iter()
-						.any(|genre| genre.eq_ignore_ascii_case("romance"))
-				})
-				.collect();
-			Sort::Popular.apply(&mut novels);
-			return Ok(page_of(novels, page));
-		}
-
-		let sort = match listing.id.as_str() {
-			"popular" => Sort::Popular,
-			"trending" => Sort::MostReviewed,
-			"recommended" => Sort::MostChapters,
-			"top_rated" => Sort::TopRated,
-			"most_reviewed" => Sort::MostReviewed,
-			"new_arrivals" => Sort::NewArrivals,
-			_ => bail!("Unknown listing"),
-		};
-		Ok(page_of(sorted_catalogue(sort)?, page))
 	}
 }
 
 impl DeepLinkHandler for Mvlempyr {
 	fn handle_deep_link(&self, url: String) -> Result<Option<DeepLinkResult>> {
-		let Some(idx) = url.find("/novel/") else {
-			return Ok(None);
-		};
-		let slug = url[idx + "/novel/".len()..]
-			.split(['/', '?', '#'])
-			.next()
-			.unwrap_or("");
-		if slug.is_empty() {
-			return Ok(None);
-		}
-		Ok(Some(DeepLinkResult::Manga {
-			key: slug.to_string(),
-		}))
+		let path = url.split(['?', '#']).next().unwrap_or_default();
+		let mut segments = path.split('/').skip(3);
+		Ok(match (segments.next(), segments.next()) {
+			(Some("novel"), Some(slug)) if !slug.is_empty() => {
+				Some(DeepLinkResult::Manga { key: slug.into() })
+			}
+			(Some("chapter"), Some(key)) if !key.is_empty() => {
+				Request::get(format!("{BASE_URL}/chapter/{key}"))?
+					.html()?
+					.select_first("a[href^='/novel/']")
+					.and_then(|link| link.attr("href"))
+					.and_then(|href| {
+						Some(DeepLinkResult::Chapter {
+							manga_key: href.strip_prefix("/novel/")?.into(),
+							key: key.into(),
+						})
+					})
+			}
+			_ => None,
+		})
 	}
 }
 

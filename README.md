@@ -80,7 +80,7 @@ These are Aidoku sources for sites that aren't in [Aidoku Community sources](htt
 
 <table>
 <tr>
-<td align="center" width="50%"><img src="media/sources/mvlempyr.png" width="64"/><br/><b>MVLEMPYR</b><br/><sub><a href="https://www.mvlempyr.io">mvlempyr.io</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mvlempyr-v7.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mvlempyr-v7.aix">.aix (v7)</a></sub></td>
+<td align="center" width="50%"><img src="media/sources/mvlempyr.png" width="64"/><br/><b>MVLEMPYR</b><br/><sub><a href="https://www.mvlempyr.io">mvlempyr.io</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mvlempyr-v8.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.mvlempyr-v8.aix">.aix (v8)</a></sub></td>
 <td align="center" width="50%"><img src="media/sources/novelcool.png" width="64"/><br/><b>NovelCool</b><br/><sub><a href="https://www.novelcool.com">novelcool.com</a></sub><br/><img src="media/heat-1.svg" alt="17+" height="18"/><br/><br/><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.novelcool-v7.aix"><img src="media/route-button.svg" alt="Choose route" height="30"/></a><br/><sub><a href="https://poppingmangosources.github.io/popmango-aidoku-sources/sources/en.novelcool-v7.aix">.aix (v7)</a></sub></td>
 </tr>
 </table>

@@ -1,232 +1,136 @@
+use crate::{
+	BASE_URL,
+	helpers::{chapter_title, content_rating, cover, name_to_key, paragraphs, status},
+};
 use aidoku::{
-	ContentRating, Link, LinkValue, Manga, MangaStatus, Viewer,
-	alloc::{String, Vec, string::ToString, vec},
+	Chapter, Manga, MangaWithChapter,
+	alloc::{String, Vec, vec},
+	imports::std::parse_date_with_options,
 	prelude::*,
 };
+use core::mem::take;
+use serde::{Deserialize, Deserializer, de::IgnoredAny};
 
-pub const DOMAIN: &str = "https://www.mvlempyr.io";
-pub const CHAPTER_API: &str = "https://chap.heliosarchive.online";
-pub const ASSETS_URL: &str = "https://assets.mvlempyr.app";
-
-pub const CATALOGUE_PAGE_SIZE: i32 = 1000;
-pub const CHAPTER_PAGE_SIZE: i32 = 500;
-pub const LATEST_PAGE_SIZE: i32 = 30;
-
-const ADULT_GENRES: &[&str] = &["adult", "smut", "yaoi", "yuri", "harem"];
-const MATURE_GENRES: &[&str] = &["mature", "ecchi", "josei", "seinen"];
-
-#[derive(Clone, Default)]
+#[derive(Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub struct Novel {
 	pub name: String,
 	pub slug: String,
-	pub code: i64,
-	pub rating: f32,
-	pub reviews: f32,
-	pub chapters: f32,
-	pub genres: Vec<String>,
-	pub author: Option<String>,
-	pub status: Option<String>,
+	pub novel_code: u32,
+	pub author_name: String,
+	pub associated_names: String,
+	pub genre: Vec<String>,
+	pub tags: Vec<String>,
+	pub status: String,
+	pub language: String,
+	#[serde(deserialize_with = "year")]
+	pub year: Option<f32>,
+	pub total_chapters: u32,
+	pub average_review: f32,
+	pub total_reviews: u32,
+	pub rank: u32,
+	pub monthly_rank: u32,
+	pub weekly_rank: u32,
 }
 
-pub fn number_of(value: Option<&serde_json::Value>) -> Option<f32> {
-	match value? {
-		serde_json::Value::Number(n) => n.as_f64().map(|v| v as f32),
-		serde_json::Value::String(s) => s.trim().parse::<f32>().ok(),
-		_ => None,
-	}
+#[derive(Deserialize)]
+pub struct NovelDetails {
+	#[serde(flatten)]
+	pub novel: Novel,
+	synopsis: String,
 }
 
-fn string_of(value: Option<&serde_json::Value>) -> Option<String> {
-	match value? {
-		serde_json::Value::String(s) => {
-			let trimmed = s.trim();
-			(!trimmed.is_empty()).then(|| trimmed.to_string())
-		}
-		_ => None,
-	}
+#[derive(Deserialize)]
+pub struct Post {
+	date_gmt: String,
+	pub acf: PostFields,
 }
 
-/// Renders a chapter number the way the site's urls do (no trailing `.0`).
-pub fn format_number(value: f32) -> String {
-	if (value as i64) as f32 == value {
-		(value as i64).to_string()
-	} else {
-		value.to_string()
-	}
+#[derive(Deserialize)]
+pub struct PostFields {
+	pub novel_code: u32,
+	novel_name: String,
+	chapter_number: u32,
+	ch_name: String,
 }
 
-impl Novel {
-	pub fn from_value(value: &serde_json::Value) -> Option<Self> {
-		let object = value.as_object()?;
-		let name = string_of(object.get("name"))?;
-		let slug = string_of(object.get("slug"))?;
-		let code = number_of(object.get("novel-code"))? as i64;
-		let genres = object
-			.get("genre")
-			.and_then(|g| g.as_array())
-			.map(|items| {
-				items
-					.iter()
-					.filter_map(|item| string_of(Some(item)))
-					.collect()
-			})
-			.unwrap_or_default();
-		Some(Self {
-			name,
-			slug,
-			code,
-			rating: number_of(object.get("average-review")).unwrap_or_default(),
-			reviews: number_of(object.get("total-reviews")).unwrap_or_default(),
-			chapters: number_of(object.get("total-chapters")).unwrap_or_default(),
-			genres,
-			author: string_of(object.get("author-name")),
-			status: string_of(object.get("status")),
-		})
+// An unknown year is an empty string.
+fn year<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<f32>, D::Error> {
+	#[derive(Deserialize)]
+	#[serde(untagged)]
+	enum Year {
+		Known(f32),
+		Unknown(IgnoredAny),
 	}
-
-	/// A one-line blurb from the numbers the listing already carries.
-	pub fn summary(&self) -> Option<String> {
-		let mut parts: Vec<String> = Vec::new();
-		if self.rating > 0.0 {
-			parts.push(format!("★ {:.1}", self.rating));
-		}
-		if self.reviews > 0.0 {
-			parts.push(format!("{} reviews", self.reviews as i64));
-		}
-		if self.chapters > 0.0 {
-			parts.push(format!("{} chapters", self.chapters as i64));
-		}
-		(!parts.is_empty()).then(|| parts.join(" · "))
-	}
-
-	pub fn cover(&self) -> String {
-		format!("{ASSETS_URL}/images/600/{}.webp", self.code)
-	}
-
-	pub fn content_rating(&self) -> ContentRating {
-		let lowered: Vec<String> = self.genres.iter().map(|g| g.to_lowercase()).collect();
-		if lowered.iter().any(|g| ADULT_GENRES.contains(&g.as_str())) {
-			ContentRating::NSFW
-		} else if lowered.iter().any(|g| MATURE_GENRES.contains(&g.as_str())) {
-			ContentRating::Suggestive
-		} else {
-			ContentRating::Safe
-		}
-	}
-
-	pub fn manga_status(&self) -> MangaStatus {
-		let status = self.status.as_deref().unwrap_or("").to_lowercase();
-		if status.contains("complet") {
-			MangaStatus::Completed
-		} else if status.contains("ongoing") {
-			MangaStatus::Ongoing
-		} else if status.contains("hiatus") {
-			MangaStatus::Hiatus
-		} else if status.contains("drop") {
-			MangaStatus::Cancelled
-		} else {
-			MangaStatus::Unknown
-		}
-	}
-
-	pub fn status_matches(&self, wanted: &str) -> bool {
-		matches!(
-			(wanted, self.manga_status()),
-			("ongoing", MangaStatus::Ongoing)
-				| ("completed", MangaStatus::Completed)
-				| ("hiatus", MangaStatus::Hiatus)
-		)
-	}
-
-	pub fn genres_match(&self, included: &[String], excluded: &[String], match_all: bool) -> bool {
-		let slugs: Vec<String> = self
-			.genres
-			.iter()
-			.map(|g| g.to_lowercase().replace(' ', "-"))
-			.collect();
-		if excluded.iter().any(|id| slugs.iter().any(|s| s == id)) {
-			return false;
-		}
-		if included.is_empty() {
-			return true;
-		}
-		if match_all {
-			included.iter().all(|id| slugs.iter().any(|s| s == id))
-		} else {
-			included.iter().any(|id| slugs.iter().any(|s| s == id))
-		}
-	}
+	Ok(match Year::deserialize(deserializer)? {
+		Year::Known(year) => Some(year),
+		Year::Unknown(_) => None,
+	})
 }
 
-impl From<Novel> for Manga {
-	fn from(novel: Novel) -> Self {
-		let content_rating = novel.content_rating();
-		let status = novel.manga_status();
-		let cover = novel.cover();
-		let description = novel.summary();
+impl From<&Novel> for Manga {
+	fn from(novel: &Novel) -> Self {
 		Manga {
-			key: novel.slug,
-			title: novel.name,
-			cover: Some(cover),
-			description,
-			authors: novel.author.map(|a| vec![a]),
-			status,
-			content_rating,
-			viewer: Viewer::Vertical,
-			tags: (!novel.genres.is_empty()).then_some(novel.genres),
+			key: novel.slug.clone(),
+			title: novel.name.clone(),
+			cover: Some(cover(novel.novel_code)),
 			..Default::default()
 		}
 	}
 }
 
-impl From<Novel> for Link {
-	fn from(novel: Novel) -> Self {
-		let manga = Manga::from(novel);
-		Link {
-			title: manga.title.clone(),
-			subtitle: manga.description.clone(),
-			image_url: manga.cover.clone(),
-			value: Some(LinkValue::Manga(manga)),
+impl From<NovelDetails> for Manga {
+	fn from(NovelDetails { novel, synopsis }: NovelDetails) -> Self {
+		let mut tags = novel.genre;
+		tags.extend(novel.tags);
+		tags.sort_unstable();
+		tags.dedup();
+		Manga {
+			cover: Some(cover(novel.novel_code)),
+			authors: Some(vec![novel.author_name]),
+			description: Some(paragraphs(&synopsis).join("\n\n")),
+			url: Some(format!("{BASE_URL}/novel/{}", novel.slug)),
+			status: status(&novel.status),
+			content_rating: content_rating(&tags),
+			tags: Some(tags),
+			key: novel.slug,
+			title: novel.name,
+			..Default::default()
 		}
 	}
 }
 
-#[derive(Clone, Copy)]
-pub enum Sort {
-	Popular,
-	TopRated,
-	MostReviewed,
-	NewArrivals,
-	MostChapters,
-	Title,
-}
-
-impl Sort {
-	pub fn from_index(index: i32) -> Self {
-		match index {
-			1 => Sort::TopRated,
-			2 => Sort::MostReviewed,
-			3 => Sort::NewArrivals,
-			4 => Sort::MostChapters,
-			5 => Sort::Title,
-			_ => Sort::Popular,
+impl From<Post> for Chapter {
+	fn from(post: Post) -> Self {
+		let number = post.acf.chapter_number;
+		let key = format!("{}-{number}", post.acf.novel_code);
+		Chapter {
+			title: chapter_title(&post.acf.ch_name, number),
+			chapter_number: Some(number as f32),
+			date_uploaded: parse_date_with_options(
+				post.date_gmt,
+				"yyyy-MM-dd'T'HH:mm:ss",
+				"en_US_POSIX",
+				"UTC",
+			),
+			url: Some(format!("{BASE_URL}/chapter/{key}")),
+			key,
+			..Default::default()
 		}
 	}
+}
 
-	pub fn apply(self, novels: &mut [Novel]) {
-		fn desc(a: f32, b: f32) -> core::cmp::Ordering {
-			b.partial_cmp(&a).unwrap_or(core::cmp::Ordering::Equal)
-		}
-		match self {
-			// Popularity blends the score with how many people rated it.
-			Sort::Popular => {
-				novels.sort_by(|a, b| desc(a.rating * a.reviews, b.rating * b.reviews))
-			}
-			Sort::TopRated => novels.sort_by(|a, b| desc(a.rating, b.rating)),
-			Sort::MostReviewed => novels.sort_by(|a, b| desc(a.reviews, b.reviews)),
-			Sort::NewArrivals => novels.sort_by_key(|novel| core::cmp::Reverse(novel.code)),
-			Sort::MostChapters => novels.sort_by(|a, b| desc(a.chapters, b.chapters)),
-			Sort::Title => novels.sort_by_key(|novel| novel.name.to_lowercase()),
+impl From<Post> for MangaWithChapter {
+	fn from(mut post: Post) -> Self {
+		let title = take(&mut post.acf.novel_name);
+		MangaWithChapter {
+			manga: Manga {
+				key: name_to_key(&title),
+				title,
+				cover: Some(cover(post.acf.novel_code)),
+				..Default::default()
+			},
+			chapter: post.into(),
 		}
 	}
 }

@@ -2,24 +2,28 @@
 	"info": {
 		"id": "en.mvlempyr",
 		"name": "MVLEMPYR",
-		"version": 7,
+		"version": 8,
 		"url": "https://www.mvlempyr.io",
 		"contentRating": 1,
 		"languages": ["en"],
 		"minAppVersion": "0.7.1"
 	},
-	"config": {
-		"supportsTagSearch": true
-	},
 	"listings": [
-		{ "id": "popular", "name": "Popular" },
-		{ "id": "trending", "name": "Trending" },
-		{ "id": "recommended", "name": "Recommended" },
-		{ "id": "top_rated", "name": "Top Rated" },
-		{ "id": "most_reviewed", "name": "Most Reviewed" },
-		{ "id": "new_arrivals", "name": "New Arrivals" },
-		{ "id": "completed", "name": "Completed" },
-		{ "id": "romance", "name": "Romance" },
-		{ "id": "latest", "name": "New Updates" }
+		{
+			"id": "latest",
+			"name": "New Updates"
+		},
+		{
+			"id": "new_arrivals",
+			"name": "New Arrivals"
+		},
+		{
+			"id": "completed",
+			"name": "Completed"
+		},
+		{
+			"id": "romance",
+			"name": "Romance"
+		}
 	]
 }
