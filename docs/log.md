@@ -544,3 +544,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - An Illustrations chapter per volume behind a switch, with pictures downloaded one at a time. [[cyrisia]]
 - Volumes split into the chapters of their own contents, styled text and lost spaces kept. [[lnori]]
+
+## [2027-01-02] add | subsystems/wetriedtls
+
+- New page [[wetriedtls]] for the new source: search, paid chapters, shuffled comic pages and covers.
+  Verified at `c13a56f`.

@@ -203,6 +203,7 @@ somewhere.
 | MVLEMPYR | [`docs/subsystems/mvlempyr.md`](docs/subsystems/mvlempyr.md) |
 | LNori | [`docs/subsystems/lnori.md`](docs/subsystems/lnori.md) |
 | Cyrisia | [`docs/subsystems/cyrisia.md`](docs/subsystems/cyrisia.md) |
+| We Tried TLs | [`docs/subsystems/wetriedtls.md`](docs/subsystems/wetriedtls.md) |
 | Mangago | [`docs/subsystems/mangago.md`](docs/subsystems/mangago.md) |
 
 ---
