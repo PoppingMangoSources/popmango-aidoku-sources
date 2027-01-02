@@ -198,6 +198,14 @@ filter doesn't count.
 - Methods: GET, POST, PUT, HEAD, DELETE, PATCH, OPTIONS, CONNECT, TRACE. `set_timeout`
   overrides the default timeout.
 
+## Image pages (the app's `Features/Reader`, read at `a022832`)
+
+- A page given as an image (`PageContent::image`) freezes the app in the paged reader when Upscale Images is
+  on. `ReaderPageView.setPage` runs `UpscaleProcessor` on the main thread, which blocks it and then waits for
+  `UIScreen.main` there. iOS reports it as a crash (`0x8BADF00D`) once the reader gives up and closes the app.
+  Pages with an address are processed in the background, so give an address and swap the picture in
+  `process_page_image`, as `multi.bunkobon` does (app 0.9.1, owner's log).
+
 ## Text chapters (the app's `Features/Reader`, read at `a022832`)
 
 - A chapter opens in the text reader only when it is exactly one text page (`setPages`).

@@ -13,7 +13,7 @@ sources:
   - code: sources/multi.bunkobon/src/markdown.rs
   - code: sources/multi.bunkobon/src/test.rs
   - ext: https://bunkobon.moe/api/documentation
-verified_at: bdc98b5
+verified_at: d7a07af
 ---
 
 About 10,900 light novels behind a documented read-only JSON API, which the owner lets anyone use within its
@@ -40,8 +40,12 @@ the first category that is on. A series the category doesn't have comes back nul
 
 Every volume is listed as five parts and an Illustrations chapter without being opened. The parts are equal cuts
 by the size of its pages, moved to the next paragraph, and the count is in the key (`BOOK/PART-COUNT`) so that
-changing it later keeps old keys working. The last volume opened stays in memory, so its parts and pictures take
-one download. Pictures are returned as images, because their own addresses don't exist.
+changing it later keeps old keys working. The last two volumes opened stay in memory, because the app
+opens the next one while the pictures of the last are still loading.
+
+> ⚠️ A picture has no address of its own, and giving it as an image froze the app with Upscale Images on (v1,
+> owner's log). Each picture page has the address of the site's icon, and `process_page_image` swaps in the
+> picture its context names.
 
 Pages that belong to the publisher (copyright, contents, newsletter, welcome) are left out by file name.
 

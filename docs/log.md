@@ -573,3 +573,7 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 ## [2027-01-02] create | subsystems/royalroad
 
 - [[royalroad]] added. [[readme-and-site]] checked. Verified at `8bae433`.
+
+## [2027-01-02] update | subsystems/bunkobon
+
+- [[bunkobon]]: pictures have addresses, since the app freezes on ones given directly. Verified at `d7a07af`.
