@@ -2,7 +2,8 @@ use crate::{
 	BASE_URL, Mvlempyr, PAGE_SIZE,
 	helpers::{chapter_title, escape_markdown, name_to_key},
 	home,
-	models::{NovelDetails, Post},
+	models::{Novel, NovelDetails, Post},
+	search::{Search, sort_novels},
 };
 use aidoku::{
 	Chapter, ContentRating, DeepLinkHandler, DeepLinkResult, FilterValue, Home, HomeComponentValue,
@@ -98,6 +99,46 @@ fn review_details() {
 	);
 	assert_eq!(manga.status, MangaStatus::Completed);
 	assert_eq!(manga.content_rating, ContentRating::NSFW);
+}
+
+#[aidoku_test]
+fn review_site_search_rules() {
+	let novel = |slug: &str, author: &str, average: f32, reviews: u32| -> Novel {
+		serde_json::from_str(&format!(
+			r#"{{"name":"A","slug":"{slug}","novel-code":7,"author-name":"{author}","associated-names":"",
+			"genre":[],"tags":[],"status":"Ongoing","language":"English","year":2020,"total-chapters":3,
+			"average-review":{average},"total-reviews":{reviews},"rank":1,"monthly-rank":2,"weekly-rank":3}}"#
+		))
+		.unwrap()
+	};
+	let novels = [
+		novel("one-review", "Gu Zhen Ren", 5.0, 1),
+		novel("unrated", "Norah", 0.0, 0),
+		novel("well-reviewed", "Guiltythree", 4.8, 100),
+	];
+	let mut sorted: Vec<&Novel> = novels.iter().collect();
+	sort_novels(&mut sorted, "top_rated");
+	let slugs: Vec<&str> = sorted.iter().map(|novel| novel.slug.as_str()).collect();
+	assert_eq!(slugs, ["well-reviewed", "one-review", "unrated"]);
+
+	let found = |id: &str, value: &str| -> Vec<&str> {
+		let filter = FilterValue::Text {
+			id: id.into(),
+			value: value.into(),
+		};
+		let search = Search::new(None, vec![filter]);
+		novels
+			.iter()
+			.filter(|novel| search.matches(novel))
+			.map(|novel| novel.slug.as_str())
+			.collect()
+	};
+	assert_eq!(
+		found("author", "norah, GUILTY"),
+		["unrated", "well-reviewed"]
+	);
+	assert_eq!(found("author_exclude", "norah, GUILTY"), ["one-review"]);
+	assert_eq!(found("author", " , ").len(), 3);
 }
 
 #[aidoku_test]

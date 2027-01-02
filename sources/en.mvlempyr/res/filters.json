@@ -928,7 +928,14 @@
 		"type": "text",
 		"id": "author",
 		"title": "Author",
-		"placeholder": "Author name",
+		"placeholder": "Author names, separated by commas",
+		"hideFromHeader": true
+	},
+	{
+		"type": "text",
+		"id": "author_exclude",
+		"title": "Exclude Author",
+		"placeholder": "Author names, separated by commas",
 		"hideFromHeader": true
 	},
 	{
