@@ -1,0 +1,189 @@
+[
+	{
+		"type": "select",
+		"id": "m_orderby",
+		"title": "Order by",
+		"options": [
+			"Relevance",
+			"Latest",
+			"A-Z",
+			"Trending",
+			"Most Views",
+			"New"
+		],
+		"ids": [
+			"",
+			"latest",
+			"alphabet",
+			"trending",
+			"views",
+			"new-manga"
+		]
+	},
+	{
+		"type": "multi-select",
+		"id": "status[]",
+		"title": "Novel Status",
+		"canExclude": false,
+		"options": [
+			"Ongoing",
+			"Completed",
+			"Canceled",
+			"On Hold",
+			"Upcoming"
+		],
+		"ids": [
+			"on-going",
+			"end",
+			"canceled",
+			"on-hold",
+			"upcoming"
+		]
+	},
+	{
+		"type": "select",
+		"id": "adult",
+		"title": "Adult content",
+		"hideFromHeader": true,
+		"options": [
+			"Default",
+			"All",
+			"None adult content",
+			"Only adult content"
+		],
+		"ids": [
+			"",
+			"all",
+			"0",
+			"1"
+		]
+	},
+	{
+		"type": "select",
+		"id": "op",
+		"title": "Genres condition",
+		"hideFromHeader": true,
+		"options": [
+			"OR (having one of selected genres)",
+			"AND (having all selected genres)"
+		],
+		"ids": [
+			"",
+			"1"
+		]
+	},
+	{
+		"type": "text",
+		"id": "author",
+		"title": "Author",
+		"placeholder": "Author",
+		"hideFromHeader": true
+	},
+	{
+		"type": "text",
+		"id": "artist",
+		"title": "Team",
+		"placeholder": "Translator or editor",
+		"hideFromHeader": true
+	},
+	{
+		"type": "text",
+		"id": "release",
+		"title": "Translation Status",
+		"placeholder": "Active, Finished or Dropped",
+		"hideFromHeader": true
+	},
+	{
+		"type": "multi-select",
+		"id": "genre[]",
+		"title": "Genres",
+		"isGenre": true,
+		"canExclude": false,
+		"options": [
+			"Action",
+			"Adventure",
+			"Boy X Girl (BG)",
+			"Boy's Love (BL)",
+			"Chinese Novel",
+			"Comedy",
+			"Drama",
+			"Fanfiction",
+			"Fantasy",
+			"Games",
+			"Girl's Love (GL)",
+			"Harem",
+			"Historical",
+			"Horror",
+			"Indonesian Novel",
+			"Interstellar",
+			"Isekai",
+			"Japanese Novel",
+			"Korean Novel",
+			"Malay Novel",
+			"Martial Arts",
+			"Mature",
+			"Modern",
+			"Mystery",
+			"Original Novel",
+			"Psychological",
+			"Quick Transmigration",
+			"Rebirth",
+			"Romance",
+			"School Life",
+			"Sci-fi",
+			"Slice of Life",
+			"Supernatural",
+			"Thai Novel",
+			"Tragedy",
+			"Transmigration",
+			"Urban",
+			"Urdu Novel",
+			"Wuxia",
+			"Xianxia",
+			"Xuanhuan"
+		],
+		"ids": [
+			"action",
+			"adventure",
+			"bg",
+			"bl",
+			"chinese",
+			"comedy",
+			"drama",
+			"fanfiction",
+			"fantasy",
+			"games",
+			"gl",
+			"harem",
+			"historical",
+			"horror",
+			"indonesian",
+			"interstellar",
+			"isekai",
+			"japanese",
+			"korean",
+			"malay",
+			"martial-arts",
+			"mature",
+			"modern",
+			"mystery",
+			"original",
+			"psychological",
+			"quick-transmigration",
+			"rebirth",
+			"romance",
+			"school-life",
+			"sci-fi",
+			"slice-of-life",
+			"supernatural",
+			"thai",
+			"tragedy",
+			"transmigration",
+			"urban",
+			"urdu-novel",
+			"wuxia",
+			"xianxia",
+			"xuanhuan"
+		]
+	}
+]

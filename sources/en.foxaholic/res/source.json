@@ -1,0 +1,13 @@
+{
+	"info": {
+		"id": "en.foxaholic",
+		"name": "Foxaholic",
+		"version": 1,
+		"url": "https://www.foxaholic.com",
+		"contentRating": 1,
+		"languages": [
+			"en"
+		],
+		"minAppVersion": "0.8.3"
+	}
+}
