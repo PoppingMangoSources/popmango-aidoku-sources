@@ -20,7 +20,9 @@ mod settings;
 #[cfg(test)]
 mod test;
 
-use helpers::{fold, reader_url};
+use epub::Section;
+use helpers::{book_url, fold, reader_url};
+use markdown::Styles;
 use models::{DetailsResponse, Kind, Series};
 
 const BASE_URL: &str = "https://cyrisia.com";
@@ -42,7 +44,7 @@ impl Cyrisia {
 			let (Some(shelf), Some(metadata)) = (responses.next(), responses.next()) else {
 				bail!("Cyrisia didn't answer");
 			};
-			*self.library.borrow_mut() = models::library(shelf?, metadata?)?;
+			*self.library.borrow_mut() = models::library(&shelf?, &metadata?)?;
 		}
 		Ok(())
 	}
@@ -173,15 +175,23 @@ impl Source for Cyrisia {
 		if chapter.key.ends_with(".cbz") {
 			return helpers::comic_pages(&manga.key, &chapter.key, &reader);
 		}
-		let text = if chapter.key.ends_with(".epub") {
-			epub::text(&reader.replacen("/read/", "/bibi-bookshelf/", 1), &reader)?
-		} else {
-			Request::get(&reader)?
-				.html()?
-				.select_first("#ch-text")
-				.map(|content| markdown::parse(&content))
-				.unwrap_or_default()
-		};
+		if chapter.key.contains(".epub") {
+			let (file, section) = Section::from_key(&chapter.key);
+			let pages = epub::pages(
+				&book_url(&manga.key, file),
+				&reader_url(&manga.key, file),
+				section.as_ref(),
+			)?;
+			if pages.is_empty() {
+				bail!("Cyrisia has no text for this chapter");
+			}
+			return Ok(pages);
+		}
+		let text = Request::get(&reader)?
+			.html()?
+			.select_first("#ch-text")
+			.map(|content| markdown::parse(&content, &Styles::default()))
+			.unwrap_or_default();
 		if text.is_empty() {
 			bail!("Cyrisia has no text for this chapter");
 		}
@@ -245,6 +255,10 @@ impl DeepLinkHandler for Cyrisia {
 		Ok(
 			match (segments.next().as_deref(), segments.next(), segments.next()) {
 				(Some("series"), Some(key), _) => Some(DeepLinkResult::Manga { key }),
+				// The site's reader opens a whole volume, which is many chapters here
+				(Some("read"), Some(key), Some(file)) if file.ends_with(".epub") => {
+					Some(DeepLinkResult::Manga { key })
+				}
 				(Some("read"), Some(manga_key), Some(key)) => {
 					Some(DeepLinkResult::Chapter { manga_key, key })
 				}

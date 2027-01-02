@@ -1,15 +1,21 @@
-use crate::helpers::{
-	content_rating, cover_url, display_title, fold, is_blocked, merge_labels, series_url, status,
-	viewer,
+use crate::{
+	BASE_URL,
+	helpers::{
+		content_rating, cover_url, display_title, fold, is_blocked, merge_labels, series_url,
+		status, viewer,
+	},
 };
 use aidoku::{
 	Chapter, HashMap, Manga, MangaWithChapter, Result,
 	alloc::{String, Vec},
 	helpers::string::PlainText,
-	imports::{net::Response, std::parse_date_with_options},
+	imports::{
+		net::{Request, Response},
+		std::{current_date, parse_date_with_options},
+	},
 	prelude::*,
 };
-use serde::Deserialize;
+use serde::{Deserialize, de::DeserializeOwned};
 
 // Never listed, offered as a filter or opened, whatever the settings say
 pub const BLOCKED: [&str; 4] = ["loli", "lolicon", "shota", "shotacon"];
@@ -119,10 +125,23 @@ impl Series {
 	}
 }
 
+// The app can keep an empty copy of a list and answer with it until it expires, so that list is
+// asked for again under an address it hasn't kept
+fn list<T: DeserializeOwned>(response: &Response, path: &str) -> Result<T> {
+	let mut data = response.get_data()?;
+	if data.is_empty() {
+		data = Request::get(format!("{BASE_URL}/api/{path}?fresh={}", current_date()))?.data()?;
+	}
+	if data.is_empty() {
+		bail!("Cyrisia sent an empty library. Try again in a moment.");
+	}
+	Ok(serde_json::from_slice(&data)?)
+}
+
 // The site sends its whole library in one list, in order of popularity, and its genres in another
-pub fn library(shelf: Response, metadata: Response) -> Result<Vec<Series>> {
-	let mut library: Vec<Series> = shelf.get_json_owned()?;
-	let mut metadata: HashMap<String, Metadata> = metadata.get_json_owned()?;
+pub fn library(shelf: &Response, metadata: &Response) -> Result<Vec<Series>> {
+	let mut library: Vec<Series> = list(shelf, "bookshelf")?;
+	let mut metadata: HashMap<String, Metadata> = list(metadata, "metadata-all")?;
 	library.retain_mut(|series| {
 		series.metadata = metadata.remove(&series.name).unwrap_or_default();
 		!BLOCKED.iter().any(|label| series.metadata.has(label))

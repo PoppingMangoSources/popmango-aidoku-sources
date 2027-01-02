@@ -121,7 +121,7 @@ impl Home for Cyrisia {
 			.and_then(|response| response.get_json_owned().ok())
 			.unwrap_or_default();
 		// Opening the home page is also what refreshes the library that search reads
-		*self.library.borrow_mut() = library(shelf?, metadata?)?;
+		*self.library.borrow_mut() = library(&shelf?, &metadata?)?;
 		Ok(layout(&self.library.borrow(), &picks, updates))
 	}
 }

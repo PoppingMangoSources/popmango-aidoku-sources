@@ -1,10 +1,13 @@
 use crate::{
 	BASE_URL, Cyrisia, PAGE_SIZE,
+	epub::Section,
 	helpers::{
-		chapter_label, content_rating, display_title, fold, is_blocked, viewer, volume_label,
+		Volume, chapter_label, content_rating, display_title, fold, is_blocked, sort_volumes,
+		viewer, volume_label,
 	},
-	home, markdown,
-	models::{Kind, Metadata, Picks, Series, Updates},
+	home,
+	markdown::{self, Styles},
+	models::{self, Kind, Metadata, Picks, Series, Updates},
 };
 use aidoku::{
 	Chapter, ContentRating, DeepLinkHandler, DeepLinkResult, FilterValue, Home, HomeComponentValue,
@@ -22,6 +25,8 @@ use aidoku_test::aidoku_test;
 use serde_json::{Value, json};
 
 const BOOKWORM: &str = "Ascendance of a Bookworm";
+const MUSHOKU: &str = "Mushoku Tensei";
+const REZERO: &str = "ReZero - Starting Life in Another World";
 
 fn switch(key: &str, value: bool) {
 	defaults_set(key, DefaultValue::Bool(value));
@@ -154,80 +159,197 @@ fn review_chapter_labels() {
 
 #[aidoku_test]
 fn review_volume_labels() {
-	for (file, series, volume, title, publisher) in [
+	for (file, series, number, name, publisher) in [
 		(
 			"86 - Volume 01 [Yen Press][Kobo].epub",
 			"86",
 			Some(1.0),
-			None,
+			"Volume 1",
 			Some("Yen Press"),
 		),
 		(
 			"Chitose - Volume 06.5 [Yen Press]{v2}[Kobo].epub",
 			"Chitose",
 			Some(6.5),
-			None,
+			"Volume 6.5",
 			Some("Yen Press"),
 		),
 		(
 			"Bakemono - Volume 01 - Bakemonogatari (Part 1) [Vertical].epub",
 			"Bakemono",
 			Some(1.0),
-			Some("Bakemonogatari (Part 1)"),
+			"Volume 1, Bakemonogatari (Part 1)",
 			Some("Vertical"),
 		),
 		(
 			"Bookworm - Part 5 Avatar of a Goddess v10 [J-Novel Club].epub",
 			"Bookworm",
 			Some(10.0),
-			Some("Part 5 Avatar of a Goddess"),
+			"Part 5 Avatar of a Goddess, Volume 10",
 			Some("J-Novel Club"),
 		),
 		(
 			"Slime - Volume 03 [Yen Press].epub",
 			"Slime (Light Novel)",
 			Some(3.0),
-			None,
+			"Volume 3",
 			Some("Yen Press"),
 		),
 		(
 			"Bookworm - Short Story Collection 02 [J-Novel Club].epub",
 			"Bookworm",
 			None,
-			Some("Short Story Collection 02"),
+			"Short Story Collection 02",
 			Some("J-Novel Club"),
 		),
 		(
 			"Omnibus - Volume 01-02 [Kodansha].epub",
 			"Omnibus",
 			None,
-			Some("Volume 01-02"),
+			"Volume 01-02",
 			Some("Kodansha"),
 		),
-		("Archmage [Book 1].epub", "Archmage", Some(1.0), None, None),
+		(
+			"Archmage [Book 1].epub",
+			"Archmage",
+			Some(1.0),
+			"Volume 1",
+			None,
+		),
 		(
 			"Moscow 2160, Vol. 1.epub",
 			"Moscow 2160",
 			Some(1.0),
-			None,
+			"Volume 1",
 			None,
 		),
-		("Sahan.epub", "Sahan", None, Some("Sahan"), None),
+		("Sahan.epub", "Sahan", None, "", None),
+		(
+			"Kokoro - Complete [Dover Publications].epub",
+			"Kokoro",
+			None,
+			"Complete",
+			Some("Dover Publications"),
+		),
 		(
 			"I'm the Hero - Vol 14 [Yen Press].epub",
 			"I’m The Hero",
 			Some(14.0),
+			"Volume 14",
+			Some("Yen Press"),
+		),
+		(
+			"Re-ZERO -Starting Life in Another World- - Short Story Collection 01 [Yen Press].epub",
+			REZERO,
 			None,
+			"Short Story Collection 01",
 			Some("Yen Press"),
 		),
 	] {
-		let parsed = volume_label(file, series);
+		let volume = volume_label(file, series);
 		assert_eq!(
-			(parsed.0, parsed.1.as_deref(), parsed.2.as_deref()),
-			(volume, title, publisher),
+			(
+				volume.number,
+				volume.name().as_str(),
+				volume.publisher.as_deref()
+			),
+			(number, name, publisher),
 			"{file}"
 		);
 	}
+}
+
+// Numbered volumes in order, each part by itself, then the extras
+#[aidoku_test]
+fn review_volume_order() {
+	let sorted = |series: &str, files: &[&str]| -> Vec<String> {
+		let mut volumes: Vec<(String, Volume)> = files
+			.iter()
+			.map(|file| (file.to_string(), volume_label(file, series)))
+			.collect();
+		sort_volumes(&mut volumes);
+		volumes.iter().map(|(_, volume)| volume.name()).collect()
+	};
+	assert_eq!(
+		sorted(
+			REZERO,
+			&[
+				"Re-ZERO -Starting Life in Another World- - Short Story Collection 01 [Yen Press].epub",
+				"ReZero - Starting Life in Another World - Vol 29 [Yen Press].epub",
+				"ReZero - Starting Life in Another World - Short Story Compendium 01.epub",
+				"ReZero - Starting Life in Another World - Volume 01 [Yen Press].epub",
+				"ReZero - Starting Life in Another World - Volume 10 [Yen Press].epub",
+				"ReZero - Starting Life in Another World - Volume 02 [Yen Press].epub",
+			]
+		),
+		[
+			"Volume 1",
+			"Volume 2",
+			"Volume 10",
+			"Volume 29",
+			"Short Story Collection 01",
+			"Short Story Compendium 01",
+		]
+	);
+	assert_eq!(
+		sorted(
+			"Bookworm",
+			&[
+				"Bookworm - Fanbook 01.epub",
+				"Bookworm - Part 1 Daughter v01.epub",
+				"Bookworm - Part 1 Daughter v02.epub",
+				"Bookworm - Part 2 Apprentice v01.epub",
+			]
+		),
+		[
+			"Part 1 Daughter, Volume 1",
+			"Part 1 Daughter, Volume 2",
+			"Part 2 Apprentice, Volume 1",
+			"Fanbook 01",
+		]
+	);
+}
+
+#[aidoku_test]
+fn review_section_keys() {
+	const FILE: &str = "A #1 - Volume 01 [X].epub";
+	let key = format!("{FILE}#5-7-2-3");
+	let (file, section) = Section::from_key(&key);
+	assert_eq!(file, FILE);
+	let section = section.expect("section");
+	assert_eq!(section.key(file), key);
+	assert!(Section::from_key(FILE).1.is_none());
+
+	// Every paragraph is in one part, in order
+	let text = (0..50)
+		.map(|index| format!("Paragraph {index}"))
+		.collect::<Vec<_>>()
+		.join("\n\n");
+	let parts: Vec<String> = (1..=3)
+		.map(|part| {
+			Section::from_key(&format!("{FILE}#0-1-{part}-3"))
+				.1
+				.expect("part")
+				.cut(&text)
+		})
+		.collect();
+	assert!(parts.iter().all(|part| !part.is_empty()));
+	assert_eq!(parts.join("\n\n"), text);
+}
+
+// An empty answer, which is what the app's cache can hold, is asked for again
+#[aidoku_test]
+fn live_empty_library_recovers() {
+	let empty = |path: &str| {
+		let response = Request::head(format!("{BASE_URL}/api/{path}"))
+			.expect("url")
+			.send()
+			.expect("response");
+		assert!(response.get_data().unwrap_or_default().is_empty());
+		response
+	};
+	let library = models::library(&empty("bookshelf"), &empty("metadata-all")).expect("library");
+	assert!(library.len() > 70_000);
 }
 
 #[aidoku_test]
@@ -436,9 +558,50 @@ fn review_text_is_one_paragraph_per_line() {
 	)
 	.expect("html");
 	assert_eq!(
-		markdown::parse(&html.select_first("body").expect("body")),
+		markdown::parse(
+			&html.select_first("body").expect("body"),
+			&Styles::default()
+		),
 		"## Chapter 1\n\nA line wrapped by the *book*.\n\n**Loud**\n\n1\\. Not a list \\[x\\]"
 	);
+}
+
+// Headings and drop caps are often bold by style or stylesheet alone
+#[aidoku_test]
+fn review_styled_text_is_bold() {
+	let mut styles = Styles::default();
+	styles.add(
+		"@media all { .note { color: red } } p.head, h2.big { font-size: 2em; font-weight:bold; }\n\
+		.thought { font-style: italic } .plain { font-weight: normal }",
+	);
+	for (body, expected) in [
+		(
+			"<p><span><span style=' font-weight: bold; font-size: 1.17em;'>Prologue</span></span></p>\
+			<p><span style='font-weight: bold; font-size: 3.00em;'>I</span>\
+			<span style='font-weight: bold;'> </span><span>was here</span></p>",
+			"**Prologue**\n\n**I** was here",
+		),
+		(
+			"<p><span style='font-weight:700'>W</span>hen</p>",
+			"**W**hen",
+		),
+		(
+			"<p class='x head'>Chapter<br/>One</p>",
+			"**Chapter**\n\n**One**",
+		),
+		("<h2 class='big'>One</h2>", "## One"),
+		("<p class='plain note'>Plain</p>", "Plain"),
+		("<p class='thought'>Huh? <b>No.</b></p>", "*Huh? **No.***"),
+		("<p><b>“</b>I see</p>", "“I see"),
+		("<p>A <b>Note:</b>text</p>", "A **Note**:text"),
+		("<p><b>Note:</b> text</p>", "**Note:** text"),
+	] {
+		let html = Html::parse(format!("<body>{body}</body>")).expect("html");
+		assert_eq!(
+			markdown::parse(&html.select_first("body").expect("body"), &styles),
+			expected
+		);
+	}
 }
 
 #[aidoku_test]
@@ -456,6 +619,10 @@ fn review_deep_links() {
 		open("/read/Blue%20Lock/Chapter%20001.cbz"),
 		Some(DeepLinkResult::Chapter { manga_key, key })
 			if manga_key == "Blue Lock" && key == "Chapter 001.cbz"
+	));
+	assert!(matches!(
+		open("/read/86/86%20-%20Volume%2001.epub"),
+		Some(DeepLinkResult::Manga { key }) if key == "86"
 	));
 	for path in ["", "/", "/series/", "/read/Blue%20Lock", "/bookmarks"] {
 		assert!(open(path).is_none(), "{path}");
@@ -630,64 +797,105 @@ fn live_filter_options_match_the_site() {
 
 #[aidoku_test]
 fn live_light_novel() {
-	let manga = update(BOOKWORM, true, true).expect("details");
+	let manga = update(BOOKWORM, true, false).expect("details");
 	assert_eq!(manga.title, "Ascendance of a Bookworm (Novel)");
 	assert_eq!(manga.status, MangaStatus::Completed);
 	assert!(manga.description.expect("description").contains("Myne"));
 	assert!(manga.tags.expect("tags").contains(&"Isekai".into()));
-	let chapters = manga.chapters.expect("chapters");
-	assert!(chapters.len() > 40);
-	for chapter in &chapters {
-		println!(
-			"{:?} {:?} {:?}",
-			chapter.volume_number, chapter.title, chapter.scanlators
-		);
-	}
-	let volume = chapters
+}
+
+// The book the app crashed on, when a whole volume was one chapter
+#[aidoku_test]
+fn live_mushoku_tensei() {
+	let chapters = update(MUSHOKU, false, true)
+		.expect("chapters")
+		.chapters
+		.expect("chapters");
+	let mut titles: Vec<&str> = chapters
 		.iter()
-		.find(|chapter| {
-			chapter.volume_number == Some(1.0)
-				&& chapter
-					.title
-					.as_deref()
-					.is_some_and(|title| title.starts_with("Part 1"))
-		})
-		.expect("first volume");
-	let text = text(BOOKWORM, &volume.key);
-	println!("{} bytes\n{}", text.len(), &text[..600]);
-	assert!(text.len() > 200_000);
-	assert!(text.contains("Myne") && !text.contains("![]"));
-	let longest = text.split("\n\n").map(str::len).max().unwrap_or_default();
-	assert!(longest < 6_000, "{longest}");
+		.filter_map(|chapter| chapter.title.as_deref())
+		.collect();
+	titles.reverse();
+	println!("{}\n{:#?}", titles.len(), &titles[..40]);
+	// The app skips chapters it takes for duplicates
+	assert!(
+		titles
+			.iter()
+			.enumerate()
+			.all(|(index, title)| !titles[index + 1..].contains(title))
+	);
+	assert_eq!(
+		titles[..5],
+		[
+			"Volume 1 - Color Inserts",
+			"Volume 1 - Prologue",
+			"Volume 1 - Chapter 1: Is This Another World?",
+			"Volume 1 - Chapter 2: The Creeped-Out Maid",
+			"Volume 1 - Chapter 3: A Textbook of Magic",
+		]
+	);
+	let volume = |number: u32| {
+		titles
+			.iter()
+			.position(|title| title.starts_with(&format!("Volume {number} - ")))
+			.expect("volume")
+	};
+	assert!((1..26).all(|number| volume(number) < volume(number + 1)));
+	assert!(titles.last().expect("last").starts_with("Recollections"));
+	assert!(titles.iter().all(|title| !title.contains("  ")));
+
+	let key = |title: &str| {
+		chapters
+			.iter()
+			.find(|chapter| chapter.title.as_deref() == Some(title))
+			.expect("chapter")
+			.key
+			.clone()
+	};
+	let prologue = text(MUSHOKU, &key("Volume 1 - Prologue"));
+	println!("{}", prologue.chars().take(300).collect::<String>());
+	assert!(prologue.starts_with("**Prologue**\n\n**I** was a thirty-four-year-old"));
+	assert!(!prologue.contains("Is This Another World"));
+	let pictures = pages(MUSHOKU, &key("Volume 1 - Color Inserts")).expect("pictures");
+	assert_eq!(pictures.len(), 3);
+	assert!(
+		pictures
+			.iter()
+			.all(|page| matches!(page.content, PageContent::Image(_)))
+	);
 }
 
 // Books from different publishers, whose files are laid out differently
 #[aidoku_test]
 fn live_epub_layouts() {
-	for (series, file) in [
-		("86", "86 - Volume 01 [Yen Press][Kobo].epub"),
-		(
-			"Kokoro",
-			"Kokoro - Complete [Dover Publications][Kindle].epub",
-		),
-		(
-			"A Tale of the Secret Saint ZERO",
-			"A Tale of the Secret Saint ZERO - Vol 05 [Seven Seas][Stick][B7A30D65].epub",
-		),
-		(
-			"Disney Twisted-Wonderland",
-			"Disney Twisted-Wonderland - Volume 02 [VIZ Media].epub",
-		),
+	for series in [
+		"Kokoro",
+		"The Mimosa Confessions",
+		"Disney Twisted-Wonderland",
+		"The Wrong Way to Use Healing Magic",
 	] {
-		let text = text(series, file);
+		let chapters = update(series, false, true)
+			.expect("chapters")
+			.chapters
+			.expect("chapters");
+		let first = &chapters.last().expect("first").key;
+		let (file, _) = Section::from_key(first);
+		let volume: Vec<&Chapter> = chapters
+			.iter()
+			.rev()
+			.filter(|chapter| Section::from_key(&chapter.key).0 == file)
+			.collect();
+		println!("== {file}: {} of {}", volume.len(), chapters.len());
+		assert!(volume.len() > 1, "{file}");
+		let middle = volume[volume.len() / 2];
+		let text = text(series, &middle.key);
 		println!(
-			"== {file}: {} bytes, {} paragraphs\n{}\n...\n{}",
+			"{:?}: {} bytes\n{}",
+			middle.title,
 			text.len(),
-			text.split("\n\n").count(),
-			text.chars().take(300).collect::<String>(),
-			text.chars().skip(40_000).take(500).collect::<String>()
+			text.chars().take(300).collect::<String>()
 		);
-		assert!(text.len() > 150_000, "{file}");
+		assert!(text.len() > 1_000 && text.len() < 130_000, "{file}");
 	}
 }
 

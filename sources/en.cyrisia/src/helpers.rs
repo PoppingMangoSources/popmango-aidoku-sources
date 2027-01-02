@@ -1,5 +1,5 @@
 use crate::{
-	BASE_URL,
+	BASE_URL, epub,
 	models::{BLOCKED, ChapterRows, ComicPages, Kind},
 };
 use aidoku::{
@@ -25,6 +25,14 @@ pub fn series_url(series: &str) -> String {
 pub fn reader_url(series: &str, file: &str) -> String {
 	format!(
 		"{BASE_URL}/read/{}/{}",
+		encode_uri_component(series),
+		encode_uri_component(file)
+	)
+}
+
+pub fn book_url(series: &str, file: &str) -> String {
+	format!(
+		"{BASE_URL}/bibi-bookshelf/{}/{}",
 		encode_uri_component(series),
 		encode_uri_component(file)
 	)
@@ -148,16 +156,39 @@ pub fn chapter_label(label: &str) -> (Option<f32>, Option<f32>, Option<String>) 
 	(volume, number, (!title.is_empty()).then(|| title.into()))
 }
 
-// "<series> - Volume 04 - Subtitle [Publisher][Store]", with "Vol", "v" and "Book" in places.
-// Gives the volume, a title and the publisher.
-pub fn volume_label(file: &str, series: &str) -> (Option<f32>, Option<String>, Option<String>) {
+#[derive(Debug, Default, PartialEq)]
+pub struct Volume {
+	pub number: Option<f32>,
+	// What comes before the number, such as a part of the series that counts its own volumes
+	pub part: String,
+	pub title: String,
+	pub publisher: Option<String>,
+}
+
+impl Volume {
+	pub fn name(&self) -> String {
+		let Some(number) = self.number else {
+			return self.title.clone();
+		};
+		let number = format!("Volume {number}");
+		[self.part.as_str(), &number, &self.title]
+			.into_iter()
+			.filter(|text| !text.is_empty())
+			.collect::<Vec<_>>()
+			.join(", ")
+	}
+}
+
+// "<series> - Volume 04 - Subtitle [Publisher][Store]", with "Vol", "v" and "Book" in places
+pub fn volume_label(file: &str, series: &str) -> Volume {
 	let name = file.strip_suffix(".epub").unwrap_or(file);
 	let (name, notes) = name.split_at(name.find(['[', '{']).unwrap_or(name.len()));
-	// The file can spell the series with other capitals or quotes
-	let base = fold(series.strip_suffix(" (Light Novel)").unwrap_or(series));
+	// The file can spell the series with other capitals, quotes or hyphens
+	let letters = |text: &str| fold(text).replace(' ', "");
+	let base = letters(series.strip_suffix(" (Light Novel)").unwrap_or(series));
 	let start = (1..=name.len())
 		.rev()
-		.find(|&end| name.is_char_boundary(end) && fold(&name[..end]) == base)
+		.find(|&end| name.is_char_boundary(end) && letters(&name[..end]) == base)
 		.unwrap_or_default();
 	let label = &name[start..];
 	let note = notes
@@ -186,18 +217,92 @@ pub fn volume_label(file: &str, series: &str) -> (Option<f32>, Option<String>, O
 			})
 		});
 	let Some((number, before, after)) = volume else {
-		let title = if label.is_empty() { series } else { label };
-		return (None, Some(title.into()), publisher);
+		return Volume {
+			title: label.into(),
+			publisher,
+			..Default::default()
+		};
 	};
-	let title = match (before, after) {
-		("", title) | (title, "") => title.into(),
-		_ => format!("{before} - {after}"),
-	};
-	(
-		Some(number),
-		(!title.is_empty()).then_some(title),
+	Volume {
+		number: Some(number),
+		part: before.into(),
+		title: after.into(),
 		publisher,
-	)
+	}
+}
+
+// The site lists files by name, which puts "Vol 29" before "Volume 01". Numbered volumes come
+// first, each part of a series by itself, and then the extras.
+pub fn sort_volumes(volumes: &mut [(String, Volume)]) {
+	let mut parts = vec![String::new()];
+	for (_, volume) in volumes.iter() {
+		if volume.number.is_some() && !parts.contains(&volume.part) {
+			parts.push(volume.part.clone());
+		}
+	}
+	let place = |volume: &Volume| match volume.number {
+		Some(number) => (parts.iter().position(|part| *part == volume.part), number),
+		None => (Some(usize::MAX), 0.0),
+	};
+	// Stable, so the extras stay in the site's order
+	volumes.sort_by(|(_, a), (_, b)| {
+		let (a, b) = (place(a), place(b));
+		a.0.cmp(&b.0).then(a.1.total_cmp(&b.1))
+	});
+}
+
+// Each volume as the chapters its book lists. The app skips chapters that share a volume without
+// a chapter number, as duplicates, so their titles name the volume instead.
+fn novel_chapters(series: &str, files: Vec<String>) -> Result<Vec<Chapter>> {
+	let mut volumes: Vec<(String, Volume)> = files
+		.into_iter()
+		.map(|file| {
+			let volume = volume_label(&file, series);
+			(file, volume)
+		})
+		.collect();
+	sort_volumes(&mut volumes);
+	let addresses: Vec<(String, String)> = volumes
+		.iter()
+		.map(|(file, _)| (book_url(series, file), reader_url(series, file)))
+		.collect();
+	let is_alone = volumes.len() == 1;
+	let mut chapters = Vec::new();
+	for ((file, volume), sections) in volumes.into_iter().zip(epub::chapters(&addresses)?) {
+		let mut name = volume.name();
+		if is_alone && name == "Complete" {
+			name.clear();
+		}
+		let chapter = |key: String, title: String| Chapter {
+			key,
+			title: Some(title),
+			scanlators: volume.publisher.clone().map(|publisher| vec![publisher]),
+			url: Some(reader_url(series, &file)),
+			thumbnail: Some(cover_url(series, &file)),
+			..Default::default()
+		};
+		if sections.is_empty() {
+			let title = if name.is_empty() { series.into() } else { name };
+			chapters.push(chapter(file.clone(), title));
+			continue;
+		}
+		chapters.extend(sections.into_iter().map(|section| {
+			let title = [name.as_str(), &section.title]
+				.into_iter()
+				.filter(|text| !text.is_empty())
+				.collect::<Vec<_>>()
+				.join(" - ");
+			chapter(
+				section.key(&file),
+				if title.is_empty() {
+					series.into()
+				} else {
+					title
+				},
+			)
+		}));
+	}
+	Ok(chapters)
 }
 
 // Newest first, where the site lists the oldest first
@@ -227,29 +332,30 @@ pub fn chapters(series: &str) -> Result<Vec<Chapter>> {
 			})
 			.collect()
 	} else {
-		html.select("#vol-list .vl")
-			.into_iter()
-			.flatten()
-			.filter_map(|volume| {
-				let key = volume.attr("data-file")?;
-				let mut chapter = Chapter {
+		let mut books = Vec::new();
+		let mut chapters = Vec::new();
+		for volume in html.select("#vol-list .vl").into_iter().flatten() {
+			let Some(key) = volume.attr("data-file") else {
+				continue;
+			};
+			if key.ends_with(".epub") {
+				books.push(key);
+			} else if let Some(label) = volume.select_first(".vt").and_then(|label| label.text()) {
+				let (volume_number, chapter_number, title) = chapter_label(&label);
+				chapters.push(Chapter {
 					url: Some(reader_url(series, &key)),
+					key,
+					title,
+					volume_number,
+					chapter_number,
 					..Default::default()
-				};
-				if key.ends_with(".epub") {
-					let (volume_number, title, publisher) = volume_label(&key, series);
-					chapter.volume_number = volume_number;
-					chapter.title = title;
-					chapter.scanlators = publisher.map(|publisher| vec![publisher]);
-					chapter.thumbnail = Some(cover_url(series, &key));
-				} else {
-					let label = volume.select_first(".vt")?.text()?;
-					(chapter.volume_number, chapter.chapter_number, chapter.title) =
-						chapter_label(&label);
-				}
-				Some(Chapter { key, ..chapter })
-			})
-			.collect()
+				});
+			}
+		}
+		if !books.is_empty() {
+			chapters.extend(novel_chapters(series, books)?);
+		}
+		chapters
 	};
 	if chapters.is_empty() {
 		bail!("Cyrisia lists nothing to read for this series");

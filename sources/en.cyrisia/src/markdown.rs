@@ -4,20 +4,90 @@ use aidoku::{
 };
 use core::mem::take;
 
+// The classes a book's stylesheet makes bold or italic
+#[derive(Default)]
+pub struct Styles {
+	bold: Vec<String>,
+	italic: Vec<String>,
+}
+
+impl Styles {
+	pub fn add(&mut self, css: &str) {
+		for rule in css.split('}') {
+			let Some((selectors, body)) = rule.rsplit_once('{') else {
+				continue;
+			};
+			let (bold, italic) = emphasis(body);
+			if !bold && !italic {
+				continue;
+			}
+			for selector in selectors.split(',') {
+				let class = selector
+					.split_whitespace()
+					.last()
+					.and_then(|selector| selector.split_once('.'))
+					.map(|(_, class)| String::from(class));
+				if bold {
+					self.bold.extend(class.clone());
+				}
+				if italic {
+					self.italic.extend(class);
+				}
+			}
+		}
+	}
+}
+
+// Whether these declarations are bold, and whether they are italic
+fn emphasis(style: &str) -> (bool, bool) {
+	let has = |name: &str, values: &[&str]| {
+		style.split(';').any(|declaration| {
+			declaration
+				.split_once(':')
+				.is_some_and(|(property, value)| {
+					property.trim() == name
+						&& values.iter().any(|start| value.trim().starts_with(start))
+				})
+		})
+	};
+	(
+		has("font-weight", &["bold", "6", "7", "8", "9"]),
+		has("font-style", &["italic", "oblique"]),
+	)
+}
+
 // One escaped paragraph per line. The app's Markdown renderer overflows its stack past a few
 // hundred inline nodes in one paragraph, and every escape is a node, so only syntax is escaped.
-#[derive(Default)]
-struct Markdown {
+struct Markdown<'a> {
+	styles: &'a Styles,
 	paragraphs: Vec<String>,
 	line: String,
 	// Bold and italic markers open here; a line writes them before its first character.
 	open: Vec<&'static str>,
-	written: usize,
+	// Where the markers this line has written begin
+	written: Vec<usize>,
 	// A marker that closed with nothing after it, which reopening continues ("**A****B**" isn't bold).
-	just_closed: Option<&'static str>,
+	just_closed: Option<(&'static str, usize)>,
 }
 
-impl Markdown {
+impl Markdown<'_> {
+	// "**Note:**Text" isn't bold, so the punctuation goes outside when a letter follows
+	fn settle(&mut self, marker: &str, start: usize) {
+		let end = self.line.len() - marker.len();
+		let inner = self.line[..end]
+			.trim_end_matches(|c: char| !c.is_alphanumeric())
+			.len();
+		if inner == end {
+			return;
+		}
+		self.line.truncate(end);
+		if inner > start {
+			self.line.insert_str(inner, marker);
+		} else {
+			self.line.replace_range(start..start + marker.len(), "");
+		}
+	}
+
 	fn text(&mut self, text: &str) {
 		for c in text.chars() {
 			// Spaces stay outside markers, since "** word**" isn't bold. Books also wrap their
@@ -29,15 +99,23 @@ impl Markdown {
 				}
 				continue;
 			}
-			while let Some(&marker) = self.open.get(self.written) {
-				if self.just_closed.take() == Some(marker) {
-					self.line.truncate(self.line.len() - marker.len());
-				} else {
-					self.line.push_str(marker);
+			while let Some(&marker) = self.open.get(self.written.len()) {
+				match self.just_closed.take() {
+					Some((closed, start)) if closed == marker => {
+						self.line.truncate(self.line.len() - marker.len());
+						self.written.push(start);
+					}
+					_ => {
+						self.written.push(self.line.len());
+						self.line.push_str(marker);
+					}
 				}
-				self.written += 1;
 			}
-			self.just_closed = None;
+			if let Some((marker, start)) = self.just_closed.take()
+				&& c.is_alphanumeric()
+			{
+				self.settle(marker, start);
+			}
 			// "-", "#" or "1." at the start would begin a list or heading.
 			let block = (self.line.is_empty() && matches!(c, '#' | '-' | '+' | '='))
 				|| (matches!(c, '.' | ')')
@@ -55,29 +133,34 @@ impl Markdown {
 	}
 
 	fn emphasis(&mut self, marker: &'static str, element: &Element) {
+		self.wrap(marker, |markdown| markdown.element(element));
+	}
+
+	fn wrap(&mut self, marker: &'static str, content: impl FnOnce(&mut Self)) {
 		// Nesting the same emphasis would print its markers
 		if self.open.contains(&marker) {
-			self.element(element);
+			content(self);
 			return;
 		}
 		self.open.push(marker);
-		self.element(element);
-		if self.written > 0 && self.written == self.open.len() {
+		content(self);
+		if self.written.len() == self.open.len()
+			&& let Some(start) = self.written.pop()
+		{
 			let trailing = self.line.split_off(self.line.trim_end().len());
 			self.line.push_str(marker);
 			self.line.push_str(&trailing);
-			self.just_closed = trailing.is_empty().then_some(marker);
-			self.written -= 1;
+			self.just_closed = trailing.is_empty().then_some((marker, start));
 		}
 		self.open.pop();
 	}
 
 	fn end_line(&mut self) {
 		self.line.truncate(self.line.trim_end().len());
-		for marker in self.open[..self.written].iter().rev() {
+		for marker in self.open[..self.written.len()].iter().rev() {
 			self.line.push_str(marker);
 		}
-		self.written = 0;
+		self.written.clear();
 		self.just_closed = None;
 		if !self.line.is_empty() {
 			self.paragraphs.push(take(&mut self.line));
@@ -108,14 +191,12 @@ impl Markdown {
 				self.end_line();
 				self.paragraphs.push("---".into());
 			}
-			"strong" | "b" => self.emphasis("**", child),
-			"em" | "i" => self.emphasis("*", child),
 			"h1" | "h2" | "h3" | "h4" | "h5" | "h6" => {
 				self.end_line();
 				let hashes = &"######"[..usize::from(tag.as_bytes()[1] - b'0')];
 				self.line.push_str(hashes);
 				self.line.push(' ');
-				self.element(child);
+				self.styled(&tag, child);
 				if self.line.trim_end() == hashes {
 					self.line.clear();
 				}
@@ -123,17 +204,42 @@ impl Markdown {
 			}
 			"p" | "div" | "section" | "blockquote" | "li" | "tr" => {
 				self.end_line();
-				self.element(child);
+				self.styled(&tag, child);
 				self.end_line();
 			}
 			"svg" | "style" | "script" => {}
-			_ => self.element(child),
+			_ => self.styled(&tag, child),
+		}
+	}
+
+	// Books mark most of their bold and italic text with styles instead of tags
+	fn styled(&mut self, tag: &str, element: &Element) {
+		let (mut bold, mut italic) = emphasis(&element.attr("style").unwrap_or_default());
+		for class in element.attr("class").unwrap_or_default().split_whitespace() {
+			bold |= self.styles.bold.iter().any(|name| name == class);
+			italic |= self.styles.italic.iter().any(|name| name == class);
+		}
+		// Headings are bold already
+		bold = matches!(tag, "strong" | "b") || (bold && !tag.starts_with('h'));
+		italic |= matches!(tag, "em" | "i");
+		match (bold, italic) {
+			(true, true) => self.wrap("**", |markdown| markdown.emphasis("*", element)),
+			(true, false) => self.emphasis("**", element),
+			(false, true) => self.emphasis("*", element),
+			_ => self.element(element),
 		}
 	}
 }
 
-pub fn parse(element: &Element) -> String {
-	let mut markdown = Markdown::default();
+pub fn parse(element: &Element, styles: &Styles) -> String {
+	let mut markdown = Markdown {
+		styles,
+		paragraphs: Vec::new(),
+		line: String::new(),
+		open: Vec::new(),
+		written: Vec::new(),
+		just_closed: None,
+	};
 	markdown.element(element);
 	markdown.end_line();
 	markdown.paragraphs.join("\n\n")
