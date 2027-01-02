@@ -13,7 +13,7 @@ sources:
   - code: sources/en.lnori/src/settings.rs
   - code: sources/en.lnori/src/test.rs
   - ext: https://lnori.com
-verified_at: 2de9084
+verified_at: 67c6a1d
 ---
 
 Light novels from plain server HTML, with no API and no protection in the way.
@@ -35,7 +35,7 @@ A series without a year has 9999 there, which the source leaves out of the Year 
 
 > ⚠️ Both addresses need the slug: `/series/2405` and a wrong slug are 404s, so keys are `id/slug`.
 
-`volume_label` reads the three ways the site names volumes. Each volume is listed as the chapters in its own
+`parse_volume_label` reads the three ways the site names volumes. Each volume is listed as the chapters in its own
 contents, which are only on its own page, so a chapter list costs one request per volume (about 150 KB
 each, sent together). `book.rs` cuts the page as text and never parses a whole book to list it.
 

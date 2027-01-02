@@ -10,7 +10,7 @@ sources:
   - code: public/index.html
   - code: public/main.js
   - code: public/styles.css
-verified_at: d7a07af
+verified_at: 67c6a1d
 ---
 
 # README art and the install page

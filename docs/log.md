@@ -577,3 +577,7 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 ## [2027-01-02] update | subsystems/bunkobon
 
 - [[bunkobon]]: pictures have addresses, since the app freezes on ones given directly. Verified at `d7a07af`.
+
+## [2027-01-02] update | novel sources
+
+- [[lnori]], [[cyrisia]], [[bunkobon]], [[wetriedtls]], [[royalroad]]: functions renamed to match merged sources, behavior unchanged. Verified at `67c6a1d`.

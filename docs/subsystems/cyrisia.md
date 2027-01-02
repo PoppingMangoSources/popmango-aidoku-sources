@@ -14,7 +14,7 @@ sources:
   - code: sources/en.cyrisia/src/settings.rs
   - code: sources/en.cyrisia/src/test.rs
   - ext: https://cyrisia.com
-verified_at: bdc98b5
+verified_at: 67c6a1d
 ---
 
 Comics, web novels and light novels (about 75,000 series) behind a JSON API, with no bot protection.
@@ -28,7 +28,7 @@ page fetches them again.
 
 > ⚠️ The app once answered every request for the library with an empty body (`EOF while parsing`) after a
 > crash, most likely from its own network cache, since `/api/metadata-all` may be reused for 5 minutes.
-> `models::list` asks again under another address when a body is empty.
+> `helpers::list` asks again under another address when a body is empty.
 
 Measured in the app's own Wasm3 engine on a server CPU: 1 second to load, 0.4 seconds a search,
 67 MB of memory. A phone is slower.
@@ -55,7 +55,7 @@ Details use `/api/account/catalog/series/NAME`, because the series page drops th
 breaks and has no status. Chapters come from the series page: `#ch-data` JSON for comics and web
 novels, `#vol-list` for light novels. A series name is its only id, so it is the key.
 
-`volume_label` reads a light novel's file name, checked over all 5,762 of them. Names differ from the
+`parse_volume_label` reads a light novel's file name, checked over all 5,762 of them. Names differ from the
 series in capitals, quotes, spaces and punctuation ("Re-ZERO" in "ReZero"), so only letters are compared.
 
 > ⚠️ The site sorts volumes by file name, which puts "Vol 29" before "Volume 01". `sort_volumes` orders

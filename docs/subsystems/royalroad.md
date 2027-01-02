@@ -12,7 +12,7 @@ sources:
   - code: sources/en.royalroad/src/markdown.rs
   - code: sources/en.royalroad/src/test.rs
   - ext: https://www.royalroad.com
-verified_at: 8bae433
+verified_at: 67c6a1d
 ---
 
 A web novel site of plain server-rendered pages. There is no public API, and nothing needs an account.

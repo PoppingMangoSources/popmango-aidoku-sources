@@ -12,7 +12,7 @@ sources:
   - code: sources/en.wetriedtls/src/markdown.rs
   - code: sources/en.wetriedtls/src/test.rs
   - ext: https://wetriedtls.com
-verified_at: bdc98b5
+verified_at: 67c6a1d
 ---
 
 About 190 novels and 20 comics behind a JSON API (`api.wetriedtls.com`), with no bot protection and no

@@ -13,7 +13,7 @@ sources:
   - code: sources/multi.bunkobon/src/markdown.rs
   - code: sources/multi.bunkobon/src/test.rs
   - ext: https://bunkobon.moe/api/documentation
-verified_at: d7a07af
+verified_at: 67c6a1d
 ---
 
 About 10,900 light novels behind a documented read-only JSON API, which the owner lets anyone use within its
