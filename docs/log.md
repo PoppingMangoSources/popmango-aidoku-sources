@@ -586,3 +586,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - New page [[heancms]] for the template behind We Tried TLs, Lua Comic and Omega Scans. [[wetriedtls]] now
   covers only its own chapter lists, comic tiles and covers.
+
+## [2027-01-02] update | subsystems/heancms, operations/source-checks
+
+- Omega Scans starts at v4, above its legacy v3. `LEGACY_SOURCE_VERSIONS` now holds all 34 legacy
+  sources and the fork's checker applies it too.

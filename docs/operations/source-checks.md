@@ -59,7 +59,7 @@ sources:
   - code: scripts/new-source.sh
   - code: scripts/tests/test_references.py
   - code: .github/workflows/host-reference.yaml
-verified_at: 4dbe229
+verified_at: b450d0e
 ---
 
 `scripts/check-sources.py` checks the source rules from the root `CLAUDE.md` / `AGENTS.md`
@@ -285,9 +285,9 @@ without a width, and an Option that is unwrapped and wrapped again
 > `check_filters_json` also notes `"ids"` arrays that repeat `"options"` verbatim
 > (`scripts/check-sources.py:223`, calibrated with one merged counterexample on #899), and
 > `LEGACY_SOURCE_VERSIONS` in `scripts/check-upstream-scope.py:29` (shared with
-> `scripts/pr-branch.sh:99`) requires ports of `Aidoku-Community/legacy-sources` IDs (`en.mangapill`
-> v2 → v3, `en.mangakatana` v3 → v4; see [[mangakatana]]) to start at `legacy + 1` so installed
-> devices receive the update. A rating select (`contentRating`-style key) that defaults to Erotica,
+> `scripts/pr-branch.sh:99`) lists every `Aidoku-Community/legacy-sources` ID with its version: ports start at
+> `legacy + 1` (`en.mangakatana` v3 → v4; see [[mangakatana]]) so installed devices receive the
+> update, on the fork too (`check_legacy_version`), after Omega Scans was published at v1 over v3. A rating select (`contentRating`-style key) that defaults to Erotica,
 > Explicit or another adult level on a source rated 1 fails; the switch rule alone missed Toonz.
 
 > ⚠️ With `--base`, every template the push changes also gets the per-file Rust rules

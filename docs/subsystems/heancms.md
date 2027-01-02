@@ -10,7 +10,7 @@ sources:
   - ext: https://github.com/Aidoku-Community/sources/pull/824
   - ext: https://luacomic.org
   - ext: https://omegascans.org
-verified_at: f87bded
+verified_at: b450d0e
 ---
 
 The JSON API behind HeanCMS sites (`api.<site>`). The template replaces a closed upstream submission with
@@ -64,3 +64,6 @@ Omega Scans and We Tried TLs are tested live. Cloudflare blocks the test runner 
 template's `review_` tests read a page shaped like its home, and its real answers were decoded once by hand.
 
 Not checked in the app yet: anything on Lua Comic, above all its novel text, and banner sizes.
+
+> ⚠️ Omega Scans replaces a legacy source at v3 with the same series and chapter slugs, so its first
+> version is 4 here and upstream, with no `breakingChangeVersion`.
