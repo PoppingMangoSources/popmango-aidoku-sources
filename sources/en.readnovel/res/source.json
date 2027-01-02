@@ -1,0 +1,27 @@
+{
+	"info": {
+		"id": "en.readnovel",
+		"name": "ReadNovel",
+		"version": 1,
+		"url": "https://readnovel.eu",
+		"contentRating": 1,
+		"minAppVersion": "0.7.1",
+		"languages": [
+			"en"
+		]
+	},
+	"listings": [
+		{
+			"id": "latest",
+			"name": "Latest Updates"
+		},
+		{
+			"id": "popular",
+			"name": "Popular"
+		},
+		{
+			"id": "new",
+			"name": "New Novels"
+		}
+	]
+}
