@@ -35,7 +35,9 @@ traps found in them. It grows as work touches new areas.
 - Working on ReiManga: [[reimanga]]; MVLEMPYR: [[mvlempyr]]; LNori: [[lnori]];
   Cyrisia: [[cyrisia]]; Bunkobon: [[bunkobon]]; We Tried TLs: [[wetriedtls]];
   HeanCMS sites (We Tried TLs, Lua Comic, Omega Scans): [[heancms]];
-  Royal Road: [[royalroad]]
+  Royal Road: [[royalroad]]; Divine Dao Library: [[divinedaolibrary]]; Exiled Rebels: [[exiledrebels]];
+  ReadNovel: [[readnovel]]; KnoxT, Lazy Girl Translations, Noodle Brain Squad or Panda Translations: [[lightnovel]];
+  Danmei Novel, Foxaholic or Sleepy Translations: [[madara-novels]]
 - Working on MangaBerri, MangaCherri or MangaMikan: [[mangafruit]]
 - Working on MangaHub from upstream: [[mangahub]]
 - Working on Mangago: [[mangago]]
@@ -97,6 +99,11 @@ _(none yet)_
 - [[heancms]] -- the heancms template: home rows from the page's own data, hiding adult series, tag lists and Lua Comic's encrypted novels
 - [[wetriedtls]] -- We Tried TLs' shuffled comic pages, paid chapters and slugs the chapter list refuses
 - [[royalroad]] -- Royal Road's lists, chapter script, hidden sentence and why no live test can run
+- [[lightnovel]] -- the lightnovel template: home rows, the extra list request and links that don't say what they open
+- [[madara-novels]] -- Danmei Novel, Foxaholic and Sleepy Translations, and which of them couldn't be tested live
+- [[divinedaolibrary]] -- Divine Dao Library's home rows, its two lists and dates without a year
+- [[exiledrebels]] -- Exiled Rebels' open WordPress API, covers on chapters and genres from the menu
+- [[readnovel]] -- ReadNovel's embedded page data, filters and chapter pages
 
 ## decisions
 

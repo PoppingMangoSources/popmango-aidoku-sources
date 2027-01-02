@@ -591,3 +591,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - Omega Scans starts at v4, above its legacy v3. `LEGACY_SOURCE_VERSIONS` now holds all 34 legacy
   sources and the fork's checker applies it too.
+
+## [2027-01-02] add | ten novel sources
+
+- New pages [[lightnovel]], [[madara-novels]], [[divinedaolibrary]], [[exiledrebels]] and [[readnovel]]. [[heancms]]:
+  home rows are written with constructors. [[mangago]]: why the week's top row was missing in the app.

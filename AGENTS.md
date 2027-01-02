@@ -206,6 +206,11 @@ somewhere.
 | Bunkobon | [`docs/subsystems/bunkobon.md`](docs/subsystems/bunkobon.md) |
 | Royal Road | [`docs/subsystems/royalroad.md`](docs/subsystems/royalroad.md) |
 | HeanCMS template, Lua Comic and Omega Scans | [`docs/subsystems/heancms.md`](docs/subsystems/heancms.md) |
+| Lightnovel template, KnoxT, Lazy Girl Translations, Noodle Brain Squad and Panda Translations | [`docs/subsystems/lightnovel.md`](docs/subsystems/lightnovel.md) |
+| Danmei Novel, Foxaholic and Sleepy Translations | [`docs/subsystems/madara-novels.md`](docs/subsystems/madara-novels.md) |
+| Divine Dao Library | [`docs/subsystems/divinedaolibrary.md`](docs/subsystems/divinedaolibrary.md) |
+| Exiled Rebels | [`docs/subsystems/exiledrebels.md`](docs/subsystems/exiledrebels.md) |
+| ReadNovel | [`docs/subsystems/readnovel.md`](docs/subsystems/readnovel.md) |
 | We Tried TLs | [`docs/subsystems/wetriedtls.md`](docs/subsystems/wetriedtls.md) |
 | Mangago | [`docs/subsystems/mangago.md`](docs/subsystems/mangago.md) |
 
@@ -304,7 +309,8 @@ common engine or theme:
 `obsidian`, `readnovelfull`.
 
 `dante` (Myth Toons and Ophelia Scans) merged in #1035. `mangafruit` (MangaBerri, MangaCherri and
-MangaMikan) and `heancms` (We Tried TLs, Lua Comic and Omega Scans) are ours and not upstream yet.
+MangaMikan), `heancms` (We Tried TLs, Lua Comic and Omega Scans) and `lightnovel` (KnoxT, Lazy Girl
+Translations, Noodle Brain Squad and Panda Translations) are ours and not upstream yet.
 
 Every upstream template is kept in `templates/` for future sources (owner's call, 2026-11-22):
 `iken`, `mangataro`, `zaimanhua` and `toonz` (merged in #927 with Toonz, Toonx, LewdManhwa and
