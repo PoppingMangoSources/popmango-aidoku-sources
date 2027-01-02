@@ -1,126 +1,122 @@
 #![no_std]
 use aidoku::{
-	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, ImageResponse, Listing, ListingProvider,
-	Manga, MangaPageResult, Page, PageContext, PageImageProcessor, Result, Source,
+	Chapter, ImageResponse, Manga, Page, PageContext, Result, Source,
 	alloc::{String, Vec, string::ToString},
-	helpers::uri::QueryParameters,
-	imports::{canvas::ImageRef, std::send_partial_result},
+	imports::canvas::ImageRef,
 	prelude::*,
 };
+use heancms::{Feed, HeanCms, Impl, Layout, Paginated, Params, SeriesChapter, fetch, show_locked};
 
-mod helpers;
-mod home;
-mod markdown;
 mod models;
 mod reader;
-mod settings;
 #[cfg(test)]
 mod test;
 
-use models::Series;
+use models::SeriesId;
 use reader::Tiles;
-
-const BASE_URL: &str = "https://wetriedtls.com";
-const API_URL: &str = "https://api.wetriedtls.com";
 
 struct WeTriedTls;
 
-impl Source for WeTriedTls {
+impl Impl for WeTriedTls {
 	fn new() -> Self {
 		Self
 	}
 
-	fn get_search_manga_list(
-		&self,
-		query: Option<String>,
-		page: i32,
-		filters: Vec<FilterValue>,
-	) -> Result<MangaPageResult> {
-		let mut sort = 0;
-		let mut author = None;
-		let mut qs = QueryParameters::new();
-		for filter in filters {
-			match filter {
-				FilterValue::Sort { index, .. } => sort = index,
-				// The site's search box also finds authors
-				FilterValue::Text { value, .. } => author = Some(value),
-				FilterValue::Select { id, value } if !value.is_empty() => {
-					qs.push(&id, Some(&value));
-				}
-				FilterValue::MultiSelect {
-					included, excluded, ..
-				} => {
-					for (name, tags) in [("tags_ids", included), ("excluded_tags_ids", excluded)] {
-						if !tags.is_empty() {
-							qs.push(name, Some(&format!("[{}]", tags.join(","))));
-						}
-					}
-				}
-				FilterValue::Check { id, value: 1 } => qs.push(&id, Some("true")),
-				_ => {}
-			}
+	fn params(&self) -> Params {
+		Params {
+			base_url: "https://wetriedtls.com",
+			api_url: "https://api.wetriedtls.com",
+			sorts: &[
+				("created_at", "desc"),
+				("latest", "desc"),
+				("total_views", "desc"),
+				("title", "asc"),
+				("chapters_desc", "desc"),
+				("chapters_asc", "desc"),
+			],
+			home_rows: &[
+				(
+					Some("Featured"),
+					Layout::Scroller(None),
+					Feed::Api("/new", None),
+				),
+				(
+					Some("Comics"),
+					Layout::Scroller(Some("Comic")),
+					Feed::Api("/latest?series_type=Comic", Some("/data")),
+				),
+				(
+					Some("Top Ongoing (Week)"),
+					Layout::Ranking,
+					Feed::Api("/rankings", Some("/ongoing/weekly")),
+				),
+				(
+					Some("Top New"),
+					Layout::Scroller(None),
+					Feed::Api("/rankings", Some("/new")),
+				),
+				(
+					Some("Top Completed (All Time)"),
+					Layout::Scroller(None),
+					Feed::Api("/rankings", Some("/completed/all")),
+				),
+				(
+					Some("Latest Updates"),
+					Layout::Updates("latest"),
+					Feed::Api("/latest?perPage=24", Some("/data")),
+				),
+				(
+					Some("Sty Approved"),
+					Layout::Scroller(None),
+					Feed::Api("/collections/sty-approved", Some("/series")),
+				),
+				(
+					Some("Award-Winning Novels"),
+					Layout::Scroller(None),
+					Feed::Api("/collections/award-winning-novels", Some("/series")),
+				),
+			],
+			// Covers are up to 2 MB
+			resize_covers: true,
+			..Default::default()
 		}
-		let (order_by, order) = match sort {
-			1 => ("latest", "desc"),
-			2 => ("total_views", "desc"),
-			3 => ("title", "asc"),
-			4 => ("chapters_desc", "desc"),
-			5 => ("chapters_asc", "desc"),
-			_ => ("created_at", "desc"),
+	}
+
+	fn get_chapters(&self, params: &Params, slug: &str) -> Result<Vec<SeriesChapter>> {
+		// The chapter lists refuse a slug that starts with a number
+		let series: String = if slug.starts_with(|c: char| c.is_ascii_digit()) {
+			fetch::<SeriesId>(params, &format!("/series/{slug}"))?
+				.id
+				.to_string()
+		} else {
+			slug.into()
 		};
-		qs.push_encoded("orderBy", Some(order_by));
-		qs.push_encoded("order", Some(order));
-		if let Some(query) = query.or(author) {
-			qs.push("query_string", Some(&query));
+		let mut chapters = Vec::new();
+		// Chapters still for sale are listed apart
+		if show_locked() {
+			chapters
+				.extend(fetch::<Paginated<_>>(params, &format!("/chapters/{series}/paid"))?.data);
 		}
-		qs.push_encoded("page", Some(&page.to_string()));
-		qs.push_encoded("perPage", Some("20"));
-		helpers::browse_page(&format!("/query?{qs}"), page)
-	}
-
-	fn get_manga_update(
-		&self,
-		mut manga: Manga,
-		needs_details: bool,
-		needs_chapters: bool,
-	) -> Result<Manga> {
-		if needs_details {
-			let series: Series = helpers::fetch(&format!("/series/{}", manga.key))?;
-			manga = Manga {
-				key: manga.key,
-				chapters: manga.chapters,
-				..series.into_details(settings::label_novels())
-			};
-			if needs_chapters {
-				send_partial_result(&manga);
+		for page in 1.. {
+			let result: Paginated<_> = fetch(
+				params,
+				&format!("/chapters/{series}?page={page}&perPage=1000"),
+			)?;
+			chapters.extend(result.data);
+			if page >= result.meta.last_page {
+				break;
 			}
 		}
-		if needs_chapters {
-			manga.chapters = Some(helpers::chapters(&manga.key)?);
-		}
-		Ok(manga)
+		Ok(chapters)
 	}
 
-	fn get_page_list(&self, manga: Manga, chapter: Chapter) -> Result<Vec<Page>> {
-		reader::pages(&manga.key, &chapter.key)
+	fn get_page_list(&self, params: &Params, manga: Manga, chapter: Chapter) -> Result<Vec<Page>> {
+		reader::pages(params, &manga.key, &chapter.key)
 	}
-}
 
-impl ListingProvider for WeTriedTls {
-	fn get_manga_list(&self, listing: Listing, page: i32) -> Result<MangaPageResult> {
-		let mut qs = QueryParameters::new();
-		if listing.id != "latest" {
-			qs.push("series_type", Some(&listing.id));
-		}
-		qs.push_encoded("page", Some(&page.to_string()));
-		qs.push_encoded("perPage", Some("24"));
-		helpers::browse_page(&format!("/latest?{qs}"), page)
-	}
-}
-
-impl PageImageProcessor for WeTriedTls {
 	fn process_page_image(
 		&self,
+		_params: &Params,
 		response: ImageResponse,
 		context: Option<PageContext>,
 	) -> Result<ImageRef> {
@@ -131,33 +127,8 @@ impl PageImageProcessor for WeTriedTls {
 	}
 }
 
-impl DeepLinkHandler for WeTriedTls {
-	fn handle_deep_link(&self, url: String) -> Result<Option<DeepLinkResult>> {
-		let Some(path) = url
-			.strip_prefix(BASE_URL)
-			.and_then(|path| path.strip_prefix("/series/"))
-		else {
-			return Ok(None);
-		};
-		let mut segments = path
-			.split(['?', '#'])
-			.next()
-			.unwrap_or_default()
-			.split('/')
-			.filter(|segment| !segment.is_empty())
-			.map(String::from);
-		Ok(segments.next().map(|slug| match segments.next() {
-			Some(key) => DeepLinkResult::Chapter {
-				manga_key: slug,
-				key,
-			},
-			None => DeepLinkResult::Manga { key: slug },
-		}))
-	}
-}
-
 register_source!(
-	WeTriedTls,
+	HeanCms<WeTriedTls>,
 	Home,
 	ListingProvider,
 	PageImageProcessor,

@@ -1,19 +1,13 @@
-use crate::{
-	helpers::fetch,
-	markdown,
-	models::{ComicPage, Reader},
-};
+use crate::models::{ComicPage, Reader};
 use aidoku::{
 	Page, PageContent, PageContext, Result,
-	alloc::{Vec, string::ToString, vec},
+	alloc::{Vec, string::ToString},
 	canvas::Rect,
-	imports::{
-		canvas::{Canvas, ImageRef},
-		html::Html,
-	},
+	imports::canvas::{Canvas, ImageRef},
 	prelude::*,
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+use heancms::{Params, fetch, text_page};
 
 #[derive(Debug, PartialEq)]
 pub struct Tiles {
@@ -111,38 +105,25 @@ impl Tiles {
 	}
 }
 
-pub fn pages(series: &str, chapter: &str) -> Result<Vec<Page>> {
-	let reader: Reader = fetch(&format!("/chapter/{series}/{chapter}"))?;
+pub fn pages(params: &Params, series: &str, chapter: &str) -> Result<Vec<Page>> {
+	let reader: Reader = fetch(params, &format!("/chapter/{series}/{chapter}"))?;
 	if reader.paywall {
-		bail!("This chapter is locked on We Tried TLs");
+		bail!("This chapter is locked on the site");
 	}
-	if !reader.pages.is_empty() {
-		let page_key = reader.page_key.unwrap_or_default();
-		return Ok(reader
-			.pages
-			.into_iter()
-			.enumerate()
-			.map(|(index, ComicPage { src, token })| Page {
-				content: match token.and_then(|token| Tiles::from_token(&token, &page_key, index)) {
-					Some(tiles) => PageContent::url_context(src, tiles.into_context()),
-					None => PageContent::url(src),
-				},
-				..Default::default()
-			})
-			.collect());
+	if reader.pages.is_empty() {
+		return text_page(&reader.chapter.chapter_content.unwrap_or_default());
 	}
-	let text = reader
-		.chapter
-		.chapter_content
-		.and_then(|html| Html::parse(html).ok()?.select_first("body"))
-		.map(|body| markdown::parse(&body))
-		.unwrap_or_default();
-	if text.is_empty() {
-		bail!("We Tried TLs has nothing to show for this chapter");
-	}
-	// The text reader needs a single text page
-	Ok(vec![Page {
-		content: PageContent::text(text),
-		..Default::default()
-	}])
+	let page_key = reader.page_key.unwrap_or_default();
+	Ok(reader
+		.pages
+		.into_iter()
+		.enumerate()
+		.map(|(index, ComicPage { src, token })| Page {
+			content: match token.and_then(|token| Tiles::from_token(&token, &page_key, index)) {
+				Some(tiles) => PageContent::url_context(src, tiles.into_context()),
+				None => PageContent::url(src),
+			},
+			..Default::default()
+		})
+		.collect())
 }

@@ -132,6 +132,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "heancms"
+version = "0.1.0"
+dependencies = [
+ "aidoku",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "heapless"
 version = "0.7.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -363,6 +372,7 @@ dependencies = [
  "aidoku",
  "aidoku-test",
  "base64",
+ "heancms",
  "serde",
  "serde_json",
 ]

@@ -1,26 +1,18 @@
-use crate::{
-	API_URL, BASE_URL, WeTriedTls,
-	home::{self, Feeds},
-	markdown,
-	models::{Collection, Paginated, Rankings, Series, SeriesChapter},
-	reader::Tiles,
-};
+use crate::{WeTriedTls, reader::Tiles};
 use aidoku::{
-	Chapter, ContentRating, DeepLinkHandler, DeepLinkResult, FilterValue, Home, HomeComponentValue,
-	Listing, ListingProvider, Manga, MangaPageResult, MangaStatus, PageContent, Result, Source,
-	Viewer,
+	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, Home, HomeComponentValue, Listing,
+	ListingProvider, Manga, MangaPageResult, MangaStatus, PageContent, Result, Source, Viewer,
 	alloc::{String, Vec, string::ToString, vec},
 	imports::{
 		canvas::ImageRef,
 		defaults::{DefaultValue, defaults_set},
-		html::Html,
 		net::Request,
 	},
 	prelude::*,
-	serde::de::DeserializeOwned,
 };
 use aidoku_test::aidoku_test;
-use serde_json::{Value, json};
+use heancms::{HeanCms, Impl, Layout};
+use serde_json::Value;
 
 const NOVEL: &str = "nano-machine";
 const COMIC: &str = "a-knight-who-eternally-regresses-195";
@@ -31,44 +23,12 @@ fn switch(key: &str, value: bool) {
 	defaults_set(key, DefaultValue::Bool(value));
 }
 
-fn from<T: DeserializeOwned>(value: Value) -> T {
-	serde_json::from_value(value).expect("json")
-}
-
-fn series(title: &str, kind: &str) -> Value {
-	json!({
-		"title": title,
-		"series_slug": title.to_lowercase(),
-		"series_type": kind,
-		"thumbnail": "https://media.example/cover one.png",
-		"status": "Ongoing",
-		"chapters": [
-			{ "chapter_slug": "chapter-9", "chapter_name": "Chapter 9", "chapter_title": null,
-				"index": 9, "price": 10, "available_at": "2027-01-02T11:35:00.043Z" },
-			{ "chapter_slug": "chapter-4", "chapter_name": "Chapter 4", "chapter_title": "Found",
-				"index": 4, "price": 0, "available_at": "2027-01-01T11:35:00.043Z" },
-		],
-	})
-}
-
-fn feeds() -> Feeds {
-	let list = |title: &str| json!([series(title, "Novel")]);
-	let page = |title: &str| json!({ "data": list(title), "meta": { "lastPage": 1 } });
-	let board = |title: &str| json!({ "weekly": list(title), "all": list(title) });
-	Feeds {
-		featured: Some(from(list("Featured"))),
-		comics: Some(from(page("Comic"))),
-		rankings: Some(from(json!({
-			"new": list("New"), "ongoing": board("Ongoing"), "completed": board("Completed"),
-		}))),
-		latest: Some(from(page("Latest"))),
-		sty_approved: Some(from(json!({ "series": list("Sty") }))),
-		award_winning: Some(from(json!({ "series": list("Award") }))),
-	}
+fn source() -> HeanCms<WeTriedTls> {
+	HeanCms::new()
 }
 
 fn search(query: Option<&str>, page: i32, filters: Vec<FilterValue>) -> MangaPageResult {
-	WeTriedTls
+	source()
 		.get_search_manga_list(query.map(Into::into), page, filters)
 		.unwrap()
 }
@@ -90,7 +50,7 @@ fn genres(included: &[&str], excluded: &[&str]) -> FilterValue {
 }
 
 fn total(query: &str) -> usize {
-	let value: Value = Request::get(format!("{API_URL}/query?perPage=1{query}"))
+	let value: Value = Request::get(format!("https://api.wetriedtls.com/query?perPage=1{query}"))
 		.unwrap()
 		.json_owned()
 		.unwrap();
@@ -111,7 +71,7 @@ fn count(filters: fn() -> Vec<FilterValue>) -> usize {
 }
 
 fn update(key: &str, details: bool, chapters: bool) -> Result<Manga> {
-	WeTriedTls.get_manga_update(
+	source().get_manga_update(
 		Manga {
 			key: key.into(),
 			..Default::default()
@@ -122,7 +82,7 @@ fn update(key: &str, details: bool, chapters: bool) -> Result<Manga> {
 }
 
 fn pages(series: &str, chapter: &str) -> Result<Vec<PageContent>> {
-	let pages = WeTriedTls.get_page_list(
+	let pages = source().get_page_list(
 		Manga {
 			key: series.into(),
 			..Default::default()
@@ -135,162 +95,37 @@ fn pages(series: &str, chapter: &str) -> Result<Vec<PageContent>> {
 	Ok(pages.into_iter().map(|page| page.content).collect())
 }
 
-fn text(html: &str) -> String {
-	markdown::parse(&Html::parse(html).unwrap().select_first("body").unwrap())
-}
-
-// The owner's order and layouts: the site's top scroller, comics, top new, the week's ranking three
-// at a time, top completed, latest updates, then the two collections
+// The owner's order and layouts: the site's top scroller, comics, the week's ranking, top new, top
+// completed, latest updates, then the two collections
 #[aidoku_test]
 fn review_home_order() {
-	switch("labelNovels", false);
-	switch("showLocked", false);
-	let layout = home::layout(feeds());
-	let rows: Vec<(&str, &str)> = layout
-		.components
+	let rows: Vec<(Option<&str>, &str)> = WeTriedTls
+		.params()
+		.home_rows
 		.iter()
-		.map(|component| {
-			let kind = match &component.value {
-				HomeComponentValue::Scroller { .. } => "scroller",
-				HomeComponentValue::MangaList {
-					ranking: true,
-					page_size: Some(4),
-					..
-				} => "ranking of 4",
-				HomeComponentValue::MangaChapterList {
-					page_size: Some(5), ..
-				} => "chapters, 5 a page",
+		.map(|(title, layout, _)| {
+			let kind = match layout {
+				Layout::Scroller(None) => "scroller",
+				Layout::Scroller(Some("Comic")) => "scroller to comics",
+				Layout::Ranking => "ranking",
+				Layout::Updates("latest") => "chapters to latest",
 				_ => "other",
 			};
-			(component.title.as_deref().unwrap(), kind)
+			(*title, kind)
 		})
 		.collect();
 	assert_eq!(
 		rows,
 		[
-			("Featured", "scroller"),
-			("Comics", "scroller"),
-			("Top Ongoing (Week)", "ranking of 4"),
-			("Top New", "scroller"),
-			("Top Completed (All Time)", "scroller"),
-			("Latest Updates", "chapters, 5 a page"),
-			("Sty Approved", "scroller"),
-			("Award-Winning Novels", "scroller"),
+			(Some("Featured"), "scroller"),
+			(Some("Comics"), "scroller to comics"),
+			(Some("Top Ongoing (Week)"), "ranking"),
+			(Some("Top New"), "scroller"),
+			(Some("Top Completed (All Time)"), "scroller"),
+			(Some("Latest Updates"), "chapters to latest"),
+			(Some("Sty Approved"), "scroller"),
+			(Some("Award-Winning Novels"), "scroller"),
 		]
-	);
-	assert!(home::layout(Feeds::default()).components.is_empty());
-}
-
-#[aidoku_test]
-fn review_latest_updates_follow_the_locked_setting() {
-	let newest = || {
-		home::layout(feeds())
-			.components
-			.into_iter()
-			.find_map(|component| match component.value {
-				HomeComponentValue::MangaChapterList { mut entries, .. } => entries.pop(),
-				_ => None,
-			})
-			.unwrap()
-			.chapter
-	};
-	switch("showLocked", false);
-	let chapter = newest();
-	assert_eq!(chapter.key, "chapter-4");
-	assert_eq!(chapter.chapter_number, Some(4.0));
-	assert!(!chapter.locked && chapter.url.is_none());
-	switch("showLocked", true);
-	let chapter = newest();
-	assert!(chapter.locked && chapter.key == "chapter-9");
-	switch("showLocked", false);
-}
-
-#[aidoku_test]
-fn review_cards_and_labels() {
-	let card = |title, kind, label| from::<Series>(series(title, kind)).manga(label);
-	let novel = card("Tale", "Novel", true);
-	assert_eq!(novel.title, "Tale (Novel)");
-	assert_eq!(novel.status, MangaStatus::Ongoing);
-	assert_eq!(
-		novel.cover.as_deref(),
-		Some(
-			"https://wetriedtls.com/_next/image?url=https%3A%2F%2Fmedia.example%2Fcover%20one.png&w=384&q=75"
-		)
-	);
-	assert!(novel.tags.is_none() && novel.url.is_none() && novel.description.is_none());
-	assert_eq!(card("Tale (Novel)", "Novel", true).title, "Tale (Novel)");
-	assert_eq!(card("Tale", "Novel", false).title, "Tale");
-	assert_eq!(card("Tale", "Comic", true).title, "Tale");
-}
-
-#[aidoku_test]
-fn review_details() {
-	let mut value = series("Tale", "Comic");
-	value["status"] = "Dropped".into();
-	value["description"] = "<p>One</p><p>Two<br>Three</p>".into();
-	value["authors"] = json!([{ "name": "Ana" }, { "name": "Bo" }]);
-	value["tags"] = json!([{ "name": "Mature" }, { "name": "Action" }, { "name": "Action" }]);
-	let manga = from::<Series>(value.clone()).into_details(true);
-	assert_eq!(manga.tags.unwrap(), ["Action", "Mature"]);
-	assert_eq!(manga.authors.unwrap(), ["Ana", "Bo"]);
-	assert_eq!(manga.description.as_deref(), Some("One\n\nTwo\n\nThree"));
-	assert_eq!(manga.status, MangaStatus::Cancelled);
-	assert_eq!(manga.content_rating, ContentRating::Suggestive);
-	assert_eq!(manga.viewer, Viewer::Webtoon);
-
-	value["description"] = "<p></p>".into();
-	value["tags"] = json!([{ "name": "Mature" }, { "name": "Adult" }]);
-	let manga = from::<Series>(value.clone()).into_details(true);
-	assert!(manga.description.is_none());
-	assert_eq!(manga.content_rating, ContentRating::NSFW);
-	value["tags"] = json!([{ "name": "Action" }]);
-	let manga = from::<Series>(value).into_details(true);
-	assert_eq!(manga.content_rating, ContentRating::Safe);
-}
-
-#[aidoku_test]
-fn review_chapter_names() {
-	let chapter = |name: &str, title: Value, index: Value| -> (Option<String>, Option<f32>) {
-		let chapter = Chapter::from(from::<SeriesChapter>(json!({
-			"chapter_slug": "slug", "chapter_name": name, "chapter_title": title, "index": index,
-			"price": 0, "created_at": "2027-01-01T21:18:00.055Z",
-		})));
-		(chapter.title, chapter.chapter_number)
-	};
-	let named = |title: &str| Some(title.to_string());
-	assert_eq!(
-		chapter("Chapter 10", json!(null), json!("10.0")),
-		(None, Some(10.0))
-	);
-	assert_eq!(
-		chapter("Chapter  4", json!("Priest (3)"), json!("4.0")),
-		(named("Priest (3)"), Some(4.0))
-	);
-	assert_eq!(
-		chapter("Chapter 87.5", json!("Completion Review"), json!("87.5")),
-		(named("Completion Review"), Some(87.5))
-	);
-	assert_eq!(
-		chapter("Chapter 186 - END", json!("Return"), json!("186.0")),
-		(named("END - Return"), Some(186.0))
-	);
-	assert_eq!(
-		chapter("First Arc Epilogue", json!(""), json!(37.5)),
-		(named("First Arc Epilogue"), Some(37.5))
-	);
-}
-
-#[aidoku_test]
-fn review_text() {
-	assert_eq!(
-		text(
-			r##"<p><strong>Discord: </strong><a href="https://dsc.gg/x">here</a></p><p></p><p>* * *</p><p>A dog.<sup class="fn-ref"><a href="#fn-1">1</a></sup></p><blockquote><p>One</p><p><em>Two</em></p></blockquote><hr><section class="footnotes"><ol><li id="fn-1">The <b>note</b>.</li><li>Next</li></ol></section>"##
-		),
-		"**Discord:** here\n\n\\* \\* \\*\n\nA dog.\\[1\\]\n\n> One\n>\n> *Two*\n\n---\n\n1\\. The **note**.\n\n2\\. Next"
-	);
-	assert_eq!(
-		text("<p>Before</p><img src=\"https://media.example/a.png\" alt=\"x\"><p>After</p>"),
-		"Before\n\n![](https://media.example/a.png)\n\nAfter"
 	);
 }
 
@@ -321,8 +156,8 @@ fn review_tiles() {
 #[aidoku_test]
 fn review_deep_links() {
 	let link = |path: &str| {
-		WeTriedTls
-			.handle_deep_link(format!("{BASE_URL}{path}"))
+		source()
+			.handle_deep_link(format!("https://wetriedtls.com{path}"))
 			.unwrap()
 	};
 	let manga = Some(DeepLinkResult::Manga { key: NOVEL.into() });
@@ -342,7 +177,7 @@ fn review_deep_links() {
 #[aidoku_test]
 fn live_home() {
 	switch("labelNovels", true);
-	let layout = WeTriedTls.get_home().unwrap();
+	let layout = source().get_home().unwrap();
 	assert_eq!(layout.components.len(), 8);
 	for component in layout.components {
 		let title = component.title.unwrap();
@@ -392,7 +227,7 @@ fn live_browse_and_listings() {
 			.all(|a| second.entries.iter().all(|b| a.key != b.key))
 	);
 	let listing = |id: &str, page| {
-		WeTriedTls
+		source()
 			.get_manga_list(
 				Listing {
 					id: id.into(),
@@ -480,7 +315,7 @@ fn live_search() {
 #[aidoku_test]
 fn live_filter_options_match_the_site() {
 	let options = include_str!("../res/filters.json");
-	let tags: Vec<Value> = Request::get(format!("{API_URL}/tags"))
+	let tags: Vec<Value> = Request::get("https://api.wetriedtls.com/tags")
 		.unwrap()
 		.json_owned()
 		.unwrap();
@@ -582,15 +417,4 @@ fn live_comic_pages() {
 		(restored.width(), restored.height()),
 		(image.width(), image.height())
 	);
-}
-
-#[aidoku_test]
-fn live_feeds_decode() {
-	let feed = |path: &str| Request::get(format!("{API_URL}{path}")).unwrap();
-	let rankings: Rankings = feed("/rankings").json_owned().unwrap();
-	assert_eq!(rankings.ongoing.weekly.len(), 10);
-	let latest: Paginated<Series> = feed("/latest").json_owned().unwrap();
-	assert!(latest.meta.last_page > 1);
-	let collection: Collection = feed("/collections/sty-approved").json_owned().unwrap();
-	assert!(!collection.series.is_empty());
 }
