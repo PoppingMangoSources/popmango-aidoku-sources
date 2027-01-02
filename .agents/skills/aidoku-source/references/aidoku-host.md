@@ -191,11 +191,23 @@ filter doesn't count.
 - Requests use `URLSession.shared`, so plain requests share one cookie store with the app.
 - `set_rate_limit(permits, period, unit)` counts every request, including each one inside
   `send_all`, against a fixed window; over the limit, a request waits for the next window.
-- `send_all` runs the requests concurrently and reports a failure per request.
+- `send_all` runs the requests concurrently and reports a failure per request. An empty batch is an
+  error in the app (`sendAll` needs `length > 0`), though the test runner accepts it.
 - `html()` decodes the body as UTF-8, falling back to ASCII, and parses it with the response
   url as the base, which `abs:` attributes resolve against.
 - Methods: GET, POST, PUT, HEAD, DELETE, PATCH, OPTIONS, CONNECT, TRACE. `set_timeout`
   overrides the default timeout.
+
+## Text chapters (the app's `Features/Reader`, read at `a022832`)
+
+- A chapter opens in the text reader only when it is exactly one text page (`setPages`).
+- The Scroll style lays the whole chapter out as one view and keeps every screen of it drawn, and
+  reading on adds chapters without removing earlier ones (`ReaderTextViewController.swift`). A novel
+  volume of 389 screens took 3.7 GB and crashed app 0.9.1, so split volumes into chapters. The Paged
+  style draws one page at a time.
+- "Skip duplicate chapters" is on by default and compares chapter and volume numbers alone, unless both
+  are missing and then the titles (`areDuplicates`). Chapters that share a volume number and have no
+  chapter number are skipped over, so give them unique numbers or name the volume in the title.
 
 ## Std, env and defaults (`Imports/Std.swift`, `Imports/Env.swift`)
 

@@ -533,3 +533,9 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 ## [2027-01-02] create | Cyrisia
 
 - New page for the new comic and novel source. [[cyrisia]], [[readme-and-site]]
+
+## [2027-01-02] update | Cyrisia v2
+
+- Volumes split into chapters after an in-app crash, volume order, empty library answers and bold text. [[cyrisia]]
+- The same crash is likely with LNori's whole volumes. [[lnori]]
+- How the app draws text chapters and skips duplicates is in the host reference.

@@ -52,4 +52,7 @@ scrolling text reader draws them; the paged one skips pictures from the network.
 > ⚠️ Each chapter starts with an `h2.chapter-title` the site adds and hides, since the book prints its own
 > heading. The converter skips only the added one, a direct child of `.chapter`.
 
+> ⚠️ A whole volume of this length crashed the app's Scroll reader on another source, which draws all of a
+> chapter at once. The same is likely here until volumes are split; the Paged style is not affected.
+
 Not checked in the app yet: how fast a whole volume (about 400 KB of text) opens.

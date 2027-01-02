@@ -9,10 +9,11 @@ sources:
   - code: sources/en.cyrisia/src/models.rs
   - code: sources/en.cyrisia/src/helpers.rs
   - code: sources/en.cyrisia/src/epub.rs
+  - code: sources/en.cyrisia/src/markdown.rs
   - code: sources/en.cyrisia/src/auth.rs
   - code: sources/en.cyrisia/src/test.rs
   - ext: https://cyrisia.com
-verified_at: a1f65bc
+verified_at: 71a0ce9
 ---
 
 Comics, web novels and light novels (about 75,000 series) behind a JSON API, with no bot protection.
@@ -23,6 +24,10 @@ The site has no search request. Its browser downloads the whole library and filt
 does too: `/api/bookshelf` (13 MB) holds the names, files and counts, and `/api/metadata-all` (7 MB)
 the genres, tags and statuses. `load_library` keeps both until the app closes, and opening the home
 page fetches them again.
+
+> ⚠️ The app once answered every request for the library with an empty body (`EOF while parsing`) after a
+> crash, most likely from its own network cache, since `/api/metadata-all` may be reused for 5 minutes.
+> `models::list` asks again under another address when a body is empty.
 
 Measured in the app's own Wasm3 engine on a server CPU: 1 second to load, 0.4 seconds a search,
 67 MB of memory. A phone is slower.
@@ -50,7 +55,22 @@ breaks and has no status. Chapters come from the series page: `#ch-data` JSON fo
 novels, `#vol-list` for light novels. A series name is its only id, so it is the key.
 
 `volume_label` reads a light novel's file name, checked over all 5,762 of them. Names differ from the
-series in capitals, quotes and punctuation, so they are compared folded.
+series in capitals, quotes, spaces and punctuation ("Re-ZERO" in "ReZero"), so only letters are compared.
+
+> ⚠️ The site sorts volumes by file name, which puts "Vol 29" before "Volume 01". `sort_volumes` orders
+> them by number, each part of a series by itself (Bookworm restarts at 1 in every part), then the extras.
+
+> ⚠️ A whole volume as one chapter crashes the app's Scroll reader, which draws all of it at once (389
+> screens, 3.7 GB). Each volume is listed as the chapters in its own contents list instead: one request
+> per volume for the file list and one or two for the contents, in two parallel batches (3.6 seconds for
+> Mushoku Tensei's 29 volumes). Chapters over `CHAPTER_SIZE` are cut between paragraphs into parts.
+
+> ⚠️ Chapter keys hold the pages they cover and the part (`FILE.epub#5-6-1-1`), so changing
+> `CHAPTER_SIZE` or what `reading_order` leaves out changes keys and loses reading progress.
+
+Chapters have no volume or chapter number, because the app skips those that share a volume without a
+chapter number. The price is that trackers don't count volumes. Covers, title pages, copyright pages and
+contents lists are left out.
 
 ## Reading
 
@@ -60,16 +80,19 @@ series in capitals, quotes and punctuation, so they are compared folded.
 Most comics come with outside image addresses, which need no header. The rest are served by
 `/api/comic/page`, which needs the same `Referer`, so it travels in the page context.
 
-> ⚠️ A volume is 8 to 37 MB, nearly all pictures. `epub.rs` asks for the last 128 KB (the file list),
-> then only the stretches holding text, about 100 to 300 KB. A server that ignores `Range` still works,
+> ⚠️ A volume is 8 to 37 MB, nearly all pictures. `epub.rs` asks for the last 24 KB (the file list, or
+> 128 KB when that falls short), then only the stretches holding text, about 100 to 300 KB. A server that ignores `Range` still works,
 > since `Part` reads `Content-Range` to learn where it starts.
 
 > ⚠️ An EPUB page's empty `<title/>` makes an HTML parser take the whole page as the title, so parsing
 > starts at `<body`.
 
-Illustrations are left out at the owner's request. The app can't show them inside the text: they have
-no address of their own, and its text reader doesn't draw `data:` images. They could be a separate
-chapter of image pages unpacked from the same file, at several MB a volume.
+Publishers make headings and drop caps bold with inline styles or stylesheet classes more often than with
+tags, so `markdown.rs` reads both.
+
+Illustrations inside the text are left out. The app can't show them there: they have no address of their
+own, and its text reader doesn't draw `data:` images. Sections that are only pictures, such as color
+inserts, open as image pages unpacked from the book.
 
 ## Sign-in
 
@@ -78,5 +101,5 @@ itself. Nothing tested so far needs an account.
 
 > ⚠️ The test runner has no cookie jar, so a login there always answers `csrf_required`.
 
-Not checked in the app yet: a successful sign-in, the dates on Latest Updates, and how fast a phone
-loads the library.
+Not checked in the app yet: the split chapters in both text reader styles, the picture sections, a
+successful sign-in and the dates on Latest Updates.
