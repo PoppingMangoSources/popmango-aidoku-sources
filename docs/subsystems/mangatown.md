@@ -4,15 +4,19 @@ type: subsystem
 created: 2027-01-01
 updated: 2027-01-02
 sources:
-  - code: sources/en.mangatown/src/lib.rs
-  - code: sources/en.mangatown/src/helpers.rs
-  - code: sources/en.mangatown/src/home.rs
-  - code: sources/en.mangatown/src/test.rs
-  - code: sources/en.mangatown/res/source.json
-  - code: sources/en.mangatown/res/filters.json
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/aff923a/sources/en.mangatown/res/filters.json
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/aff923a/sources/en.mangatown/src/helpers.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/aff923a/sources/en.mangatown/src/home.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/aff923a/sources/en.mangatown/src/lib.rs
   - ext: https://www.mangatown.com
-verified_at: 4e3c965
+verified_at: aff923a
 ---
+
+Merged upstream as #1044 and moved off `main`; the last copy is on `merged-sources`. Start any
+change from upstream's crate ([[archives]]).
+
+> ⚠️ Upstream merged before the year filter was changed, so it still has two year boxes, Released In and
+> Released Before. The one Released choice and the merged request code are only in the archived copy.
 
 MangaTown is server-rendered HTML with no JSON API. Its sister site is covered in [[mangahere]]:
 both share keys (`v01/c001.5`), the search form and the "directory sorts, search filters" split.

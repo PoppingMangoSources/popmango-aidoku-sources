@@ -2,10 +2,10 @@
 title: Sources kept off main (merged-sources and dead-sources)
 type: operation
 created: 2026-11-20
-updated: 2027-01-01
+updated: 2027-01-02
 sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/tree/merged-sources
-verified_at: 34b65d9
+verified_at: aff923a
 ---
 
 A source leaves `main` once it is upstream, or while its upstream branch waits on review. Its
@@ -19,7 +19,7 @@ Temple Scan, the thirteen Madara sources from #940, Ken Scans and Rena Scans, th
 sources from #950 and MangaKatana, MangaPill, NovelDex and DesireScans, MadaraDex and Marmota
 Comics, the reworked Toonkotsu, and the readnovelfull template with FreeWebNovel, NovelFull and
 NovelPing, Aster Scans, Arena Scans, BaeToon, LGBToon, Orion Scans, Paradise Scans,
-MangaHub and Spring Toons),
+MangaHub, Spring Toons, Myth Toons, Ophelia Scans, Philia Scans and MangaTown),
 so they can be read and
 tested in one place.
 
@@ -129,6 +129,10 @@ and push gates reject incomplete preservation. Archive branches do not publish p
 | `en.paradisescans` | merged (#1031) | `f9c056d` | `merged-sources`; maintenance from upstream | section 3, [[paradisescans]] |
 | `en.mangahub` | merged (#1028) | `34b65d9` | `merged-sources`; maintenance from upstream | section 3, [[mangahub]] |
 | `en.springtoons` | merged (#1032) | `34b65d9` | `merged-sources`; maintenance from upstream | section 3, [[springtoons]] |
+| `en.mythtoons` | merged (#1035) | `aff923a` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[dante]] |
+| `en.opheliascans` | merged (#1035) | `aff923a` | `merged-sources`; template on `main`, maintenance from upstream | section 3, [[dante]] |
+| `en.philiascans` | merged (#1033) | `aff923a` | `merged-sources`; maintenance from upstream | section 3, [[philiascans]] |
+| `en.mangatown` | merged (#1044) | `aff923a` | `merged-sources`; its year filter is newer than upstream's, maintenance from upstream | section 3, [[mangatown]] |
 
 A review round on an open branch restores the crate on `main` from its last copy
 (`git checkout <sha> -- sources/<id>` plus its README row), fixes and tests it there with a

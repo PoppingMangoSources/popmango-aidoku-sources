@@ -2,15 +2,21 @@
 title: Dante template (en.mythtoons, en.opheliascans)
 type: subsystem
 created: 2026-12-30
-updated: 2027-01-01
+updated: 2027-01-02
 sources:
   - code: templates/dante
-  - code: sources/en.mythtoons
-  - code: sources/en.opheliascans
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/aff923a/sources/en.mythtoons/res/filters.json
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/aff923a/sources/en.mythtoons/src/lib.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/aff923a/sources/en.opheliascans/res/filters.json
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/aff923a/sources/en.opheliascans/src/lib.rs
   - ext: https://mythtoons.org
   - ext: https://opheliascans.com
-verified_at: 3c51f0e3
+verified_at: aff923a
 ---
+
+Merged upstream as #1035. Both sources moved off `main`; their last copies and the template's tests are on
+`merged-sources`, and `main` keeps upstream's copy of the template. Start any change from upstream's crates
+([[archives]]).
 
 Myth Toons (`mythtoons.org`) and Ophelia Scans (`opheliascans.com`) run the same Next.js site, whose
 footer reads "Made by Dante". Everything here was read from the live sites. A probe for `/PT.json`

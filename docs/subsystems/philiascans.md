@@ -2,13 +2,22 @@
 title: Philia Scans (en.philiascans)
 type: subsystem
 created: 2026-12-28
-updated: 2027-01-01
+updated: 2027-01-02
 sources:
-  - code: sources/en.philiascans/src
-  - code: sources/en.philiascans/res
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/aff923a/sources/en.philiascans/res/filters.json
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/aff923a/sources/en.philiascans/src/helpers.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/aff923a/sources/en.philiascans/src/home.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/aff923a/sources/en.philiascans/src/lib.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/aff923a/sources/en.philiascans/src/models.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/aff923a/sources/en.philiascans/src/reader.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/aff923a/sources/en.philiascans/src/rsc.rs
+  - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/aff923a/sources/en.philiascans/src/settings.rs
   - ext: https://philiascans.org
-verified_at: 478441c2
+verified_at: aff923a
 ---
+
+Merged upstream as #1033 and moved off `main`; the last copy is on `merged-sources`. Start any
+change from upstream's crate ([[archives]]).
 
 Philia Scans (`philiascans.org`) is a Next.js site with a JSON API at `/api` for details, chapters
 and the reader. Browsing has no working API, so it reads the page's flight data (`RSC: 1`).

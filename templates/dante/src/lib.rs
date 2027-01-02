@@ -11,8 +11,6 @@ mod imp;
 mod models;
 mod rsc;
 mod settings;
-#[cfg(test)]
-mod test;
 
 pub use imp::Impl;
 

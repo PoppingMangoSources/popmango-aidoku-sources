@@ -30,15 +30,15 @@ traps found in them. It grows as work touches new areas.
 - Working on Temple Scan: [[templescan]] (archived)
 - Working on MangaPill: [[mangapill]]
 - Working on MangaKatana: [[mangakatana]]
-- Working on MangaTown: [[mangatown]]
+- Working on MangaTown from upstream: [[mangatown]]
 - Working on MangaHere: [[mangahere]]; MangaHome: [[mangahome]]
 - Working on ReiManga: [[reimanga]]; MVLEMPYR: [[mvlempyr]]; LNori: [[lnori]];
   Cyrisia: [[cyrisia]]; We Tried TLs: [[wetriedtls]]
 - Working on MangaBerri, MangaCherri or MangaMikan: [[mangafruit]]
 - Working on MangaHub from upstream: [[mangahub]]
 - Working on Mangago: [[mangago]]
-- Working on Myth Toons or Ophelia Scans (the dante template): [[dante]]
-- Working on Philia Scans: [[philiascans]]; Paradise Scans or Spring Toons from upstream: [[paradisescans]], [[springtoons]]
+- Working on the dante template, or Myth Toons and Ophelia Scans from upstream: [[dante]]
+- Working on Philia Scans, Paradise Scans or Spring Toons from upstream: [[philiascans]], [[paradisescans]], [[springtoons]]
 
 ---
 
