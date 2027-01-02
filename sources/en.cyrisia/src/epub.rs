@@ -1,11 +1,10 @@
 use crate::markdown::{self, Styles};
 use aidoku::{
-	Page, PageContent, Result,
+	Page, PageContent, PageContext, Result,
 	alloc::{String, Vec, vec},
 	helpers::uri::decode_uri,
 	imports::{
-		canvas::ImageRef,
-		html::{Document, Html},
+		html::{Document, Element, Html},
 		net::{Request, Response},
 	},
 	prelude::*,
@@ -31,6 +30,8 @@ const FRONT_MATTER: [&str; 8] = [
 	"title page",
 ];
 const FRONT_MATTER_SIZE: usize = 20_000;
+// Smaller pictures are logos and scene breaks
+const PICTURE_SIZE: usize = 20_000;
 
 struct Entry {
 	name: String,
@@ -38,7 +39,6 @@ struct Entry {
 	end: usize,
 	size: usize,
 	full_size: usize,
-	method: usize,
 }
 
 impl Entry {
@@ -49,6 +49,10 @@ impl Entry {
 
 	fn is_page(&self) -> bool {
 		self.is(&[".htm", ".html", ".xhtml"])
+	}
+
+	fn is_illustration(&self) -> bool {
+		self.full_size > PICTURE_SIZE && self.is(&[".jpg", ".jpeg", ".png", ".gif", ".webp"])
 	}
 }
 
@@ -106,7 +110,6 @@ fn entries(tail: &Part) -> Option<Vec<Entry>> {
 			end: directory,
 			size: number(data, at + 20, 4)?,
 			full_size: number(data, at + 24, 4)?,
-			method: number(data, at + 10, 2)?,
 		});
 		at += 46 + name + number(data, at + 30, 2)? + number(data, at + 32, 2)?;
 	}
@@ -119,7 +122,19 @@ fn entries(tail: &Part) -> Option<Vec<Entry>> {
 	Some(entries)
 }
 
-fn unpack(entry: &Entry, parts: &[Part]) -> Option<Vec<u8>> {
+// A file of the book, given from its own header on
+pub fn unpack(data: &[u8], size: usize) -> Option<Vec<u8>> {
+	let start = 30 + number(data, 26, 2)? + number(data, 28, 2)?;
+	let file = data.get(start..)?;
+	let file = &file[..size.min(file.len())];
+	match number(data, 8, 2)? {
+		0 => Some(file.into()),
+		8 => decompress_to_vec(file).ok(),
+		_ => None,
+	}
+}
+
+fn read(entry: &Entry, parts: &[Part]) -> Option<String> {
 	let data = parts
 		.iter()
 		.filter(|part| part.start <= entry.start)
@@ -127,17 +142,7 @@ fn unpack(entry: &Entry, parts: &[Part]) -> Option<Vec<u8>> {
 			part.data
 				.get(entry.start - part.start..entry.end - part.start)
 		})?;
-	let start = 30 + number(data, 26, 2)? + number(data, 28, 2)?;
-	let data = data.get(start..start + entry.size)?;
-	match entry.method {
-		0 => Some(data.into()),
-		8 => decompress_to_vec(data).ok(),
-		_ => None,
-	}
-}
-
-fn read(entry: &Entry, parts: &[Part]) -> Option<String> {
-	Some(String::from_utf8_lossy(&unpack(entry, parts)?).into_owned())
+	Some(String::from_utf8_lossy(&unpack(data, entry.size)?).into_owned())
 }
 
 fn base_name(path: &str) -> &str {
@@ -373,9 +378,9 @@ fn send(requests: Vec<Request>) -> Result<Vec<Part>> {
 		.collect()
 }
 
-// The chapters of each volume, or none for one that can't be read. Every volume takes a request
-// for its file list and one or two for its contents, sent together.
-pub fn chapters(volumes: &[(String, String)]) -> Result<Vec<Vec<Section>>> {
+// The chapters of each volume, or none for one that can't be read, and whether it is illustrated.
+// Every volume takes a request for its file list and one or two for its contents, sent together.
+pub fn chapters(volumes: &[(String, String)]) -> Result<Vec<(Vec<Section>, bool)>> {
 	let requests = volumes
 		.iter()
 		.map(|(url, referer)| Book::request(url, referer, TAIL))
@@ -403,19 +408,88 @@ pub fn chapters(volumes: &[(String, String)]) -> Result<Vec<Vec<Section>>> {
 		.map(|(book, count)| {
 			let parts: Vec<Part> = parts.by_ref().take(count).collect();
 			book.as_ref()
-				.and_then(|book| book.sections(&parts))
+				.and_then(|book| {
+					let pictures = book.entries.iter().filter(|entry| entry.is_illustration());
+					// One is the cover
+					Some((book.sections(&parts)?, pictures.count() > 1))
+				})
 				.unwrap_or_default()
 		})
 		.collect())
 }
 
 // A volume is mostly pictures, so only its file list and then its text are downloaded
-pub fn pages(url: &str, referer: &str, section: Option<&Section>) -> Result<Vec<Page>> {
+fn open(url: &str, referer: &str) -> Result<(Book, Vec<Part>)> {
 	let response = Book::request(url, referer, TAIL)?.send()?;
 	let Some(book) = Book::open(&response, url, referer)? else {
 		bail!("This volume isn't a readable EPUB");
 	};
 	let parts = send(book.requests(|entry| entry.is_page() || entry.is(&[".opf", ".css"]))?)?;
+	Ok((book, parts))
+}
+
+fn body(entry: &Entry, parts: &[Part]) -> Result<Option<Element>> {
+	let Some(page) = read(entry, parts) else {
+		bail!("Part of this volume couldn't be unpacked");
+	};
+	// HTML parsing would take everything after an empty <title/> as the title
+	let body = page
+		.find("<body")
+		.map_or(page.as_str(), |start| &page[start..]);
+	Ok(Html::parse(body)?.select_first("body"))
+}
+
+// The pictures on a page, each once, which the app downloads when it shows them
+fn add_pictures<'a>(body: &Element, entries: &'a [Entry], pictures: &mut Vec<&'a Entry>) {
+	for image in body.select("img, image").into_iter().flatten() {
+		let Some(path) = ["src", "xlink:href", "href"]
+			.iter()
+			.find_map(|name| image.attr(name))
+		else {
+			continue;
+		};
+		let path = decode_uri(path);
+		if let Some(entry) = entries
+			.iter()
+			.find(|entry| base_name(&entry.name) == base_name(&path))
+			&& pictures.iter().all(|picture| picture.start != entry.start)
+		{
+			pictures.push(entry);
+		}
+	}
+}
+
+fn picture_page(url: &str, referer: &str, entry: &Entry) -> Page {
+	let mut headers = PageContext::new();
+	headers.insert("Referer".into(), referer.into());
+	headers.insert(
+		"Range".into(),
+		format!("bytes={}-{}", entry.start, entry.end - 1),
+	);
+	Page {
+		// The app caches pictures by address, which the whole volume shares
+		content: PageContent::url_context(format!("{url}?picture={}", entry.start), headers),
+		..Default::default()
+	}
+}
+
+pub fn illustrations(url: &str, referer: &str) -> Result<Vec<Page>> {
+	let (book, parts) = open(url, referer)?;
+	let mut pictures = Vec::new();
+	for entry in book.reading_order(&parts).unwrap_or_default() {
+		if let Some(body) = body(entry, &parts)? {
+			add_pictures(&body, &book.entries, &mut pictures);
+		}
+	}
+	Ok(pictures
+		.into_iter()
+		.filter(|entry| entry.is_illustration())
+		.map(|entry| picture_page(url, referer, entry))
+		.collect())
+}
+
+pub fn pages(url: &str, referer: &str, section: Option<&Section>) -> Result<Vec<Page>> {
+	let (book, parts) = open(url, referer)?;
 	let Some(order) = book.reading_order(&parts) else {
 		bail!("This volume has no reading order");
 	};
@@ -431,66 +505,29 @@ pub fn pages(url: &str, referer: &str, section: Option<&Section>) -> Result<Vec<
 	let mut texts = Vec::new();
 	let mut pictures = Vec::new();
 	for entry in order {
-		let Some(page) = read(entry, &parts) else {
-			bail!("Part of this volume couldn't be unpacked");
-		};
-		// HTML parsing would take everything after an empty <title/> as the title
-		let body = page
-			.find("<body")
-			.map_or(page.as_str(), |start| &page[start..]);
-		let html = Html::parse(body)?;
-		let Some(body) = html.select_first("body") else {
+		let Some(body) = body(entry, &parts)? else {
 			continue;
 		};
 		let text = markdown::parse(&body, &styles);
 		if !text.is_empty() {
 			texts.push(text);
 		}
-		pictures.extend(
-			body.select("img, image")
-				.into_iter()
-				.flatten()
-				.filter_map(|image| {
-					let path = ["src", "xlink:href", "href"]
-						.iter()
-						.find_map(|name| image.attr(name))?;
-					Some(String::from(base_name(&decode_uri(path))))
-				}),
-		);
+		add_pictures(&body, &book.entries, &mut pictures);
 	}
-	if !texts.is_empty() {
-		let text = texts.join("\n\n");
-		// The text reader opens only for a chapter that is a single text page
-		return Ok(vec![Page {
-			content: PageContent::text(match section {
-				Some(section) => section.cut(&text),
-				None => text,
-			}),
-			..Default::default()
-		}]);
+	if texts.is_empty() {
+		// Color inserts and galleries are pictures alone, and open in the comic reader
+		return Ok(pictures
+			.into_iter()
+			.map(|entry| picture_page(url, referer, entry))
+			.collect());
 	}
-
-	// Color inserts and galleries are pictures alone, and open in the comic reader
-	let pictures: Vec<&Entry> = pictures
-		.iter()
-		.filter_map(|name| {
-			book.entries
-				.iter()
-				.find(|entry| base_name(&entry.name) == name)
-		})
-		.collect();
-	let parts =
-		send(book.requests(|entry| pictures.iter().any(|picture| picture.start == entry.start))?)?;
-	pictures
-		.into_iter()
-		.map(|entry| {
-			let Some(data) = unpack(entry, &parts) else {
-				bail!("A picture in this volume couldn't be unpacked");
-			};
-			Ok(Page {
-				content: PageContent::image(ImageRef::new(&data)),
-				..Default::default()
-			})
-		})
-		.collect()
+	let text = texts.join("\n\n");
+	// The text reader opens only for a chapter that is a single text page
+	Ok(vec![Page {
+		content: PageContent::text(match section {
+			Some(section) => section.cut(&text),
+			None => text,
+		}),
+		..Default::default()
+	}])
 }

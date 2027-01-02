@@ -49,5 +49,19 @@
 				]
 			}
 		]
+	},
+	{
+		"type": "group",
+		"title": "Experimental",
+		"footer": "Refresh a series after changing this.",
+		"items": [
+			{
+				"type": "switch",
+				"key": "showIllustrations",
+				"title": "Show Illustrations",
+				"subtitle": "Add a chapter with every picture to the end of each light novel volume.",
+				"default": true
+			}
+		]
 	}
 ]

@@ -1,11 +1,11 @@
 #![no_std]
 use aidoku::{
 	BasicLoginHandler, Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, ImageRequestProvider,
-	Listing, ListingProvider, Manga, MangaPageResult, NotificationHandler, Page, PageContent,
-	PageContext, Result, Source,
+	ImageResponse, Listing, ListingProvider, Manga, MangaPageResult, NotificationHandler, Page,
+	PageContent, PageContext, PageImageProcessor, Result, Source,
 	alloc::{String, Vec, vec},
 	helpers::uri::{decode_uri, encode_uri_component},
-	imports::{net::Request, std::send_partial_result},
+	imports::{canvas::ImageRef, net::Request, std::send_partial_result},
 	prelude::*,
 };
 use core::{cell::RefCell, cmp::Reverse};
@@ -21,7 +21,7 @@ mod settings;
 mod test;
 
 use epub::Section;
-use helpers::{book_url, fold, reader_url};
+use helpers::{ILLUSTRATIONS, book_url, fold, reader_url};
 use markdown::Styles;
 use models::{DetailsResponse, Kind, Series};
 
@@ -176,14 +176,17 @@ impl Source for Cyrisia {
 			return helpers::comic_pages(&manga.key, &chapter.key, &reader);
 		}
 		if chapter.key.contains(".epub") {
-			let (file, section) = Section::from_key(&chapter.key);
-			let pages = epub::pages(
-				&book_url(&manga.key, file),
-				&reader_url(&manga.key, file),
-				section.as_ref(),
-			)?;
+			let illustrated = chapter.key.strip_suffix(ILLUSTRATIONS);
+			let (file, section) = Section::from_key(illustrated.unwrap_or(&chapter.key));
+			let url = book_url(&manga.key, file);
+			let referer = reader_url(&manga.key, file);
+			let pages = if illustrated.is_some() {
+				epub::illustrations(&url, &referer)?
+			} else {
+				epub::pages(&url, &referer, section.as_ref())?
+			};
 			if pages.is_empty() {
-				bail!("Cyrisia has no text for this chapter");
+				bail!("Cyrisia has nothing to show for this chapter");
 			}
 			return Ok(pages);
 		}
@@ -223,6 +226,23 @@ impl ImageRequestProvider for Cyrisia {
 			request.set_header(&name, &value);
 		}
 		Ok(request)
+	}
+}
+
+impl PageImageProcessor for Cyrisia {
+	fn process_page_image(
+		&self,
+		response: ImageResponse,
+		context: Option<PageContext>,
+	) -> Result<ImageRef> {
+		// Only a light novel's pictures are asked for by range, and they arrive packed
+		if context.is_some_and(|headers| headers.contains_key("Range")) {
+			let data = response.image.data();
+			if let Some(picture) = epub::unpack(&data, data.len()) {
+				return Ok(ImageRef::new(&picture));
+			}
+		}
+		Ok(response.image)
 	}
 }
 
@@ -273,6 +293,7 @@ register_source!(
 	Home,
 	ListingProvider,
 	ImageRequestProvider,
+	PageImageProcessor,
 	BasicLoginHandler,
 	NotificationHandler,
 	DeepLinkHandler

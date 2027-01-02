@@ -1,6 +1,7 @@
 use crate::{
 	BASE_URL, epub,
 	models::{BLOCKED, ChapterRows, ComicPages, Kind},
+	settings,
 };
 use aidoku::{
 	Chapter, ContentRating, HashMap, MangaStatus, Page, PageContent, Result, Viewer,
@@ -9,6 +10,9 @@ use aidoku::{
 	imports::{net::Request, std::parse_date_with_options},
 	prelude::*,
 };
+
+// What a volume's key ends with for the chapter of its pictures
+pub const ILLUSTRATIONS: &str = "#illustrations";
 
 pub fn cover_url(series: &str, file: &str) -> String {
 	format!(
@@ -268,7 +272,10 @@ fn novel_chapters(series: &str, files: Vec<String>) -> Result<Vec<Chapter>> {
 		.collect();
 	let is_alone = volumes.len() == 1;
 	let mut chapters = Vec::new();
-	for ((file, volume), sections) in volumes.into_iter().zip(epub::chapters(&addresses)?) {
+	let show_illustrations = settings::show_illustrations();
+	for ((file, volume), (sections, is_illustrated)) in
+		volumes.into_iter().zip(epub::chapters(&addresses)?)
+	{
 		let mut name = volume.name();
 		if is_alone && name == "Complete" {
 			name.clear();
@@ -301,6 +308,15 @@ fn novel_chapters(series: &str, files: Vec<String>) -> Result<Vec<Chapter>> {
 				},
 			)
 		}));
+		// Last, since pictures give the story away
+		if show_illustrations && is_illustrated {
+			let title = if name.is_empty() {
+				"Illustrations".into()
+			} else {
+				format!("{name} - Illustrations")
+			};
+			chapters.push(chapter(format!("{file}{ILLUSTRATIONS}"), title));
+		}
 	}
 	Ok(chapters)
 }

@@ -12,6 +12,10 @@ pub fn label_novels() -> bool {
 	defaults_get::<bool>("labelNovels").unwrap_or(true)
 }
 
+pub fn show_illustrations() -> bool {
+	defaults_get::<bool>("showIllustrations").unwrap_or(true)
+}
+
 pub fn is_logged_in() -> bool {
 	defaults_get::<String>("login.username").is_some()
 }

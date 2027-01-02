@@ -858,11 +858,54 @@ fn live_mushoku_tensei() {
 	assert!(!prologue.contains("Is This Another World"));
 	let pictures = pages(MUSHOKU, &key("Volume 1 - Color Inserts")).expect("pictures");
 	assert_eq!(pictures.len(), 3);
-	assert!(
-		pictures
-			.iter()
-			.all(|page| matches!(page.content, PageContent::Image(_)))
-	);
+
+	// Every picture of a volume closes it, color inserts included
+	let last = titles
+		.iter()
+		.rposition(|title| title.starts_with("Volume 1 - "))
+		.expect("volume");
+	assert_eq!(titles[last], "Volume 1 - Illustrations");
+	let illustrations = pages(MUSHOKU, &key(titles[last])).expect("illustrations");
+	println!("{} illustrations", illustrations.len());
+	assert!(illustrations.len() > 10);
+	let url = |page: &aidoku::Page| match &page.content {
+		PageContent::Url(url, Some(headers)) => (url.clone(), headers.clone()),
+		content => panic!("{content:?}"),
+	};
+	let urls: Vec<String> = illustrations.iter().map(|page| url(page).0).collect();
+	assert!(pictures.iter().all(|page| urls.contains(&url(page).0)));
+	assert!((1..urls.len()).all(|index| !urls[index..].contains(&urls[index - 1])));
+	for page in [&illustrations[0], &illustrations[illustrations.len() - 1]] {
+		let (url, headers) = url(page);
+		let data = Cyrisia::new()
+			.get_image_request(url, Some(headers))
+			.expect("request")
+			.data()
+			.expect("picture");
+		let picture = crate::epub::unpack(&data, data.len()).expect("picture");
+		assert!(picture.len() > 20_000 && data.len() < 5_000_000);
+		assert!(picture.starts_with(b"\xFF\xD8\xFF") || picture.starts_with(b"\x89PNG"));
+	}
+}
+
+// Turned off, the volumes keep every chapter but the added one
+#[aidoku_test]
+fn live_illustrations_setting() {
+	let titles = || -> Vec<String> {
+		update("The Mimosa Confessions", false, true)
+			.expect("chapters")
+			.chapters
+			.expect("chapters")
+			.into_iter()
+			.filter_map(|chapter| chapter.title)
+			.collect()
+	};
+	let mut shown = titles();
+	assert!(shown[0].ends_with(" - Illustrations"), "{}", shown[0]);
+	switch("showIllustrations", false);
+	let hidden = titles();
+	shown.retain(|title| !title.ends_with(" - Illustrations"));
+	assert_eq!(shown, hidden);
 }
 
 // Books from different publishers, whose files are laid out differently
