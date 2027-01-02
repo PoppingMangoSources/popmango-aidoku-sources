@@ -513,3 +513,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 ## [2027-01-01] create | MangaTown and MangaHere
 
 - New pages for the reworked `en.mangatown` and the new `en.mangahere`. [[mangatown]], [[mangahere]]
+
+## [2027-01-02] create | MangaHome, mangafruit, ReiManga and MVLEMPYR
+
+- New pages for the three reworked sources and the new template. [[mangahome]], [[mangafruit]],
+  [[reimanga]], [[mvlempyr]]

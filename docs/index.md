@@ -31,7 +31,9 @@ traps found in them. It grows as work touches new areas.
 - Working on MangaPill: [[mangapill]]
 - Working on MangaKatana: [[mangakatana]]
 - Working on MangaTown: [[mangatown]]
-- Working on MangaHere: [[mangahere]]
+- Working on MangaHere: [[mangahere]]; MangaHome: [[mangahome]]
+- Working on ReiManga: [[reimanga]]; MVLEMPYR: [[mvlempyr]]
+- Working on MangaBerri, MangaCherri or MangaMikan: [[mangafruit]]
 - Working on MangaHub from upstream: [[mangahub]]
 - Working on Mangago: [[mangago]]
 - Working on Myth Toons or Ophelia Scans (the dante template): [[dante]]
@@ -82,6 +84,10 @@ _(none yet)_
 - [[mangakatana]] -- MangaKatana's legacy v4 key migration, throttle recovery, single-select status, tag normalization and inline reader scripts
 - [[mangatown]] -- MangaTown's home rows and their lists, search against directory, and the page-by-page reader
 - [[mangahere]] -- MangaHere's three hosts, age cookie, image referer, packed readers and withheld chapters
+- [[mangahome]] -- MangaHome's two readers, which filters the site ignores, and its home rows
+- [[mangafruit]] -- the template behind MangaBerri, MangaCherri and MangaMikan, and what differs per site
+- [[reimanga]] -- ReiManga's signed reader, packed image files and feeds without chapter ids
+- [[mvlempyr]] -- MVLEMPYR's whole-catalogue search, chapter tag ids and derived slugs
 
 ## decisions
 

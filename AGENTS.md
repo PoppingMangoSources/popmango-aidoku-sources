@@ -197,6 +197,10 @@ somewhere.
 | MangaKatana | [`docs/subsystems/mangakatana.md`](docs/subsystems/mangakatana.md) |
 | MangaTown | [`docs/subsystems/mangatown.md`](docs/subsystems/mangatown.md) |
 | MangaHere | [`docs/subsystems/mangahere.md`](docs/subsystems/mangahere.md) |
+| MangaHome | [`docs/subsystems/mangahome.md`](docs/subsystems/mangahome.md) |
+| MangaFruit template | [`docs/subsystems/mangafruit.md`](docs/subsystems/mangafruit.md) |
+| ReiManga | [`docs/subsystems/reimanga.md`](docs/subsystems/reimanga.md) |
+| MVLEMPYR | [`docs/subsystems/mvlempyr.md`](docs/subsystems/mvlempyr.md) |
 | Mangago | [`docs/subsystems/mangago.md`](docs/subsystems/mangago.md) |
 
 ---
@@ -284,15 +288,17 @@ commands to remember: `python3 scripts/ci-gates.py --base origin/main` for the o
 
 ## 12. Templates
 
-Twenty-three of them live in `templates/` upstream (counted 2026-11-24), for sites that share a
+Twenty-six of them live in `templates/` upstream (counted 2027-01-02), for sites that share a
 common engine or theme:
 
 `madara`, `wpcomics`, `gigaviewer`, `mangathemesia`, `iken`, `mangareader`,
 `libgroup`, `mangabox`, `liliana`, `guya`, `mmrcms`, `tukutema`, `ezmanhwa`,
 `pizzareader`, `madtheme`, `mangaworld`, `otakuovh`, `vinetheme`, `keyoapp`, `mangak`,
-`mangataro`, `zaimanhua`, `toonz`.
+`mangataro`, `zaimanhua`, `toonz`, `dante`,
+`obsidian`, `readnovelfull`.
 
-`dante` (Myth Toons and Ophelia Scans) is ours and not upstream yet.
+`dante` (Myth Toons and Ophelia Scans) merged in #1035. `mangafruit` (MangaBerri, MangaCherri and
+MangaMikan) is ours and not upstream yet.
 
 Every upstream template is kept in `templates/` for future sources (owner's call, 2026-11-22):
 `iken`, `mangataro`, `zaimanhua` and `toonz` (merged in #927 with Toonz, Toonx, LewdManhwa and
