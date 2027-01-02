@@ -908,6 +908,31 @@ fn live_illustrations_setting() {
 	assert_eq!(shown, hidden);
 }
 
+// Turned on, each volume is one chapter with its illustrations after it, and opens whole
+#[aidoku_test]
+fn live_whole_volumes_setting() {
+	let chapters = || {
+		update("The Mimosa Confessions", false, true)
+			.expect("chapters")
+			.chapters
+			.expect("chapters")
+	};
+	let split = chapters();
+	switch("wholeVolumes", true);
+	let whole = chapters();
+	switch("wholeVolumes", false);
+	let (pictures, volumes): (Vec<&Chapter>, Vec<&Chapter>) = whole
+		.iter()
+		.partition(|chapter| chapter.key.ends_with(".epub#illustrations"));
+	assert!(!volumes.is_empty() && volumes.len() == pictures.len());
+	assert!(split.len() > whole.len() * 3);
+	let volume = volumes.last().expect("a volume");
+	assert!(volume.key.ends_with(".epub"), "{}", volume.key);
+	let text = text("The Mimosa Confessions", &volume.key);
+	println!("{:?} {}", volume.title, text.len());
+	assert!(text.len() > 200_000);
+}
+
 // Books from different publishers, whose files are laid out differently
 #[aidoku_test]
 fn live_epub_layouts() {

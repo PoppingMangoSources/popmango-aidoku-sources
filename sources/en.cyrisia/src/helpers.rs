@@ -273,6 +273,7 @@ fn novel_chapters(series: &str, files: Vec<String>) -> Result<Vec<Chapter>> {
 	let is_alone = volumes.len() == 1;
 	let mut chapters = Vec::new();
 	let show_illustrations = settings::show_illustrations();
+	let whole_volumes = settings::whole_volumes();
 	for ((file, volume), (sections, is_illustrated)) in
 		volumes.into_iter().zip(epub::chapters(&addresses)?)
 	{
@@ -288,34 +289,33 @@ fn novel_chapters(series: &str, files: Vec<String>) -> Result<Vec<Chapter>> {
 			thumbnail: Some(cover_url(series, &file)),
 			..Default::default()
 		};
-		if sections.is_empty() {
-			let title = if name.is_empty() { series.into() } else { name };
-			chapters.push(chapter(file.clone(), title));
-			continue;
-		}
-		chapters.extend(sections.into_iter().map(|section| {
-			let title = [name.as_str(), &section.title]
+		let label = |section: &str| {
+			let title = [name.as_str(), section]
 				.into_iter()
 				.filter(|text| !text.is_empty())
 				.collect::<Vec<_>>()
 				.join(" - ");
-			chapter(
-				section.key(&file),
-				if title.is_empty() {
-					series.into()
-				} else {
-					title
-				},
-			)
-		}));
+			if title.is_empty() {
+				series.into()
+			} else {
+				title
+			}
+		};
+		if whole_volumes || sections.is_empty() {
+			chapters.push(chapter(file.clone(), label("")));
+		} else {
+			chapters.extend(
+				sections
+					.into_iter()
+					.map(|section| chapter(section.key(&file), label(&section.title))),
+			);
+		}
 		// Last, since pictures give the story away
 		if show_illustrations && is_illustrated {
-			let title = if name.is_empty() {
-				"Illustrations".into()
-			} else {
-				format!("{name} - Illustrations")
-			};
-			chapters.push(chapter(format!("{file}{ILLUSTRATIONS}"), title));
+			chapters.push(chapter(
+				format!("{file}{ILLUSTRATIONS}"),
+				label("Illustrations"),
+			));
 		}
 	}
 	Ok(chapters)

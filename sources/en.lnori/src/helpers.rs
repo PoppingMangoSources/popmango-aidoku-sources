@@ -1,4 +1,4 @@
-use crate::{BASE_URL, book};
+use crate::{BASE_URL, book, settings};
 use aidoku::{
 	Chapter, ContentRating, Manga, Result,
 	alloc::{String, Vec},
@@ -146,7 +146,7 @@ pub fn volumes(html: &Document, series_key: &str, series_title: &str) -> Vec<Cha
 // Each volume as the chapters its book lists, newest first like the volumes. The app skips chapters
 // that share a volume without a chapter number, as duplicates, so their titles name the volume instead.
 pub fn chapters(volumes: Vec<Chapter>) -> Result<Vec<Chapter>> {
-	if volumes.is_empty() {
+	if volumes.is_empty() || settings::whole_volumes() {
 		return Ok(volumes);
 	}
 	let requests = volumes

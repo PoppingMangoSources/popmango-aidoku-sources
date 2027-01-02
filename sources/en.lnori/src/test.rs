@@ -5,9 +5,13 @@ use crate::{
 };
 use aidoku::{
 	Chapter, ContentRating, DeepLinkHandler, DeepLinkResult, FilterValue, Home, HomeComponentValue,
-	Listing, ListingProvider, Manga, PageContent, Source,
+	Listing, ListingProvider, Manga, Page, PageContent, Source,
 	alloc::{String, Vec, string::ToString, vec},
-	imports::{html::Html, net::Request},
+	imports::{
+		defaults::{DefaultValue, defaults_set},
+		html::Html,
+		net::Request,
+	},
 	prelude::*,
 };
 use aidoku_test::aidoku_test;
@@ -19,6 +23,10 @@ fn search(query: Option<&str>, filters: Vec<FilterValue>) -> Vec<Manga> {
 		.get_search_manga_list(query.map(Into::into), 1, filters)
 		.expect("search failed")
 		.entries
+}
+
+fn switch(key: &str, value: bool) {
+	defaults_set(key, DefaultValue::Bool(value));
 }
 
 fn genres(names: &[&str]) -> FilterValue {
@@ -177,6 +185,71 @@ fn review_styled_text() {
 	assert_eq!(
 		markdown::parse(&html.select_first("div").unwrap()),
 		"**Prologue**\n\n**I** was *late*."
+	);
+}
+
+// Pictures join the chapter after them or close the last one, and a comic stays by itself
+#[aidoku_test]
+fn review_art_joins_a_chapter() {
+	let page = |id: &str, title: &str, rest: &str| {
+		(
+			format!(r##"<li><a href="#{id}">{title}</a></li>"##),
+			format!(
+				r#"<section class="chapter" id="{id}"><h2 class="chapter-title">{title}</h2>{rest}</section><hr class="chapter-separator">"#
+			),
+		)
+	};
+	let image =
+		|name: &str| format!(r#"<picture><img src="https://img.example/{name}.jpg"></picture>"#);
+	let (links, pages): (Vec<String>, Vec<String>) = [
+		page("p1", "Cover", &image("cover")),
+		page("p2", "Color Illustrations", &image("color")),
+		page("p3", "Table of Contents", "<p>List</p>"),
+		page("p4", "Map", &image("map")),
+		page("p5", "One", "<p>First</p>"),
+		page("p6", "Insert", &image("insert")),
+		page("p7", "one", "<p>Second</p>"),
+		page("p8", "Bonus Comic", &image("comic")),
+		page("p9", "Two", "<p>Third</p>"),
+		page("p10", "Bonus Art", &image("bonus")),
+	]
+	.into_iter()
+	.unzip();
+	let html = format!(
+		r#"<nav id="toc-list"><ul>{}</ul></nav><article class="content-body">{}</article>"#,
+		links.concat(),
+		pages.concat()
+	);
+	let listed: Vec<(String, String)> = book::sections(&html)
+		.into_iter()
+		.map(|section| (section.id, section.title))
+		.collect();
+	assert_eq!(
+		listed
+			.iter()
+			.map(|(id, title)| (id.as_str(), title.as_str()))
+			.collect::<Vec<_>>(),
+		[("p5", "One"), ("p8", "Bonus Comic"), ("p9", "Two")]
+	);
+	let text = |id: &str| match &book::pages(&html, Some(id)).unwrap()[..] {
+		[
+			Page {
+				content: PageContent::Text(text),
+				..
+			},
+		] => text
+			.replace("\n\n---", "")
+			.replace("https://img.example/", ""),
+		_ => panic!("{id} isn't text"),
+	};
+	assert_eq!(
+		text("p5"),
+		"![](color.jpg)\n\n![](map.jpg)\n\nFirst\n\n![](insert.jpg)\n\nSecond"
+	);
+	assert_eq!(text("p9"), "Third\n\n![](bonus.jpg)");
+	let comic = book::pages(&html, Some("p8")).unwrap();
+	assert!(
+		matches!(&comic[..], [Page { content: PageContent::Url(url, _), .. }] if url.ends_with("comic.jpg"))
 	);
 }
 
@@ -444,7 +517,7 @@ fn live_details() {
 	assert!(chapters.len() > 500);
 	assert_eq!(
 		chapters.last().unwrap().title.as_deref(),
-		Some("Volume 1, Part 1: Daughter of a Soldier - Color Illustrations")
+		Some("Volume 1, Part 1: Daughter of a Soldier - Prologue")
 	);
 	assert!(
 		chapters
@@ -505,9 +578,8 @@ fn live_volume_chapters() {
 	titles.reverse();
 	println!("{}\n{:#?}", titles.len(), &titles[..20]);
 	assert_eq!(
-		titles[..4],
+		titles[..3],
 		[
-			"Volume 1 - Color Inserts",
 			"Volume 1 - Prologue",
 			"Volume 1 - Chapter 1: Is This Another World?",
 			"Volume 1 - Chapter 2: The Creeped-Out Maid",
@@ -533,11 +605,41 @@ fn live_volume_chapters() {
 		panic!("the prologue isn't text");
 	};
 	println!("{}", text.chars().take(300).collect::<String>());
-	assert!(text.starts_with("**Prologue**\n\n**I** was a thirty-four-year-old"));
+	// The color inserts come first
+	let (pictures, text) = text.split_once("**Prologue**\n\n").unwrap();
+	assert!(pictures.matches("![](https://img.").count() > 3);
+	assert!(text.starts_with("**I** was a thirty-four-year-old"));
 	assert!(!text.contains("Is This Another World"));
-	let pictures = read(key("Volume 1 - Color Inserts"));
-	assert!(pictures.len() > 3);
-	assert!(pictures.iter().all(
+
+	// A switch lists the volumes themselves, which open whole
+	switch("wholeVolumes", true);
+	let volumes = update("3336/mushoku-tensei-jobless-reincarnation", false, true)
+		.unwrap()
+		.chapters
+		.unwrap();
+	switch("wholeVolumes", false);
+	assert!(volumes.len() < 40 && volumes.iter().all(|volume| volume.volume_number.is_some()));
+	let pages = read(&volumes.last().unwrap().key);
+	assert!(
+		matches!(&pages[..], [Page { content: PageContent::Text(text), .. }] if text.len() > 200_000)
+	);
+}
+
+// A comic in a book stays a chapter, and opens in the comic reader
+#[aidoku_test]
+fn live_comic_in_a_book() {
+	let html = Request::get(format!(
+		"{BASE_URL}/book/28766/sasaki-and-miyano-firstyears-vol-1"
+	))
+	.unwrap()
+	.string()
+	.unwrap();
+	let sections = book::sections(&html);
+	let comic = sections.last().unwrap();
+	assert!(comic.title.starts_with("Bonus Comic"), "{}", comic.title);
+	let pages = book::pages(&html, Some(&comic.id)).unwrap();
+	assert!(pages.len() > 1);
+	assert!(pages.iter().all(
 		|page| matches!(&page.content, PageContent::Url(url, _) if url.starts_with("https://img."))
 	));
 }
@@ -604,7 +706,7 @@ fn live_pages() {
 	);
 }
 
-fn read(key: &str) -> Vec<aidoku::Page> {
+fn read(key: &str) -> Vec<Page> {
 	LNori::new()
 		.get_page_list(
 			Manga::default(),

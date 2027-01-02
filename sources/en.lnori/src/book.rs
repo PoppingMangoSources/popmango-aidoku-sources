@@ -4,6 +4,7 @@ use aidoku::{
 	imports::html::Html,
 	prelude::*,
 };
+use core::mem::take;
 
 use crate::markdown;
 
@@ -23,10 +24,28 @@ const FRONT_MATTER_SIZE: usize = 20_000;
 pub struct Section<'a> {
 	pub id: String,
 	pub title: String,
-	html: &'a str,
+	// Its pages and the pictures listed beside it
+	html: Vec<&'a str>,
 	// Which part this is when the chapter is long, and of how many
 	part: usize,
 	count: usize,
+}
+
+// Whether there is nothing to read but the heading the site adds
+fn is_pictures(html: &str) -> bool {
+	html.contains("<img")
+		&& html.split('<').skip(1).all(|tag| {
+			tag.starts_with(r#"h2 class="chapter-title""#)
+				|| tag
+					.split_once('>')
+					.is_none_or(|(_, text)| text.trim().is_empty())
+		})
+}
+
+// Color inserts, maps and bonus art, but not a comic, which is a chapter of its own
+fn is_art(title: &str, html: &str) -> bool {
+	let title = title.to_lowercase();
+	!title.contains("comic") && !title.contains("manga") && is_pictures(html)
 }
 
 // A book is one long page, and only its short list of contents is parsed here
@@ -53,7 +72,7 @@ pub fn sections(html: &str) -> Vec<Section<'_>> {
 		.collect();
 	// Headings inside a chapter point at its start, and this stable sort keeps the first to name it
 	starts.sort_by_key(|(start, ..)| *start);
-	starts.dedup_by(|next, chapter| next.0 == chapter.0 || next.2.eq_ignore_ascii_case(&chapter.2));
+	starts.dedup_by_key(|(start, ..)| *start);
 	// A cover can come before the first one
 	if let Some((start, ..)) = starts.first_mut() {
 		*start = html.find(r#"<section class="chapter""#).unwrap_or(*start);
@@ -64,15 +83,33 @@ pub fn sections(html: &str) -> Vec<Section<'_>> {
 		.map(|(start, ..)| *start)
 		.chain([end])
 		.collect();
-	starts
+	let mut chapters: Vec<(String, String, Vec<&str>)> = Vec::new();
+	// Art opens the chapter after it, and closes the last one when none follows
+	let mut art = Vec::new();
+	for ((start, id, title), end) in starts.into_iter().zip(ends) {
+		let html = html.get(start..end).unwrap_or_default();
+		if html.len() <= FRONT_MATTER_SIZE && FRONT_MATTER.contains(&title.to_lowercase().as_str())
+		{
+			continue;
+		}
+		art.push(html);
+		if is_art(&title, html) {
+			continue;
+		}
+		match chapters.last_mut() {
+			// The app skips a chapter titled like the one before it
+			Some((_, last, pages)) if last.eq_ignore_ascii_case(&title) => pages.append(&mut art),
+			_ => chapters.push((id, title, take(&mut art))),
+		}
+	}
+	if let Some((.., pages)) = chapters.last_mut() {
+		pages.append(&mut art);
+	}
+	chapters
 		.into_iter()
-		.zip(ends)
-		.map(|((start, id, title), end)| (id, title, html.get(start..end).unwrap_or_default()))
-		.filter(|(_, title, html)| {
-			html.len() > FRONT_MATTER_SIZE || !FRONT_MATTER.contains(&title.to_lowercase().as_str())
-		})
 		.flat_map(|(id, title, html)| {
-			let count = html.len().div_ceil(CHAPTER_SIZE).max(1);
+			let size: usize = html.iter().map(|pages| pages.len()).sum();
+			let count = size.div_ceil(CHAPTER_SIZE).max(1);
 			(1..=count).map(move |part| Section {
 				id: if part == 1 {
 					id.clone()
@@ -84,7 +121,7 @@ pub fn sections(html: &str) -> Vec<Section<'_>> {
 				} else {
 					format!("{title} (Part {part})")
 				},
-				html,
+				html: html.clone(),
 				part,
 				count,
 			})
@@ -99,15 +136,21 @@ pub fn pages(html: &str, id: Option<&str>) -> Result<Vec<Page>> {
 	if id.is_some() && section.is_none() {
 		bail!("LNori no longer lists this chapter");
 	}
-	let content = match section {
-		Some(section) => Html::parse(section.html)?.select_first("body"),
-		None => Html::parse(html)?.select_first(".content-body"),
+	let html = match section {
+		Some(section) => Some(section.html.concat()),
+		None => html.split_once("<article").and_then(|(_, rest)| {
+			let (_, body) = rest.split_once('>')?;
+			Some(body.rsplit_once("</article>")?.0.into())
+		}),
 	};
-	let Some(content) = content else {
+	let Some((html, content)) = html.and_then(|html| {
+		let content = Html::parse(&html).ok()?.select_first("body")?;
+		Some((html, content))
+	}) else {
 		bail!("LNori has no text for this volume");
 	};
-	if content.text().is_none_or(|text| text.is_empty()) {
-		// Color inserts and galleries are pictures alone, and open in the comic reader
+	if is_pictures(&html) {
+		// These open in the comic reader
 		return Ok(content
 			.select("img")
 			.into_iter()

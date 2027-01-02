@@ -13,6 +13,7 @@ mod helpers;
 mod home;
 mod markdown;
 mod models;
+mod settings;
 #[cfg(test)]
 mod test;
 

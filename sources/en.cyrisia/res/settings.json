@@ -53,7 +53,7 @@
 	{
 		"type": "group",
 		"title": "Experimental",
-		"footer": "Refresh a series after changing this.",
+		"footer": "Refresh a series after changing these. A whole volume can be too long for the Scroll reader and may close the app, so read it in the Paged one.",
 		"items": [
 			{
 				"type": "switch",
@@ -61,6 +61,13 @@
 				"title": "Show Illustrations",
 				"subtitle": "Add a chapter with every picture to the end of each light novel volume.",
 				"default": true
+			},
+			{
+				"type": "switch",
+				"key": "wholeVolumes",
+				"title": "Whole Volumes",
+				"subtitle": "List each light novel volume as one chapter instead of splitting it.",
+				"default": false
 			}
 		]
 	}
