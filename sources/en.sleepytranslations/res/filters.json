@@ -1,0 +1,179 @@
+[
+	{
+		"type": "sort",
+		"id": "m_orderby",
+		"title": "Order by",
+		"canAscend": false,
+		"options": [
+			"Relevance",
+			"Latest",
+			"A-Z",
+			"Rating",
+			"Trending",
+			"Most Views",
+			"New"
+		]
+	},
+	{
+		"type": "multi-select",
+		"id": "status[]",
+		"title": "Status",
+		"canExclude": false,
+		"options": [
+			"Ongoing",
+			"Completed",
+			"Canceled",
+			"On Hold",
+			"Upcoming"
+		],
+		"ids": [
+			"on-going",
+			"end",
+			"canceled",
+			"on-hold",
+			"upcoming"
+		]
+	},
+	{
+		"type": "select",
+		"id": "adult",
+		"title": "Adult content",
+		"hideFromHeader": true,
+		"options": [
+			"Default",
+			"All",
+			"None adult content",
+			"Only adult content"
+		],
+		"ids": [
+			"",
+			"all",
+			"0",
+			"1"
+		]
+	},
+	{
+		"type": "select",
+		"id": "op",
+		"title": "Genres condition",
+		"hideFromHeader": true,
+		"options": [
+			"OR (having one of selected genres)",
+			"AND (having all selected genres)"
+		],
+		"ids": [
+			"",
+			"1"
+		]
+	},
+	{
+		"type": "text",
+		"id": "author",
+		"title": "Author",
+		"placeholder": "Author",
+		"hideFromHeader": true
+	},
+	{
+		"type": "text",
+		"id": "artist",
+		"title": "Artist",
+		"placeholder": "Artist",
+		"hideFromHeader": true
+	},
+	{
+		"type": "text",
+		"id": "release",
+		"title": "Year of Released",
+		"placeholder": "Year",
+		"hideFromHeader": true
+	},
+	{
+		"type": "multi-select",
+		"id": "genre[]",
+		"title": "Genres",
+		"isGenre": true,
+		"canExclude": false,
+		"options": [
+			"Action",
+			"Adventure",
+			"Angst",
+			"Child Protagonist",
+			"Comedy",
+			"Concubine/s",
+			"Demons",
+			"Drama",
+			"Fantasy",
+			"Gender Bender",
+			"Harem",
+			"Historical",
+			"Horror",
+			"Isekai",
+			"Josei",
+			"Magic",
+			"Martial Arts",
+			"Matriarchy",
+			"Mature",
+			"Modern",
+			"Mystery",
+			"Palace",
+			"Politics",
+			"Psychological",
+			"Reincarnation",
+			"Reverse Harem",
+			"Romance",
+			"School Life",
+			"Sci-Fi",
+			"Shoujo",
+			"Shounen",
+			"Slice of Life",
+			"Smut",
+			"Strong Female Lead",
+			"Supernatural",
+			"System",
+			"Tragedy",
+			"Transmigration",
+			"Yaoi"
+		],
+		"ids": [
+			"action",
+			"adventure",
+			"angst",
+			"child-protagonist",
+			"comedy",
+			"concubine-s",
+			"demons",
+			"drama",
+			"fantasy",
+			"gender-bender",
+			"harem",
+			"historical",
+			"horror",
+			"isekai",
+			"josei",
+			"magic",
+			"martialarts",
+			"matriarchy",
+			"mature",
+			"modern",
+			"mystery",
+			"palace",
+			"politics",
+			"psychological",
+			"reincarnation",
+			"reverse-harem",
+			"romance",
+			"schoollife",
+			"scifi",
+			"shoujo",
+			"shounen",
+			"sliceoflife",
+			"smut",
+			"strong-female-lead",
+			"supernatural",
+			"system",
+			"tragedy",
+			"transmigration",
+			"yaoi"
+		]
+	}
+]
