@@ -1,0 +1,208 @@
+#![no_std]
+use aidoku::{
+	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, Listing, ListingProvider, Manga,
+	MangaPageResult, Page, Result, Source,
+	alloc::{String, Vec, vec},
+	helpers::uri::QueryParameters,
+	imports::net::Request,
+	prelude::*,
+};
+use core::cell::RefCell;
+
+mod epub;
+mod helpers;
+mod home;
+mod markdown;
+mod models;
+mod settings;
+#[cfg(test)]
+mod test;
+
+use epub::Book;
+use helpers::{Section, catalog_query};
+use models::{BookDetails, CatalogResponse, Series};
+
+const BASE_URL: &str = "https://bunkobon.moe";
+const PAGE_SIZE: i32 = 40;
+
+struct Bunkobon {
+	// The last volume opened. The site sends only whole books and limits how often, and its
+	// parts and pictures are all in one.
+	book: RefCell<Option<(String, Vec<u8>)>>,
+}
+
+impl Source for Bunkobon {
+	fn new() -> Self {
+		Self {
+			book: RefCell::default(),
+		}
+	}
+
+	fn get_search_manga_list(
+		&self,
+		query: Option<String>,
+		page: i32,
+		filters: Vec<FilterValue>,
+	) -> Result<MangaPageResult> {
+		let mut qs = QueryParameters::new();
+		let mut sort = "popular";
+		let mut categories = settings::categories();
+		let mut show_mature = settings::show_mature();
+		for filter in filters {
+			match filter {
+				FilterValue::Sort { index, .. } => {
+					sort = match index {
+						1 => "trending",
+						2 => "newest",
+						3 => "oldest",
+						4 => "az",
+						_ => "popular",
+					};
+				}
+				FilterValue::MultiSelect {
+					id,
+					included,
+					excluded,
+				} => {
+					if id == "category" {
+						// Excluding alone narrows the categories from the settings
+						if !included.is_empty() {
+							categories = included;
+						}
+						categories.retain(|category| !excluded.contains(category));
+						continue;
+					}
+					show_mature |= included.iter().any(|genre| genre == "hentai");
+					for value in included {
+						qs.push(&id, Some(&value));
+					}
+					for value in excluded {
+						qs.push(&format!("exclude_{id}"), Some(&value));
+					}
+				}
+				_ => {}
+			}
+		}
+		if categories.is_empty() {
+			return Ok(MangaPageResult::default());
+		}
+		if query.is_some() {
+			qs.push("q", query.as_deref());
+		}
+		let offset = (page - 1) * PAGE_SIZE;
+		qs.push("offset", Some(&format!("{offset}")));
+		catalog_query(&mut qs, sort, &categories, show_mature);
+
+		let response: CatalogResponse =
+			Request::get(format!("{BASE_URL}/api/catalog?{qs}"))?.json_owned()?;
+		let label_editions = settings::label_editions();
+		Ok(MangaPageResult {
+			has_next_page: offset + PAGE_SIZE < response.total,
+			entries: response
+				.items
+				.into_iter()
+				.map(|item| item.into_manga(label_editions))
+				.collect(),
+		})
+	}
+
+	fn get_manga_update(
+		&self,
+		mut manga: Manga,
+		needs_details: bool,
+		needs_chapters: bool,
+	) -> Result<Manga> {
+		let Some((id, category)) = manga.key.split_once('/') else {
+			bail!("This isn't a Bunkobon series");
+		};
+		let mut series: Series =
+			Request::get(format!("{BASE_URL}/api/series?id={id}&lang={category}"))?.json_owned()?;
+		let chapters = needs_chapters.then(|| series.take_chapters(category));
+		if needs_details {
+			manga = series.into_manga(category, settings::label_editions());
+		}
+		manga.chapters = chapters;
+		Ok(manga)
+	}
+
+	fn get_page_list(&self, manga: Manga, chapter: Chapter) -> Result<Vec<Page>> {
+		let Some((_, category)) = manga.key.split_once('/') else {
+			bail!("This isn't a Bunkobon series");
+		};
+		let (id, section) = Section::from_key(&chapter.key);
+		let url = format!("{BASE_URL}/api/reader-epub?id={id}&lang={category}");
+		let is_open = self
+			.book
+			.borrow()
+			.as_ref()
+			.is_some_and(|(open, _)| *open == url);
+		if !is_open {
+			// Emptied first, so that two volumes are never in memory together
+			self.book.take();
+			let data = helpers::download(&url)?;
+			self.book.replace(Some((url, data)));
+		}
+		let book = self.book.borrow();
+		let Some(book) = book.as_ref().and_then(|(_, data)| Book::new(data)) else {
+			bail!("This volume isn't a readable EPUB");
+		};
+		match section {
+			Section::Illustrations => book.illustrations(),
+			Section::Part(part, count) => book.pages(part, count),
+		}
+	}
+}
+
+impl ListingProvider for Bunkobon {
+	fn get_manga_list(&self, listing: Listing, page: i32) -> Result<MangaPageResult> {
+		let filter = if listing.id == "trending" {
+			FilterValue::Sort {
+				id: "sort".into(),
+				index: 1,
+				ascending: false,
+			}
+		} else {
+			FilterValue::MultiSelect {
+				id: "category".into(),
+				included: vec![listing.id],
+				excluded: Vec::new(),
+			}
+		};
+		self.get_search_manga_list(None, page, vec![filter])
+	}
+}
+
+impl DeepLinkHandler for Bunkobon {
+	fn handle_deep_link(&self, url: String) -> Result<Option<DeepLinkResult>> {
+		let Some(path) = url.strip_prefix(BASE_URL) else {
+			return Ok(None);
+		};
+		let mut segments = path
+			.split(['?', '#'])
+			.next()
+			.unwrap_or_default()
+			.split('/')
+			.filter(|segment| !segment.is_empty());
+		let (Some(kind), Some(id)) = (segments.next(), segments.next()) else {
+			return Ok(None);
+		};
+		let category = segments.next().unwrap_or("en");
+		Ok(match kind {
+			"series" => Some(DeepLinkResult::Manga {
+				key: format!("{id}/{category}"),
+			}),
+			"book" => {
+				let book: BookDetails =
+					Request::get(format!("{BASE_URL}/api/books?id={id}&lang={category}"))?
+						.json_owned()?;
+				Some(DeepLinkResult::Chapter {
+					manga_key: format!("{}/{category}", book.series.id),
+					key: Section::first().key(id),
+				})
+			}
+			_ => None,
+		})
+	}
+}
+
+register_source!(Bunkobon, Home, ListingProvider, DeepLinkHandler);
