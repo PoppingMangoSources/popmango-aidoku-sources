@@ -13,7 +13,7 @@ sources:
   - code: sources/en.cyrisia/src/auth.rs
   - code: sources/en.cyrisia/src/test.rs
   - ext: https://cyrisia.com
-verified_at: 71a0ce9
+verified_at: 5743a03
 ---
 
 Comics, web novels and light novels (about 75,000 series) behind a JSON API, with no bot protection.
@@ -91,8 +91,16 @@ Publishers make headings and drop caps bold with inline styles or stylesheet cla
 tags, so `markdown.rs` reads both.
 
 Illustrations inside the text are left out. The app can't show them there: they have no address of their
-own, and its text reader doesn't draw `data:` images. Sections that are only pictures, such as color
-inserts, open as image pages unpacked from the book.
+own, and its text reader doesn't draw `data:` images. They are gathered in an "Illustrations" chapter at
+the end of each volume instead (`showIllustrations`, on by default, under Experimental). Pictures under
+20 KB are logos and scene breaks and are skipped there. Sections that are only pictures, such as color
+inserts, open as image pages, and stay listed with the switch off because a list can't tell them apart.
+
+Picture pages download only when shown: each asks for its own stretch of the book by `Range`, and
+`PageImageProcessor` unpacks it.
+
+> ⚠️ The app caches page pictures by address alone, and every picture of a volume shares one address. Each
+> page adds `?picture=START`, which the site ignores, so they don't all show the first one.
 
 ## Sign-in
 
@@ -101,5 +109,5 @@ itself. Nothing tested so far needs an account.
 
 > ⚠️ The test runner has no cookie jar, so a login there always answers `csrf_required`.
 
-Not checked in the app yet: the split chapters in both text reader styles, the picture sections, a
+Not checked in the app yet: the split chapters in both text reader styles, the picture pages, a
 successful sign-in and the dates on Latest Updates.

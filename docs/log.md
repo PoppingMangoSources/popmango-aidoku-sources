@@ -539,3 +539,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 - Volumes split into chapters after an in-app crash, volume order, empty library answers and bold text. [[cyrisia]]
 - The same crash is likely with LNori's whole volumes. [[lnori]]
 - How the app draws text chapters and skips duplicates is in the host reference.
+
+## [2027-01-02] update | Cyrisia v3 and LNori v2
+
+- An Illustrations chapter per volume behind a switch, with pictures downloaded one at a time. [[cyrisia]]
+- Volumes split into the chapters of their own contents, styled text and lost spaces kept. [[lnori]]
