@@ -1,0 +1,13 @@
+{
+	"info": {
+		"id": "en.pandatranslations",
+		"name": "Panda Translations",
+		"version": 1,
+		"url": "https://panda-translations.com",
+		"contentRating": 1,
+		"languages": [
+			"en"
+		],
+		"minAppVersion": "0.8.3"
+	}
+}

@@ -1,0 +1,128 @@
+[
+	{
+		"type": "sort",
+		"id": "order",
+		"canAscend": false,
+		"options": [
+			"Default",
+			"A-Z",
+			"Z-A",
+			"Latest Update",
+			"Latest Added",
+			"Popular",
+			"Rating"
+		]
+	},
+	{
+		"type": "select",
+		"id": "status",
+		"title": "Status",
+		"options": [
+			"All",
+			"Ongoing",
+			"Hiatus",
+			"Completed"
+		],
+		"ids": [
+			"",
+			"ongoing",
+			"hiatus",
+			"completed"
+		]
+	},
+	{
+		"type": "multi-select",
+		"id": "type[]",
+		"title": "Type",
+		"canExclude": false,
+		"options": [
+			"Audio Novel",
+			"Chinese Novel",
+			"Published Novel (CN)",
+			"Web Novel"
+		],
+		"ids": [
+			"audio-novel",
+			"chinese-novel",
+			"published-novel-cn",
+			"web-novel"
+		]
+	},
+	{
+		"type": "multi-select",
+		"id": "genre[]",
+		"title": "Genres",
+		"isGenre": true,
+		"canExclude": false,
+		"options": [
+			"ABO",
+			"Action",
+			"Adult",
+			"Adventure",
+			"Apocalypse",
+			"BL",
+			"Comedy",
+			"Cultivation",
+			"Drama",
+			"Entertainment",
+			"Fantasy",
+			"Game World",
+			"Historical",
+			"Historical-Era Fiction",
+			"Infinite World",
+			"Interstellar",
+			"Mature",
+			"Mecha",
+			"Modern",
+			"Modern Fantasy",
+			"Mystery",
+			"Psychological",
+			"Romance",
+			"School Life",
+			"Sci-fi",
+			"Shounen Ai",
+			"Slice of Life",
+			"Smut",
+			"Sports",
+			"Supernatural",
+			"Tragedy",
+			"Transmigration",
+			"Yaoi"
+		],
+		"ids": [
+			"abo",
+			"action",
+			"adult",
+			"adventure",
+			"apocalypse",
+			"bl",
+			"comedy",
+			"cultivation",
+			"drama",
+			"entertainment",
+			"fantasy",
+			"game-world",
+			"historical",
+			"historical-era-fiction",
+			"infinite-world",
+			"interstellar",
+			"mature",
+			"mecha",
+			"modern",
+			"modern-fantasy",
+			"mystery",
+			"psychological",
+			"romance",
+			"school-life",
+			"sci-fi",
+			"shounen-ai",
+			"slice-of-life",
+			"smut",
+			"sports",
+			"supernatural",
+			"tragedy",
+			"transmigration",
+			"yaoi"
+		]
+	}
+]
