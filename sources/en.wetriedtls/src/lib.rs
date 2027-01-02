@@ -75,7 +75,7 @@ impl Source for WeTriedTls {
 		}
 		qs.push_encoded("page", Some(&page.to_string()));
 		qs.push_encoded("perPage", Some("20"));
-		helpers::page_result(&format!("/query?{qs}"), page)
+		helpers::browse_page(&format!("/query?{qs}"), page)
 	}
 
 	fn get_manga_update(
@@ -114,7 +114,7 @@ impl ListingProvider for WeTriedTls {
 		}
 		qs.push_encoded("page", Some(&page.to_string()));
 		qs.push_encoded("perPage", Some("24"));
-		helpers::page_result(&format!("/latest?{qs}"), page)
+		helpers::browse_page(&format!("/latest?{qs}"), page)
 	}
 }
 
@@ -125,7 +125,7 @@ impl PageImageProcessor for WeTriedTls {
 		context: Option<PageContext>,
 	) -> Result<ImageRef> {
 		Ok(match context.as_ref().and_then(Tiles::from_context) {
-			Some(tiles) => tiles.restore(&response.image),
+			Some(tiles) => tiles.unscramble(&response.image),
 			None => response.image,
 		})
 	}

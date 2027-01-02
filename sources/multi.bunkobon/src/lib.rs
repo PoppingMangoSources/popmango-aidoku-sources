@@ -26,8 +26,7 @@ const BASE_URL: &str = "https://bunkobon.moe";
 const PAGE_SIZE: i32 = 40;
 
 struct Bunkobon {
-	// The last two volumes opened. The site sends only whole books and limits how often, and the
-	// app opens the next volume while the last one's pictures are still loading.
+	// Two volumes, since the app opens the next while the last one's pictures still load
 	books: RefCell<Vec<(String, Vec<u8>)>>,
 }
 
@@ -35,7 +34,7 @@ impl Bunkobon {
 	fn read_book<T>(&self, url: &str, read: impl FnOnce(Book) -> Result<T>) -> Result<T> {
 		let is_open = self.books.borrow().iter().any(|(open, _)| open == url);
 		if !is_open {
-			// Emptied first, so that three volumes are never in memory together
+			// Three volumes are never in memory together
 			self.books.borrow_mut().truncate(1);
 			let data = helpers::download(url)?;
 			self.books.borrow_mut().insert(0, (url.into(), data));
@@ -218,7 +217,7 @@ impl DeepLinkHandler for Bunkobon {
 						.json_owned()?;
 				Some(DeepLinkResult::Chapter {
 					manga_key: format!("{}/{category}", book.series.id),
-					key: Section::first().key(id),
+					key: Section::all()[0].key(id),
 				})
 			}
 			_ => None,

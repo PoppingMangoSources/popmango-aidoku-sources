@@ -5,8 +5,8 @@ use aidoku::{
 };
 use core::mem::take;
 
-// Whether these declarations are bold, and whether they are italic
-fn emphasis(style: &str) -> (bool, bool) {
+// Whether the style is bold, and whether it is italic
+fn css_emphasis(style: &str) -> (bool, bool) {
 	let has = |name: &str, values: &[&str]| {
 		style.split(';').any(|declaration| {
 			declaration
@@ -23,23 +23,22 @@ fn emphasis(style: &str) -> (bool, bool) {
 	)
 }
 
-// One escaped paragraph per line. The app's Markdown renderer overflows its stack past a few
-// hundred inline nodes in one paragraph, and every escape is a node, so only syntax is escaped.
+// The app crashes on a paragraph of hundreds of nodes, so each line is one and few are escaped
 #[derive(Default)]
 struct Markdown {
 	paragraphs: Vec<String>,
 	line: String,
-	// Bold and italic markers open here; a line writes them before its first character.
+	// Markers a line writes before its first character
 	open: Vec<&'static str>,
-	// Where the markers this line has written begin
+	// Where this line's markers begin
 	written: Vec<usize>,
-	// A marker that closed with nothing after it, which reopening continues ("**A****B**" isn't bold).
+	// Reopening continues this one, since "**A****B**" isn't bold
 	just_closed: Option<(&'static str, usize)>,
 }
 
 impl Markdown {
 	// "**Note:**Text" isn't bold, so the punctuation goes outside when a letter follows
-	fn settle(&mut self, marker: &str, start: usize) {
+	fn trim_emphasis(&mut self, marker: &str, start: usize) {
 		let end = self.line.len() - marker.len();
 		let inner = self.line[..end]
 			.trim_end_matches(|c: char| !c.is_alphanumeric())
@@ -61,7 +60,7 @@ impl Markdown {
 				self.end_line();
 				continue;
 			}
-			// Spaces stay outside markers, since "** word**" isn't bold
+			// "** word**" isn't bold
 			if c.is_whitespace() {
 				if !self.line.is_empty() {
 					self.line.push(c);
@@ -84,9 +83,9 @@ impl Markdown {
 			if let Some((marker, start)) = self.just_closed.take()
 				&& c.is_alphanumeric()
 			{
-				self.settle(marker, start);
+				self.trim_emphasis(marker, start);
 			}
-			// "-", "#" or "1." at the start would begin a list or heading.
+			// "-", "#" or "1." would begin a list or heading
 			let block = (self.line.is_empty() && matches!(c, '#' | '-' | '+' | '='))
 				|| (matches!(c, '.' | ')')
 					&& !self.line.is_empty()
@@ -102,11 +101,7 @@ impl Markdown {
 		}
 	}
 
-	fn emphasis(&mut self, marker: &'static str, element: &Element) {
-		self.wrap(marker, |markdown| markdown.element(element));
-	}
-
-	fn wrap(&mut self, marker: &'static str, content: impl FnOnce(&mut Self)) {
+	fn emphasis(&mut self, marker: &'static str, content: impl FnOnce(&mut Self)) {
 		// Nesting the same emphasis would print its markers
 		if self.open.contains(&marker) {
 			content(self);
@@ -137,7 +132,7 @@ impl Markdown {
 		}
 	}
 
-	// Text comes from child_nodes and tags from children, whose elements the test runner can name.
+	// Only child_nodes has the text, and only children have tag names in the test runner
 	fn element(&mut self, element: &Element) {
 		let mut children = element.children();
 		for node in element.child_nodes() {
@@ -194,7 +189,7 @@ impl Markdown {
 						.push(format!("> {}", quote.paragraphs.join("\n>\n> ")));
 				}
 			}
-			// Footnotes are numbered by their place in the list, and the text points at the number
+			// The text refers to footnotes by number
 			"ol" => {
 				for (index, item) in child.children().enumerate() {
 					self.end_line();
@@ -212,16 +207,16 @@ impl Markdown {
 		}
 	}
 
-	// Some bold and italic text is styled instead of tagged
+	// Some bold and italic text is styled, not tagged
 	fn styled(&mut self, tag: &str, element: &Element) {
-		let (mut bold, mut italic) = emphasis(&element.attr("style").unwrap_or_default());
+		let (mut bold, mut italic) = css_emphasis(&element.attr("style").unwrap_or_default());
 		// Headings are bold already
 		bold = matches!(tag, "strong" | "b") || (bold && !tag.starts_with('h'));
 		italic |= matches!(tag, "em" | "i");
 		match (bold, italic) {
-			(true, true) => self.wrap("**", |markdown| markdown.emphasis("*", element)),
-			(true, false) => self.emphasis("**", element),
-			(false, true) => self.emphasis("*", element),
+			(true, true) => self.emphasis("**", |m| m.emphasis("*", |m| m.element(element))),
+			(true, false) => self.emphasis("**", |m| m.element(element)),
+			(false, true) => self.emphasis("*", |m| m.element(element)),
 			_ => self.element(element),
 		}
 	}

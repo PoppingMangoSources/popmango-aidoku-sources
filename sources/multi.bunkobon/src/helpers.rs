@@ -7,30 +7,21 @@ use aidoku::{
 	prelude::*,
 };
 
-// The app's Scroll reader draws a whole chapter at once and runs out of memory at a volume's
-// length. Only the book says how long it is, so every volume is cut into as many parts.
+// The app runs out of memory on a whole volume, and only the book says how long it is
 const PARTS: usize = 5;
-// The site allows five books at once and then another every ten seconds
+// The site allows five books at once, then one every ten seconds
 const MAX_WAIT: i32 = 10;
 
-// What a row of the chapter list shows of its volume
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Section {
-	// One part of its text, and how many there are
+	// Which part, and of how many
 	Part(usize, usize),
 	Illustrations,
 }
 
 impl Section {
-	// What opens for a link to the volume
-	pub fn first() -> Self {
-		Self::Part(1, if settings::whole_volumes() { 1 } else { PARTS })
-	}
-
 	pub fn all() -> Vec<Self> {
-		let Self::Part(_, count) = Self::first() else {
-			return Vec::new();
-		};
+		let count = if settings::whole_volumes() { 1 } else { PARTS };
 		let mut sections: Vec<Self> = (1..=count).map(|part| Self::Part(part, count)).collect();
 		// Last, since pictures give the story away
 		if settings::show_illustrations() {
@@ -66,7 +57,6 @@ impl Section {
 	}
 }
 
-// What every request for the catalog sends. It takes one category or all but some.
 pub fn catalog_query(
 	qs: &mut QueryParameters,
 	sort: &str,
@@ -131,8 +121,8 @@ pub fn release_day(date: u32) -> String {
 	format!("{}-{:02}-{day:02}", date / 10_000, date / 100 % 100)
 }
 
-// The site writes its genres and tags in lowercase
-pub fn label(name: &str) -> String {
+// Genres and tags are lowercase on the site
+pub fn title_case(name: &str) -> String {
 	name.split(' ')
 		.map(|word| {
 			if ["lgbtq", "op", "pov", "rpg", "vrmmo"].contains(&word) {

@@ -1,3 +1,4 @@
+use crate::markdown;
 use aidoku::{
 	Page, PageContent, Result,
 	alloc::{String, Vec, vec},
@@ -6,11 +7,9 @@ use aidoku::{
 };
 use core::mem::take;
 
-use crate::markdown;
-
-// The app draws a whole chapter at once and runs out of memory at a volume's length
+// The app draws a whole chapter at once and runs out of memory on a volume
 const CHAPTER_SIZE: usize = 120_000;
-// Listed in a book's contents without being part of its story, unless they hold more
+// Left out unless they hold more than this size
 const FRONT_MATTER: [&str; 5] = [
 	"contents",
 	"copyrights and credits",
@@ -20,18 +19,17 @@ const FRONT_MATTER: [&str; 5] = [
 ];
 const FRONT_MATTER_SIZE: usize = 20_000;
 
-// A chapter from a book's own list of contents
 pub struct Section<'a> {
 	pub id: String,
 	pub title: String,
 	// Its pages and the pictures listed beside it
 	html: Vec<&'a str>,
-	// Which part this is when the chapter is long, and of how many
+	// A long chapter is cut into parts
 	part: usize,
 	count: usize,
 }
 
-// Whether there is nothing to read but the heading the site adds
+// Nothing to read but the heading the site adds
 fn is_pictures(html: &str) -> bool {
 	html.contains("<img")
 		&& html.split('<').skip(1).all(|tag| {
@@ -42,13 +40,7 @@ fn is_pictures(html: &str) -> bool {
 		})
 }
 
-// Color inserts, maps and bonus art, but not a comic, which is a chapter of its own
-fn is_art(title: &str, html: &str) -> bool {
-	let title = title.to_lowercase();
-	!title.contains("comic") && !title.contains("manga") && is_pictures(html)
-}
-
-// A book is one long page, and only its short list of contents is parsed here
+// A book is one long page, so only its list of contents is parsed
 pub fn sections(html: &str) -> Vec<Section<'_>> {
 	let Some(links) = html
 		.split_once(r#"id="toc-list""#)
@@ -70,7 +62,7 @@ pub fn sections(html: &str) -> Vec<Section<'_>> {
 			Some((start, id, title))
 		})
 		.collect();
-	// Headings inside a chapter point at its start, and this stable sort keeps the first to name it
+	// Headings in a chapter share its start, and this stable sort keeps the first
 	starts.sort_by_key(|(start, ..)| *start);
 	starts.dedup_by_key(|(start, ..)| *start);
 	// A cover can come before the first one
@@ -84,16 +76,17 @@ pub fn sections(html: &str) -> Vec<Section<'_>> {
 		.chain([end])
 		.collect();
 	let mut chapters: Vec<(String, String, Vec<&str>)> = Vec::new();
-	// Art opens the chapter after it, and closes the last one when none follows
+	// Art opens the chapter after it, or closes the last
 	let mut art = Vec::new();
 	for ((start, id, title), end) in starts.into_iter().zip(ends) {
 		let html = html.get(start..end).unwrap_or_default();
-		if html.len() <= FRONT_MATTER_SIZE && FRONT_MATTER.contains(&title.to_lowercase().as_str())
-		{
+		let heading = title.to_lowercase();
+		if html.len() <= FRONT_MATTER_SIZE && FRONT_MATTER.contains(&heading.as_str()) {
 			continue;
 		}
 		art.push(html);
-		if is_art(&title, html) {
+		// A comic is a chapter of its own
+		if is_pictures(html) && !heading.contains("comic") && !heading.contains("manga") {
 			continue;
 		}
 		match chapters.last_mut() {
@@ -129,7 +122,6 @@ pub fn sections(html: &str) -> Vec<Section<'_>> {
 		.collect()
 }
 
-// A chapter of a book, or the whole of one without a list of contents
 pub fn pages(html: &str, id: Option<&str>) -> Result<Vec<Page>> {
 	let sections = sections(html);
 	let section = sections.iter().find(|section| Some(&*section.id) == id);
@@ -163,7 +155,7 @@ pub fn pages(html: &str, id: Option<&str>) -> Result<Vec<Page>> {
 			.collect());
 	}
 	let text = markdown::parse(&content);
-	// The text reader opens only for a chapter that is a single text page
+	// The text reader needs a single text page
 	Ok(vec![Page {
 		content: PageContent::text(match section {
 			Some(section) => cut(&text, section.part, section.count),
@@ -173,7 +165,7 @@ pub fn pages(html: &str, id: Option<&str>) -> Result<Vec<Page>> {
 	}])
 }
 
-// One part of a long chapter, cut between paragraphs
+// Cut between paragraphs
 pub fn cut(text: &str, part: usize, count: usize) -> String {
 	let size = text.len().div_ceil(count).max(1);
 	let mut start = 0;

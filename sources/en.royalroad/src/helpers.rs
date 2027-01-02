@@ -32,7 +32,7 @@ pub fn checked_html(response: &Response) -> Result<Document> {
 		status => bail!("Royal Road answered with an error ({status})."),
 	}
 	let html = response.get_html()?;
-	// The check is sent as an ordinary page, so the app doesn't recognise it
+	// The app doesn't recognise this check
 	if html.select_first("#anubis_challenge").is_some() {
 		bail!("Royal Road sent a browser check instead of the page. Try again later.");
 	}
@@ -43,21 +43,21 @@ pub fn fetch(url: &str) -> Result<Document> {
 	checked_html(&Request::get(url)?.send()?)
 }
 
-pub fn story_url(key: &str) -> String {
+pub fn manga_url(key: &str) -> String {
 	format!("{BASE_URL}/fiction/{key}")
 }
 
-pub fn chapter_url(story: &str, key: &str) -> String {
-	format!("{BASE_URL}/fiction/{story}/chapter/{key}")
+pub fn chapter_url(manga_key: &str, key: &str) -> String {
+	format!("{BASE_URL}/fiction/{manga_key}/chapter/{key}")
 }
 
-// The number in front of a path's name. The name follows the title, so it can change.
+// The name after the number follows the title, so it can change
 fn number_after(url: &str, path: &str) -> Option<String> {
 	let number = url.split_once(path)?.1.split(['/', '?', '#']).next()?;
 	(!number.is_empty() && number.bytes().all(|b| b.is_ascii_digit())).then(|| number.into())
 }
 
-pub fn story_key(url: &str) -> Option<String> {
+pub fn manga_key(url: &str) -> Option<String> {
 	number_after(url, "/fiction/")
 }
 
@@ -75,19 +75,19 @@ pub fn search_query(query: Option<&str>, page: i32, filters: &[FilterValue]) -> 
 			FilterValue::Sort {
 				index, ascending, ..
 			} => {
-				if let Some(sort) = usize::try_from(*index).ok().and_then(|i| SORTS.get(i)) {
-					qs.push("orderBy", Some(sort));
-					qs.push("dir", Some(if *ascending { "asc" } else { "desc" }));
+				if let Some(sort) = SORTS.get(*index as usize) {
+					qs.push_encoded("orderBy", Some(sort));
+					qs.push_encoded("dir", Some(if *ascending { "asc" } else { "desc" }));
 				}
 			}
 			FilterValue::Text { id, value } => qs.push(id, Some(value)),
 			FilterValue::Select { id, value } if !value.is_empty() => qs.push(id, Some(value)),
-			// A range's id names both of its parameters
+			// The id names both parameters
 			FilterValue::Range { id, from, to } => {
 				if let Some((from_id, to_id)) = id.split_once(',') {
 					for (name, bound) in [(from_id, from), (to_id, to)] {
 						if let Some(bound) = bound {
-							qs.push(name, Some(&bound.to_string()));
+							qs.push_encoded(name, Some(&bound.to_string()));
 						}
 					}
 				}
@@ -97,7 +97,7 @@ pub fn search_query(query: Option<&str>, page: i32, filters: &[FilterValue]) -> 
 					qs.push(id, Some(status));
 				}
 			}
-			// The site keeps genres, tags and content warnings in the same two parameters
+			// Genres, tags and content warnings share these parameters
 			FilterValue::MultiSelect {
 				included, excluded, ..
 			} => {
@@ -117,7 +117,7 @@ pub fn search_query(query: Option<&str>, page: i32, filters: &[FilterValue]) -> 
 pub fn card(card: &Element) -> Option<Manga> {
 	let link = card.select_first(".fiction-title a")?;
 	Some(Manga {
-		key: story_key(&link.attr("href")?)?,
+		key: manga_key(&link.attr("href")?)?,
 		title: link.text()?,
 		cover: card
 			.select_first("figure img")
@@ -126,7 +126,7 @@ pub fn card(card: &Element) -> Option<Manga> {
 	})
 }
 
-pub fn page_result(html: &Document) -> MangaPageResult {
+pub fn browse_page(html: &Document) -> MangaPageResult {
 	MangaPageResult {
 		entries: html
 			.select(CARD)
@@ -144,7 +144,7 @@ pub fn tags(element: &Element) -> Option<Vec<String>> {
 		.map(|tags| tags.filter_map(|tag| tag.text()).collect())
 }
 
-// The story's type has the same label as its status. A stub's chapters were mostly taken down.
+// The story's type has the same label. Most of a stub's chapters were taken down.
 pub fn status(element: &Element) -> MangaStatus {
 	element
 		.select("span.label")
@@ -201,7 +201,7 @@ pub fn details(html: &Document, key: String) -> Result<Manga> {
 		bail!("This story's page has no details.");
 	};
 	Ok(Manga {
-		url: Some(story_url(&key)),
+		url: Some(manga_url(&key)),
 		key,
 		title,
 		cover: html
@@ -222,9 +222,8 @@ pub fn details(html: &Document, key: String) -> Result<Manga> {
 	})
 }
 
-// "Chapter 12 Name" and "12. Name" carry a number. Others, such as "B2C5" or "Chapter Two", keep
-// their whole title.
-pub fn chapter_name(name: &str) -> (Option<f32>, Option<String>) {
+// "Chapter 12 Name" and "12. Name" have a number. "B2C5" and "Chapter Two" stay whole.
+pub fn parse_chapter_name(name: &str) -> (Option<f32>, Option<String>) {
 	let whole = || (None, (!name.is_empty()).then(|| name.to_string()));
 	let prefixed = name
 		.get(.."chapter".len())
@@ -241,7 +240,7 @@ pub fn chapter_name(name: &str) -> (Option<f32>, Option<String>) {
 	let title = after
 		.trim_start_matches([':', '-', '\u{2013}', '\u{2014}'])
 		.trim_start();
-	// "100 Years Later" and "Chapter 5a" aren't numbered this way
+	// "100 Years Later" and "Chapter 5a" have none
 	let separated = after.len() > title.len()
 		|| rest[..digits].ends_with('.')
 		|| (prefixed.is_some() && rest[digits..].starts_with(' '));
@@ -265,7 +264,7 @@ pub fn chapters(html: &Document, story: &str) -> Result<Vec<Chapter>> {
 		.unwrap_or_default();
 	let chapters: Vec<StoryChapter> = serde_json::from_str(list.trim_end().trim_end_matches(';'))
 		.map_err(|err| error!("{err}"))?;
-	let show_locked = settings::show_locked_chapters();
+	let show_locked = settings::show_locked();
 	Ok(chapters
 		.into_iter()
 		.rev()
@@ -274,7 +273,7 @@ pub fn chapters(html: &Document, story: &str) -> Result<Vec<Chapter>> {
 		.collect())
 }
 
-// A line saying the chapter was stolen is mixed into the text, in a class the page's styles hide
+// Styles hide a line in the text that says the chapter was stolen
 pub fn hidden_class(html: &Document) -> Option<String> {
 	html.select("style")?
 		.filter_map(|style| style.data().or_else(|| style.html()))

@@ -2,7 +2,7 @@ use crate::{BASE_URL, models::AccountResponse};
 use aidoku::{Result, alloc::string::ToString, imports::net::Request, prelude::*};
 use serde_json::json;
 
-// The app keeps the session cookie and sends it with every later request
+// The app keeps the session cookie
 fn account_request(path: &str) -> Result<Request> {
 	let response: AccountResponse =
 		Request::get(format!("{BASE_URL}/api/account/csrf"))?.json_owned()?;

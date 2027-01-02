@@ -2,7 +2,7 @@ use crate::{
 	API_URL, BASE_URL, WeTriedTls,
 	home::{self, Feeds},
 	markdown,
-	models::{Collection, Paged, Rankings, Series, SeriesChapter},
+	models::{Collection, Paginated, Rankings, Series, SeriesChapter},
 	reader::Tiles,
 };
 use aidoku::{
@@ -207,7 +207,7 @@ fn review_latest_updates_follow_the_locked_setting() {
 
 #[aidoku_test]
 fn review_cards_and_labels() {
-	let card = |title, kind, label| from::<Series>(series(title, kind)).into_manga(label);
+	let card = |title, kind, label| from::<Series>(series(title, kind)).manga(label);
 	let novel = card("Tale", "Novel", true);
 	assert_eq!(novel.title, "Tale (Novel)");
 	assert_eq!(novel.status, MangaStatus::Ongoing);
@@ -577,7 +577,7 @@ fn live_comic_pages() {
 		panic!("no picture");
 	};
 	let image: ImageRef = Request::get(url).unwrap().image().unwrap();
-	let restored = Tiles::from_context(context).unwrap().restore(&image);
+	let restored = Tiles::from_context(context).unwrap().unscramble(&image);
 	assert_eq!(
 		(restored.width(), restored.height()),
 		(image.width(), image.height())
@@ -589,7 +589,7 @@ fn live_feeds_decode() {
 	let feed = |path: &str| Request::get(format!("{API_URL}{path}")).unwrap();
 	let rankings: Rankings = feed("/rankings").json_owned().unwrap();
 	assert_eq!(rankings.ongoing.weekly.len(), 10);
-	let latest: Paged<Series> = feed("/latest").json_owned().unwrap();
+	let latest: Paginated<Series> = feed("/latest").json_owned().unwrap();
 	assert!(latest.meta.last_page > 1);
 	let collection: Collection = feed("/collections/sty-approved").json_owned().unwrap();
 	assert!(!collection.series.is_empty());

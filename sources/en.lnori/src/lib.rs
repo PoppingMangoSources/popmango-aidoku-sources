@@ -24,7 +24,7 @@ const BASE_URL: &str = "https://lnori.com";
 const PAGE_SIZE: usize = 20;
 
 struct LNori {
-	// The site filters its whole library in the browser, so one page holds every series
+	// The site's one library page holds every series
 	library: RefCell<Vec<Series>>,
 }
 
@@ -87,7 +87,7 @@ impl Source for LNori {
 					&& (year.is_empty() || series.year == year)
 			})
 			.collect();
-		// The library is in order of relevance, which these stable sorts keep for ties
+		// Stable, so ties keep the library's order of relevance
 		match sort {
 			1 => matches.sort_by_cached_key(|series| series.manga.title.to_lowercase()),
 			2 => matches.sort_by(|a, b| b.year.cmp(&a.year)),
@@ -173,8 +173,15 @@ impl ListingProvider for LNori {
 
 impl DeepLinkHandler for LNori {
 	fn handle_deep_link(&self, url: String) -> Result<Option<DeepLinkResult>> {
-		let path = url.split(['?', '#']).next().unwrap_or_default();
-		let mut segments = path.split('/').skip(3);
+		let Some(path) = url.strip_prefix(BASE_URL) else {
+			return Ok(None);
+		};
+		let mut segments = path
+			.split(['?', '#'])
+			.next()
+			.unwrap_or_default()
+			.split('/')
+			.skip(1);
 		let kind = segments.next().unwrap_or_default();
 		let (Some(id), Some(slug)) = (segments.next(), segments.next()) else {
 			return Ok(None);
@@ -194,7 +201,7 @@ impl DeepLinkHandler for LNori {
 						.split('"')
 						.next()
 				};
-				// The site opens a whole volume, which is many chapters here
+				// The link opens a whole volume, which is many chapters here
 				property("series_id")
 					.zip(property("series_slug"))
 					.map(|(id, slug)| DeepLinkResult::Manga {

@@ -2,12 +2,12 @@ use crate::{
 	BASE_URL, Cyrisia, PAGE_SIZE,
 	epub::Section,
 	helpers::{
-		Volume, chapter_label, content_rating, display_title, fold, is_blocked, sort_volumes,
-		viewer, volume_label,
+		Volume, content_rating, display_title, has_label, library, normalize, parse_chapter_label,
+		parse_volume_label, sort_volumes, viewer,
 	},
 	home,
 	markdown::{self, Styles},
-	models::{self, Kind, Metadata, Picks, Series, Updates},
+	models::{BLOCKED, Kind, Metadata, Picks, Series, Updates},
 };
 use aidoku::{
 	Chapter, ContentRating, DeepLinkHandler, DeepLinkResult, FilterValue, Home, HomeComponentValue,
@@ -148,7 +148,7 @@ fn review_chapter_labels() {
 		("Prologue", None, None, Some("Prologue")),
 		("100 Days Later", None, None, Some("100 Days Later")),
 	] {
-		let parsed = chapter_label(label);
+		let parsed = parse_chapter_label(label);
 		assert_eq!(
 			(parsed.0, parsed.1, parsed.2.as_deref()),
 			(volume, number, title),
@@ -246,7 +246,7 @@ fn review_volume_labels() {
 			Some("Yen Press"),
 		),
 	] {
-		let volume = volume_label(file, series);
+		let volume = parse_volume_label(file, series);
 		assert_eq!(
 			(
 				volume.number,
@@ -265,7 +265,7 @@ fn review_volume_order() {
 	let sorted = |series: &str, files: &[&str]| -> Vec<String> {
 		let mut volumes: Vec<(String, Volume)> = files
 			.iter()
-			.map(|file| (file.to_string(), volume_label(file, series)))
+			.map(|file| (file.to_string(), parse_volume_label(file, series)))
 			.collect();
 		sort_volumes(&mut volumes);
 		volumes.iter().map(|(_, volume)| volume.name()).collect()
@@ -348,7 +348,12 @@ fn live_empty_library_recovers() {
 		assert!(response.get_data().unwrap_or_default().is_empty());
 		response
 	};
-	let library = models::library(&empty("bookshelf"), &empty("metadata-all")).expect("library");
+	let library = library(
+		&mut ["bookshelf", "metadata-all"]
+			.map(|path| Ok(empty(path)))
+			.into_iter(),
+	)
+	.expect("library");
 	assert!(library.len() > 70_000);
 }
 
@@ -375,7 +380,7 @@ fn review_search_rank() {
 		("isekai", Some(3)),
 		("dragon", None),
 	] {
-		assert_eq!(item.rank(&fold(query)), rank, "{query}");
+		assert_eq!(item.rank(&normalize(query)), rank, "{query}");
 	}
 }
 
@@ -384,15 +389,15 @@ fn review_ratings_and_viewers() {
 	let own =
 		|labels: &[&str]| -> Vec<String> { labels.iter().map(|label| label.to_string()).collect() };
 	assert_eq!(
-		content_rating(&own(&["Drama"]), &own(&["adult"])),
+		content_rating(own(&["Drama", "adult"]).iter()),
 		ContentRating::NSFW
 	);
 	assert_eq!(
-		content_rating(&own(&["Ecchi"]), &[]),
+		content_rating(own(&["Ecchi"]).iter()),
 		ContentRating::Suggestive
 	);
 	assert_eq!(
-		content_rating(&own(&["Drama"]), &[]),
+		content_rating(own(&["Drama"]).iter()),
 		ContentRating::Unknown
 	);
 	assert_eq!(viewer(Kind::Comic, &own(&["Manhwa"])), Viewer::Webtoon);
@@ -546,7 +551,7 @@ fn review_resources_match_the_request() {
 			.iter()
 			.filter_map(|option| Some(option.as_str()?.into()))
 			.collect();
-		assert!(options.len() > 150 && !is_blocked(&options));
+		assert!(options.len() > 150 && !has_label(options.iter(), &BLOCKED));
 	}
 }
 
@@ -688,9 +693,11 @@ fn live_search() {
 
 	let library = source.library.borrow();
 	assert!(library.len() > 70_000);
-	assert!(library.iter().all(|series| {
-		!is_blocked(&series.metadata.genres) && !is_blocked(&series.metadata.tags)
-	}));
+	assert!(
+		library
+			.iter()
+			.all(|series| { !has_label(series.metadata.labels(), &BLOCKED) })
+	);
 	let find = |key: &String| {
 		library
 			.iter()
@@ -785,7 +792,7 @@ fn live_filter_options_match_the_site() {
 	options.sort_unstable();
 	let mut site: Vec<String> = library
 		.iter()
-		.flat_map(|series| series.metadata.genres.iter().chain(&series.metadata.tags))
+		.flat_map(|series| series.metadata.labels())
 		.map(|label| label.to_lowercase())
 		.collect();
 	site.sort_unstable();

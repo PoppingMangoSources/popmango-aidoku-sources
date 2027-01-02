@@ -8,20 +8,20 @@ use aidoku::{
 	Home, HomeComponent, HomeComponentValue, HomeLayout, Link, Listing, Manga, Result,
 	alloc::{Vec, string::ToString, vec},
 	helpers::uri::QueryParameters,
-	imports::{
-		error::AidokuError,
-		net::{Request, Response},
-	},
+	imports::net::{Request, RequestError, Response},
 	prelude::*,
 };
 use serde_json::json;
 
 const ROW_SIZE: usize = 20;
-// The series the site's own page names as its all-time classics, which no request lists
+// Written into the site's own page, and in no request
 const CLASSICS: [&str; 8] = ["413", "1014", "677", "1234", "490", "2276", "390", "692"];
 
-fn trending(response: Response, label_editions: bool) -> Result<Vec<Link>> {
-	let response: CatalogResponse = response.get_json_owned()?;
+fn trending(
+	response: core::result::Result<Response, RequestError>,
+	label_editions: bool,
+) -> Result<Vec<Link>> {
+	let response: CatalogResponse = response?.get_json_owned()?;
 	Ok(response
 		.items
 		.into_iter()
@@ -30,8 +30,12 @@ fn trending(response: Response, label_editions: bool) -> Result<Vec<Link>> {
 		.collect())
 }
 
-fn classics(response: Response, category: &str, label_editions: bool) -> Result<Vec<Link>> {
-	let mut response: BatchResponse = response.get_json_owned()?;
+fn classics(
+	response: core::result::Result<Response, RequestError>,
+	category: &str,
+	label_editions: bool,
+) -> Result<Vec<Link>> {
+	let mut response: BatchResponse = response?.get_json_owned()?;
 	Ok(CLASSICS
 		.iter()
 		.filter_map(|id| {
@@ -77,9 +81,7 @@ impl Home for Bunkobon {
 		let sections = vec![
 			(
 				"Trending",
-				trending_response
-					.map_err(AidokuError::from)
-					.and_then(|response| trending(response, label_editions)),
+				trending(trending_response, label_editions),
 				Some(Listing {
 					id: "trending".into(),
 					name: "Trending".into(),
@@ -88,9 +90,7 @@ impl Home for Bunkobon {
 			),
 			(
 				"All-Time Classics",
-				classics_response
-					.map_err(AidokuError::from)
-					.and_then(|response| classics(response, category, label_editions)),
+				classics(classics_response, category, label_editions),
 				None,
 			),
 		];

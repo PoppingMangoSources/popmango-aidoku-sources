@@ -1,6 +1,6 @@
 use crate::{
 	API_URL, BASE_URL,
-	models::{Paged, Series, SeriesChapter, SeriesId},
+	models::{Named, Paginated, Series, SeriesChapter, SeriesId},
 	settings,
 };
 use aidoku::{
@@ -22,11 +22,11 @@ pub fn fetch<T: DeserializeOwned>(path: &str) -> Result<T> {
 	response.get_json_owned()
 }
 
-pub fn series_url(slug: &str) -> String {
-	format!("{BASE_URL}/series/{slug}")
+pub fn manga_url(key: &str) -> String {
+	format!("{BASE_URL}/series/{key}")
 }
 
-// Covers are uploaded at up to 2 MB, and this is how the site shrinks them for its own cards
+// Covers are up to 2 MB, and the site's own cards shrink them this way
 pub fn cover_url(url: &str) -> String {
 	format!(
 		"{BASE_URL}/_next/image?url={}&w=384&q=75",
@@ -34,8 +34,8 @@ pub fn cover_url(url: &str) -> String {
 	)
 }
 
-pub fn content_rating(tags: &[String]) -> ContentRating {
-	let has = |names: [&str; 2]| tags.iter().any(|tag| names.contains(&tag.as_str()));
+pub fn content_rating(tags: &[Named]) -> ContentRating {
+	let has = |names: [&str; 2]| tags.iter().any(|tag| names.contains(&tag.name.as_str()));
 	if has(["Adult", "Smut"]) {
 		ContentRating::NSFW
 	} else if has(["Ecchi", "Mature"]) {
@@ -45,21 +45,21 @@ pub fn content_rating(tags: &[String]) -> ContentRating {
 	}
 }
 
-pub fn page_result(path: &str, page: i32) -> Result<MangaPageResult> {
+pub fn browse_page(path: &str, page: i32) -> Result<MangaPageResult> {
 	let label_novels = settings::label_novels();
-	let result: Paged<Series> = fetch(path)?;
+	let result: Paginated<Series> = fetch(path)?;
 	Ok(MangaPageResult {
 		has_next_page: page < result.meta.last_page,
 		entries: result
 			.data
 			.into_iter()
-			.map(|series| series.into_manga(label_novels))
+			.map(|series| series.manga(label_novels))
 			.collect(),
 	})
 }
 
 pub fn chapters(slug: &str) -> Result<Vec<Chapter>> {
-	// The chapter lists refuse a slug that starts with a number, and take its id instead
+	// The chapter lists refuse a slug that starts with a number
 	let series = if slug.starts_with(|c: char| c.is_ascii_digit()) {
 		fetch::<SeriesId>(&format!("/series/{slug}"))?
 			.id
@@ -68,12 +68,12 @@ pub fn chapters(slug: &str) -> Result<Vec<Chapter>> {
 		slug.into()
 	};
 	let mut chapters: Vec<SeriesChapter> = Vec::new();
-	// The newest chapters are sold first, and the site lists those apart
-	if settings::show_locked_chapters() {
-		chapters.extend(fetch::<Paged<_>>(&format!("/chapters/{series}/paid"))?.data);
+	// Chapters still for sale are listed apart
+	if settings::show_locked() {
+		chapters.extend(fetch::<Paginated<_>>(&format!("/chapters/{series}/paid"))?.data);
 	}
 	for page in 1.. {
-		let result: Paged<_> = fetch(&format!(
+		let result: Paginated<_> = fetch(&format!(
 			"/chapters/{series}?page={page}&perPage={CHAPTER_PAGE_SIZE}"
 		))?;
 		chapters.extend(result.data);
@@ -83,12 +83,10 @@ pub fn chapters(slug: &str) -> Result<Vec<Chapter>> {
 	}
 	Ok(chapters
 		.into_iter()
-		.map(|chapter| {
-			let chapter = Chapter::from(chapter);
-			Chapter {
-				url: Some(format!("{}/{}", series_url(slug), chapter.key)),
-				..chapter
-			}
+		.map(Chapter::from)
+		.map(|chapter| Chapter {
+			url: Some(format!("{}/{}", manga_url(slug), chapter.key)),
+			..chapter
 		})
 		.collect())
 }

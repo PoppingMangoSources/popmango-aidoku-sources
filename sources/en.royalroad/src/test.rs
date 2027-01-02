@@ -61,7 +61,7 @@ fn set(key: &str, value: bool) {
 
 #[aidoku_test]
 fn review_cards_are_compact() {
-	let result = helpers::page_result(&page(LIST));
+	let result = helpers::browse_page(&page(LIST));
 	assert_eq!(result.entries.len(), 2);
 	assert!(!result.has_next_page);
 	let first = &result.entries[0];
@@ -84,7 +84,7 @@ fn review_cards_are_compact() {
 fn review_next_page() {
 	let next = |pages: &str| {
 		let html = format!("<ul class=\"pagination\">{pages}</ul>");
-		helpers::page_result(&page(&html)).has_next_page
+		helpers::browse_page(&page(&html)).has_next_page
 	};
 	assert!(next(
 		r#"<li class="page-active"><a>1</a></li><li><a>2</a></li>"#
@@ -303,7 +303,7 @@ fn review_chapter_names() {
 		("\u{6765}\u{8fc7}CAME", None, Some("\u{6765}\u{8fc7}CAME")),
 	] {
 		assert_eq!(
-			helpers::chapter_name(name),
+			helpers::parse_chapter_name(name),
 			(number, title.map(Into::into)),
 			"{name}"
 		);

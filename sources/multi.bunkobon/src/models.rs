@@ -1,6 +1,6 @@
 use crate::{
 	BASE_URL,
-	helpers::{Section, cover_url, display_title, label, release_day, volume_title},
+	helpers::{Section, cover_url, display_title, release_day, title_case, volume_title},
 };
 use aidoku::{
 	Chapter, ContentRating, HashMap, Manga, MangaStatus,
@@ -14,7 +14,7 @@ use core::{
 };
 use serde::Deserialize;
 
-// A number, but for a spin-off the site adds to another series' as "489-sh"
+// A number, or "489-sh" for some spin-offs
 #[derive(Deserialize)]
 #[serde(untagged)]
 pub enum SeriesId {
@@ -41,7 +41,6 @@ pub struct CatalogResponse {
 pub struct CatalogItem {
 	#[serde(rename = "ranobedbId")]
 	id: SeriesId,
-	// The category; Japanese is "jp" here
 	lang: String,
 	title: String,
 	#[serde(default)]
@@ -126,8 +125,7 @@ struct Tag {
 }
 
 impl Series {
-	// Newest first. The app skips chapters that share a volume without a chapter number, as
-	// duplicates, so their titles name the volume instead.
+	// Titles name the volume, since the app skips unnumbered chapters that share a volume number
 	pub fn take_chapters(&mut self, category: &str) -> Vec<Chapter> {
 		let language = if category == "jp" { "ja" } else { "en" };
 		let sections = Section::all();
@@ -189,7 +187,7 @@ impl Series {
 		};
 		let authors = credits("author");
 		let artists = credits("artist");
-		// The site writes these in Markdown, and has only the Japanese one for some translations
+		// Already Markdown. Some translations only have the Japanese one.
 		let description = book_description.and_then(|description| {
 			let mut texts = vec![description.description, description.description_ja];
 			if category == "jp" {
@@ -199,7 +197,7 @@ impl Series {
 		});
 		let content_rating = content_rating(tags.iter().map(|tag| tag.name.as_str()));
 		// A few names are both a genre and a tag
-		let mut tags: Vec<String> = tags.into_iter().map(|tag| label(&tag.name)).collect();
+		let mut tags: Vec<String> = tags.into_iter().map(|tag| title_case(&tag.name)).collect();
 		tags.sort_unstable();
 		tags.dedup();
 		let key = format!("{id}/{category}");

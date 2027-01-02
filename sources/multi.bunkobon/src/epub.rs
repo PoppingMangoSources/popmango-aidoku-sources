@@ -114,7 +114,7 @@ impl<'a> Book<'a> {
 		Ok(String::from_utf8_lossy(&data).into_owned())
 	}
 
-	// The pages of the book in reading order, without its table of contents and publisher's pages
+	// Without the table of contents and publisher's pages
 	fn reading_order(&self) -> Result<Vec<&Entry>> {
 		let Some(package) = self.entries.iter().find(|entry| entry.is(&[".opf"])) else {
 			bail!("This volume has no reading order");
@@ -146,7 +146,7 @@ impl<'a> Book<'a> {
 			.collect())
 	}
 
-	// Found in the text of a page, since a picture can also be an SVG's
+	// Searched as text, since a picture can also be an SVG's
 	fn pictures(&self, page: &str) -> impl Iterator<Item = &Entry> {
 		page.split("<im").skip(1).filter_map(|tag| {
 			let tag = tag.split('>').next()?;
@@ -170,9 +170,7 @@ impl<'a> Book<'a> {
 		Ok(ImageRef::new(&data))
 	}
 
-	// Each picture once. The address is the site's icon, which `process_page_image` swaps for the
-	// picture, since a picture has no address of its own. The app freezes on a page that is given as
-	// an image while Upscale Images is on.
+	// `process_page_image` swaps the site's icon for each picture. The app freezes on image pages.
 	fn picture_pages(url: &str, pictures: Vec<&Entry>) -> Vec<Page> {
 		let (_, book) = url.split_once('?').unwrap_or_default();
 		let mut starts = Vec::new();
@@ -209,7 +207,7 @@ impl<'a> Book<'a> {
 		}
 		pictures.retain(|entry| entry.is_illustration());
 		if pictures.is_empty() {
-			// Only the book says so, and an error would stop a reader moving on to the next volume
+			// An error would stop a reader moving on to the next volume
 			return Ok(vec![Page {
 				content: PageContent::text("This volume has no illustrations."),
 				..Default::default()
@@ -218,7 +216,7 @@ impl<'a> Book<'a> {
 		Ok(Self::picture_pages(url, pictures))
 	}
 
-	// The text between two equal cuts of the book, each moved to the next paragraph
+	// The text between two equal cuts of the book, at paragraphs
 	pub fn pages(&self, url: &str, part: usize, count: usize) -> Result<Vec<Page>> {
 		let order = self.reading_order()?;
 		let mut styles = Styles::default();
@@ -238,13 +236,13 @@ impl<'a> Book<'a> {
 				continue;
 			}
 			let page = self.read(entry)?;
-			// HTML parsing would take everything after an empty <title/> as the title
+			// The parser takes all text after an empty <title/> as the title
 			let body = page
 				.find("<body")
 				.map_or(page.as_str(), |start| &page[start..]);
 			if let Some(body) = Html::parse(body)?.select_first("body") {
 				let text = markdown::parse(&body, &styles);
-				// Wider than the 32 bits a position has here, which the product doesn't fit
+				// The product overflows 32 bits
 				let (length, size) = (text.len() as u64, entry.full_size as u64);
 				let mut at = 0;
 				for paragraph in text.split("\n\n").filter(|text| !text.is_empty()) {
@@ -262,7 +260,7 @@ impl<'a> Book<'a> {
 			}
 			return Ok(Self::picture_pages(url, pictures));
 		}
-		// The text reader opens only for a chapter that is a single text page
+		// The text reader needs a single text page
 		Ok(vec![Page {
 			content: PageContent::text(texts.join("\n\n")),
 			..Default::default()

@@ -26,7 +26,7 @@ pub fn card(element: &Element) -> Option<Manga> {
 	})
 }
 
-// Genres are lowercase and row titles uppercase on the site
+// Genres are lowercase on the site and row titles uppercase
 pub fn title_case(text: &str) -> String {
 	let text = text.trim().to_lowercase();
 	let mut output = String::with_capacity(text.len());
@@ -55,9 +55,8 @@ pub fn content_rating(tags: &[String]) -> ContentRating {
 	}
 }
 
-// Volumes are named "Volume 4", "<series> 4: Subtitle" or "<series> Part 1 Volume 4". A separate
-// subtitle also holds the ".5" of a half volume.
-pub fn volume_label(
+// "Volume 4", "<series> 4: Subtitle" or "<series> Part 1 Volume 4". A subtitle can begin with ".5".
+pub fn parse_volume_label(
 	name: &str,
 	subtitle: Option<&str>,
 	series: &str,
@@ -102,7 +101,7 @@ pub fn volumes(html: &Document, series_key: &str, series_title: &str) -> Vec<Cha
 		.filter_map(|card| {
 			let link = card.select_first("a")?;
 			let key: String = link.attr("href")?.strip_prefix("/book/")?.into();
-			let (volume_number, title) = volume_label(
+			let (volume_number, title) = parse_volume_label(
 				&link.attr("aria-label")?,
 				card.select_first(".popup-author")
 					.and_then(|subtitle| subtitle.text())
@@ -120,7 +119,7 @@ pub fn volumes(html: &Document, series_key: &str, series_title: &str) -> Vec<Cha
 		})
 		.collect();
 
-	// A sequel can restart at volume 1 under the same label, and only its slug says which it is
+	// A sequel can restart at volume 1, and only its slug says so
 	let repeats = chapters.iter().any(|chapter| {
 		chapters
 			.iter()
@@ -143,8 +142,7 @@ pub fn volumes(html: &Document, series_key: &str, series_title: &str) -> Vec<Cha
 	chapters
 }
 
-// Each volume as the chapters its book lists, newest first like the volumes. The app skips chapters
-// that share a volume without a chapter number, as duplicates, so their titles name the volume instead.
+// Titles name the volume, since the app skips unnumbered chapters that share a volume number
 pub fn chapters(volumes: Vec<Chapter>) -> Result<Vec<Chapter>> {
 	if volumes.is_empty() || settings::whole_volumes() {
 		return Ok(volumes);

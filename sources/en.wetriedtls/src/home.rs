@@ -1,6 +1,6 @@
 use crate::{
 	API_URL, WeTriedTls,
-	models::{Collection, Paged, Rankings, Series},
+	models::{Collection, Paginated, Rankings, Series},
 	settings,
 };
 use aidoku::{
@@ -11,32 +11,32 @@ use aidoku::{
 	prelude::*,
 	serde::de::DeserializeOwned,
 };
+use core::mem::take;
 
 #[derive(Default)]
 pub struct Feeds {
 	pub featured: Option<Vec<Series>>,
-	pub comics: Option<Paged<Series>>,
+	pub comics: Option<Paginated<Series>>,
 	pub rankings: Option<Rankings>,
-	pub latest: Option<Paged<Series>>,
+	pub latest: Option<Paginated<Series>>,
 	pub sty_approved: Option<Collection>,
 	pub award_winning: Option<Collection>,
 }
 
-fn listing(id: &str, name: &str) -> Listing {
-	Listing {
-		id: id.into(),
-		name: name.into(),
-		..Default::default()
-	}
-}
-
 pub fn layout(feeds: Feeds) -> HomeLayout {
+	let listing = |id: &str, name: &str| {
+		Some(Listing {
+			id: id.into(),
+			name: name.into(),
+			..Default::default()
+		})
+	};
 	let label_novels = settings::label_novels();
-	let show_locked = settings::show_locked_chapters();
+	let show_locked = settings::show_locked();
 	let links = |series: Vec<Series>| -> Vec<Link> {
 		series
 			.into_iter()
-			.map(|series| series.into_manga(label_novels).into())
+			.map(|series| series.manga(label_novels).into())
 			.collect()
 	};
 	let scroller = |series: Option<Vec<Series>>, listing| HomeComponentValue::Scroller {
@@ -58,11 +58,11 @@ pub fn layout(feeds: Feeds) -> HomeLayout {
 		.into_iter()
 		.flat_map(|latest| latest.data)
 		.filter_map(|mut series| {
-			let chapter = core::mem::take(&mut series.chapters)
+			let chapter = take(&mut series.chapters)
 				.into_iter()
 				.find(|chapter| show_locked || chapter.price == 0)?;
 			Some(MangaWithChapter {
-				manga: series.into_manga(label_novels),
+				manga: series.manga(label_novels),
 				chapter: chapter.into(),
 			})
 		})
@@ -73,7 +73,7 @@ pub fn layout(feeds: Feeds) -> HomeLayout {
 			"Comics",
 			scroller(
 				feeds.comics.map(|comics| comics.data),
-				Some(listing("Comic", "Comics")),
+				listing("Comic", "Comics"),
 			),
 		),
 		(
@@ -92,7 +92,7 @@ pub fn layout(feeds: Feeds) -> HomeLayout {
 			HomeComponentValue::MangaChapterList {
 				page_size: Some(5),
 				entries: latest,
-				listing: Some(listing("latest", "Latest Updates")),
+				listing: listing("latest", "Latest Updates"),
 			},
 		),
 		(

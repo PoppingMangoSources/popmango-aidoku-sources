@@ -1,6 +1,6 @@
 use crate::{
 	BASE_URL, LNori, PAGE_SIZE, book,
-	helpers::{title_case, volume_label, volumes},
+	helpers::{parse_volume_label, title_case, volumes},
 	home, markdown,
 };
 use aidoku::{
@@ -119,7 +119,7 @@ fn review_volume_labels() {
 		),
 		("Volume One", None, None, Some("Volume One")),
 	] {
-		let label = volume_label(name, subtitle, "Suzume");
+		let label = parse_volume_label(name, subtitle, "Suzume");
 		assert_eq!(
 			(label.0, label.1.as_deref()),
 			(number, title),

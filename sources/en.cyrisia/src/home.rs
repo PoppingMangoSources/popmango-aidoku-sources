@@ -1,14 +1,15 @@
 use crate::{
 	BASE_URL, Cyrisia,
-	helpers::merge_labels,
-	models::{Picks, Series, Updates, library},
+	helpers::{library, library_requests, merge_labels},
+	models::{Picks, Series, Updates},
 	settings,
 };
 use aidoku::{
 	Home, HomeComponent, HomeComponentValue, HomeLayout, Manga, MangaWithChapter, Result,
 	alloc::{Vec, vec},
-	imports::net::Request,
+	imports::net::{Request, RequestError, Response},
 	prelude::*,
+	serde::de::DeserializeOwned,
 };
 use core::cmp::Reverse;
 
@@ -38,10 +39,7 @@ pub fn layout(library: &[Series], picks: &Picks, updates: Updates) -> HomeLayout
 		.filter_map(|name| {
 			let series = find(name)?;
 			Some(Manga {
-				tags: Some(merge_labels(
-					series.metadata.genres.clone(),
-					series.metadata.tags.clone(),
-				)),
+				tags: Some(merge_labels(series.metadata.labels().cloned())),
 				..series.manga(label_novels)
 			})
 		})
@@ -55,27 +53,21 @@ pub fn layout(library: &[Series], picks: &Picks, updates: Updates) -> HomeLayout
 		})
 		.collect();
 	let mut trending = visible.clone();
-	// Stable, so a tie stays in order of popularity
+	// Stable, so ties keep the library's order of popularity
 	trending.sort_by_key(|series| Reverse(series.week));
 
 	let components = vec![
 		(
 			"Cyrisia's Picks",
-			picks.is_empty(),
 			HomeComponentValue::BigScroller {
 				entries: picks,
 				auto_scroll_interval: Some(6.0),
 			},
 		),
-		("Popular", visible.is_empty(), scroller(&visible)),
-		(
-			"Trending This Week",
-			trending.is_empty(),
-			scroller(&trending),
-		),
+		("Popular", scroller(&visible)),
+		("Trending This Week", scroller(&trending)),
 		(
 			"Latest Updates",
-			updates.is_empty(),
 			HomeComponentValue::MangaChapterList {
 				page_size: Some(4),
 				entries: updates,
@@ -86,8 +78,13 @@ pub fn layout(library: &[Series], picks: &Picks, updates: Updates) -> HomeLayout
 	HomeLayout {
 		components: components
 			.into_iter()
-			.filter(|(_, is_empty, _)| !is_empty)
-			.map(|(title, _, value)| HomeComponent {
+			.filter(|(_, value)| match value {
+				HomeComponentValue::BigScroller { entries, .. } => !entries.is_empty(),
+				HomeComponentValue::Scroller { entries, .. } => !entries.is_empty(),
+				HomeComponentValue::MangaChapterList { entries, .. } => !entries.is_empty(),
+				_ => true,
+			})
+			.map(|(title, value)| HomeComponent {
 				title: Some(title.into()),
 				subtitle: None,
 				value,
@@ -96,32 +93,27 @@ pub fn layout(library: &[Series], picks: &Picks, updates: Updates) -> HomeLayout
 	}
 }
 
+// A row that doesn't load is left out
+fn feed<T: Default + DeserializeOwned>(
+	response: Option<core::result::Result<Response, RequestError>>,
+) -> T {
+	response
+		.and_then(|response| response.ok()?.get_json_owned().ok())
+		.unwrap_or_default()
+}
+
 impl Home for Cyrisia {
 	fn get_home(&self) -> Result<HomeLayout> {
-		let mut responses = Request::send_all([
-			Request::get(format!("{BASE_URL}/api/bookshelf"))?,
-			Request::get(format!("{BASE_URL}/api/metadata-all"))?,
+		let requests = library_requests()?.into_iter().chain([
 			Request::get(format!("{BASE_URL}/api/monthly-picks"))?,
 			Request::get(format!(
 				"{BASE_URL}/api/account/catalog/recent?days=60&limit=30"
 			))?,
-		])
-		.into_iter();
-		let (Some(shelf), Some(metadata)) = (responses.next(), responses.next()) else {
-			bail!("Cyrisia didn't answer");
-		};
-		let picks = responses
-			.next()
-			.and_then(|response| response.ok())
-			.and_then(|response| response.get_json_owned().ok())
-			.unwrap_or_default();
-		let updates = responses
-			.next()
-			.and_then(|response| response.ok())
-			.and_then(|response| response.get_json_owned().ok())
-			.unwrap_or_default();
-		// Opening the home page is also what refreshes the library that search reads
-		*self.library.borrow_mut() = library(&shelf?, &metadata?)?;
+		]);
+		let mut responses = Request::send_all(requests).into_iter();
+		// Also refreshes the library that search reads
+		*self.library.borrow_mut() = library(&mut responses)?;
+		let (picks, updates) = (feed(responses.next()), feed(responses.next()));
 		Ok(layout(&self.library.borrow(), &picks, updates))
 	}
 }

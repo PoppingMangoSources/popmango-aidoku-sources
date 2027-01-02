@@ -15,7 +15,6 @@ use aidoku::{
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 
-// How a comic page is cut up, which its own token says
 #[derive(Debug, PartialEq)]
 pub struct Tiles {
 	pub columns: u32,
@@ -23,7 +22,7 @@ pub struct Tiles {
 	pub seed: u32,
 }
 
-// Mulberry32, as the site's reader has it
+// Mulberry32
 fn random(state: &mut u32) -> u32 {
 	*state = state.wrapping_add(0x6d2b79f5);
 	let mut value = (*state ^ (*state >> 15)).wrapping_mul(1 | *state);
@@ -32,7 +31,7 @@ fn random(state: &mut u32) -> u32 {
 }
 
 impl Tiles {
-	// Seven bytes, masked with the chapter's key and the page's place in it
+	// Seven bytes, masked with the chapter's key and the page's index
 	pub fn from_token(token: &str, page_key: &str, index: usize) -> Option<Self> {
 		let mut bytes: [u8; 7] = URL_SAFE_NO_PAD.decode(token).ok()?.try_into().ok()?;
 		let mut state = format!("{page_key}:{index}")
@@ -71,7 +70,7 @@ impl Tiles {
 		.collect()
 	}
 
-	// Where each tile of the page is found in the picture
+	// Where each tile is in the picture
 	pub fn order(&self) -> Vec<u32> {
 		let mut order: Vec<u32> = (0..self.columns * self.rows).collect();
 		let mut state = self.seed;
@@ -82,18 +81,21 @@ impl Tiles {
 		order
 	}
 
-	pub fn restore(&self, image: &ImageRef) -> ImageRef {
+	pub fn unscramble(&self, image: &ImageRef) -> ImageRef {
 		let (width, height) = (image.width(), image.height());
-		// The site rounds tiles down to whole JPEG blocks and leaves the edges in place
+		// Tiles are whole JPEG blocks, and the edges stay in place
 		let tile_width = (width as u32 / (self.columns * 16) * 16) as f32;
 		let tile_height = (height as u32 / (self.rows * 16) * 16) as f32;
+		let page = Rect::new(0.0, 0.0, width, height);
+		// On iOS copy_image decodes a downloaded image on every call
+		let mut bitmap = Canvas::new(width, height);
+		bitmap.draw_image(image, page);
+		let image = bitmap.get_image();
 		if tile_width == 0.0 || tile_height == 0.0 {
-			return draw(image);
+			return image;
 		}
-		// On iOS copy_image decodes a downloaded image again on every call
-		let image = draw(image);
 		let mut canvas = Canvas::new(width, height);
-		canvas.draw_image(&image, Rect::new(0.0, 0.0, width, height));
+		canvas.draw_image(&image, page);
 		let place = |tile: u32| {
 			Rect::new(
 				(tile % self.columns) as f32 * tile_width,
@@ -107,13 +109,6 @@ impl Tiles {
 		}
 		canvas.get_image()
 	}
-}
-
-fn draw(image: &ImageRef) -> ImageRef {
-	let (width, height) = (image.width(), image.height());
-	let mut canvas = Canvas::new(width, height);
-	canvas.draw_image(image, Rect::new(0.0, 0.0, width, height));
-	canvas.get_image()
 }
 
 pub fn pages(series: &str, chapter: &str) -> Result<Vec<Page>> {
@@ -145,7 +140,7 @@ pub fn pages(series: &str, chapter: &str) -> Result<Vec<Page>> {
 	if text.is_empty() {
 		bail!("We Tried TLs has nothing to show for this chapter");
 	}
-	// The text reader opens only for a chapter that is a single text page
+	// The text reader needs a single text page
 	Ok(vec![Page {
 		content: PageContent::text(text),
 		..Default::default()

@@ -11,17 +11,17 @@ use aidoku::{
 };
 use miniz_oxide::inflate::decompress_to_vec;
 
-// Ends the key of a chapter that shows the pictures of another, or of a whole volume
+// Ends the key of a chapter of pictures
 pub const ILLUSTRATIONS: &str = "#illustrations";
 
-// Enough for the file list at the end of nearly every book here, and of any book
+// Enough for nearly every book's file list, and for any
 const TAIL: usize = 24_576;
 const LONG_TAIL: usize = 131_072;
-// Files closer together than this come in one request
+// Files closer than this share a request
 const GAP: usize = 65_536;
-// The app draws a whole chapter at once and runs out of memory at a volume's length
+// The app draws a whole chapter at once and runs out of memory on a volume
 const CHAPTER_SIZE: usize = 120_000;
-// Listed in a book's contents without being part of its story, unless the file holds more
+// Left out unless they hold more than this size
 const FRONT_MATTER: [&str; 15] = [
 	"about j-novel club",
 	"advertisement",
@@ -71,7 +71,6 @@ impl Entry {
 	}
 }
 
-// A stretch of the book and where it begins
 struct Part {
 	start: usize,
 	data: Vec<u8>,
@@ -82,7 +81,7 @@ impl Part {
 		if response.status_code() >= 400 {
 			bail!("Cyrisia didn't send this volume");
 		}
-		// Without the header the server sent the whole book
+		// No header means the whole book was sent
 		let start = response
 			.get_header("Content-Range")
 			.and_then(|range| {
@@ -128,7 +127,7 @@ fn entries(tail: &Part) -> Option<Vec<Entry>> {
 		});
 		at += 46 + name + number(data, at + 30, 2)? + number(data, at + 32, 2)?;
 	}
-	// Only the file after it says where one ends
+	// A file ends where the next begins
 	entries.sort_unstable_by_key(|entry| entry.start);
 	let starts: Vec<usize> = entries.iter().skip(1).map(|entry| entry.start).collect();
 	for (entry, start) in entries.iter_mut().zip(starts) {
@@ -137,7 +136,7 @@ fn entries(tail: &Part) -> Option<Vec<Entry>> {
 	Some(entries)
 }
 
-// A file of the book, given from its own header on
+// Takes the file from its own header on
 pub fn unpack(data: &[u8], size: usize) -> Option<Vec<u8>> {
 	let start = 30 + number(data, 26, 2)? + number(data, 28, 2)?;
 	let file = data.get(start..)?;
@@ -208,7 +207,7 @@ impl Book {
 			.collect()
 	}
 
-	// The book's own list of chapters, in the older format or as a page
+	// An NCX file, or a page in newer books
 	fn is_contents(&self, entry: &Entry) -> bool {
 		if self.entries.iter().any(|entry| entry.is(&[".ncx"])) {
 			entry.is(&[".ncx"])
@@ -217,7 +216,7 @@ impl Book {
 		}
 	}
 
-	// The pages of the book in reading order, without its table of contents
+	// Without the table of contents
 	fn reading_order(&self, parts: &[Part]) -> Option<Vec<&Entry>> {
 		let package = self.entries.iter().find(|entry| entry.is(&[".opf"]))?;
 		let folder = &package.name[..package.name.rfind('/').map_or(0, |index| index + 1)];
@@ -242,7 +241,7 @@ impl Book {
 		)
 	}
 
-	// The pictures on a page. Parsing every page of a series would take too long for this.
+	// Parsing every page of a series would take too long
 	fn pictures(&self, page: &str) -> impl Iterator<Item = &Entry> {
 		page.split("<im").skip(1).filter_map(|tag| {
 			let tag = tag.split('>').next()?;
@@ -254,7 +253,7 @@ impl Book {
 		})
 	}
 
-	// Each chapter, and after one with pictures in its text a chapter of those when asked for
+	// A chapter with pictures in its text is followed by one of those
 	fn sections(&self, parts: &[Part], show_illustrations: bool) -> Option<Vec<Section>> {
 		let order = self.reading_order(parts)?;
 		let points = self
@@ -296,7 +295,7 @@ impl Book {
 				.filter_map(|entry| read(entry, parts))
 		};
 		let mut sections = Vec::new();
-		// Where the pages start that no chapter has shown yet
+		// The first page no chapter has shown yet
 		let mut unseen = 0;
 		for ((start, title), end) in starts.into_iter().zip(ends) {
 			let size: usize = order[start..end].iter().map(|entry| entry.full_size).sum();
@@ -316,8 +315,7 @@ impl Book {
 				count,
 				is_pictures: false,
 			}));
-			// Pictures on the pages left out before a chapter join its own, without the cover. A
-			// chapter of pictures alone opens as them already.
+			// Pictures on skipped pages join the next chapter's, except the cover
 			if show_illustrations
 				&& pages(unseen.max(1).min(end), end)
 					.any(|page| self.pictures(&page).any(Entry::is_illustration))
@@ -370,7 +368,7 @@ fn contents(html: &Document) -> Option<Vec<(String, String)>> {
 	)
 }
 
-// A chapter of a book: the pages it covers, and which part of their text when that is long
+// A range of pages, and which part of their text when that is long
 pub struct Section {
 	pub title: String,
 	start: usize,
@@ -394,7 +392,6 @@ impl Section {
 		format!("{file}#{start}-{end}-{part}-{count}{suffix}")
 	}
 
-	// The book's file name, and the chapter in it
 	pub fn from_key(key: &str) -> (&str, Option<Self>) {
 		let section = key.rsplit_once(".epub#").and_then(|(name, section)| {
 			let mut numbers = section.split('-').map(|number| number.parse().ok());
@@ -440,8 +437,7 @@ fn send(requests: Vec<Request>) -> Result<Vec<Part>> {
 		.collect()
 }
 
-// The chapters of each volume, or none for one that can't be read, and whether it is illustrated.
-// Every volume takes a request for its file list and one or two for its contents, sent together.
+// Each volume's chapters, if it can be read, and whether it is illustrated
 pub fn chapters(
 	volumes: &[(String, String)],
 	show_illustrations: bool,
@@ -490,8 +486,8 @@ pub fn chapters(
 		.collect())
 }
 
-// A volume is mostly pictures, so only its file list and then its text are downloaded
-fn open(url: &str, referer: &str) -> Result<(Book, Vec<Part>)> {
+// A volume is mostly pictures, so only its text is downloaded
+fn download(url: &str, referer: &str) -> Result<(Book, Vec<Part>)> {
 	let response = Book::request(url, referer, TAIL)?.send()?;
 	let Some(book) = Book::open(&response, url, referer)? else {
 		bail!("This volume isn't a readable EPUB");
@@ -504,21 +500,7 @@ fn page(entry: &Entry, parts: &[Part]) -> Result<String> {
 	read(entry, parts).ok_or_else(|| error!("Part of this volume couldn't be unpacked"))
 }
 
-fn picture_page(url: &str, referer: &str, entry: &Entry) -> Page {
-	let mut headers = PageContext::new();
-	headers.insert("Referer".into(), referer.into());
-	headers.insert(
-		"Range".into(),
-		format!("bytes={}-{}", entry.start, entry.end - 1),
-	);
-	Page {
-		// The app caches pictures by address, which the whole volume shares
-		content: PageContent::url_context(format!("{url}?picture={}", entry.start), headers),
-		..Default::default()
-	}
-}
-
-// Each picture once, which the app downloads when it shows it
+// Each picture once
 fn picture_pages(url: &str, referer: &str, pictures: Vec<&Entry>) -> Vec<Page> {
 	let mut starts = Vec::new();
 	pictures
@@ -528,12 +510,27 @@ fn picture_pages(url: &str, referer: &str, pictures: Vec<&Entry>) -> Vec<Page> {
 			starts.push(entry.start);
 			is_new
 		})
-		.map(|entry| picture_page(url, referer, entry))
+		.map(|entry| {
+			let mut headers = PageContext::new();
+			headers.insert("Referer".into(), referer.into());
+			headers.insert(
+				"Range".into(),
+				format!("bytes={}-{}", entry.start, entry.end - 1),
+			);
+			Page {
+				// The app caches pictures by address
+				content: PageContent::url_context(
+					format!("{url}?picture={}", entry.start),
+					headers,
+				),
+				..Default::default()
+			}
+		})
 		.collect()
 }
 
 pub fn illustrations(url: &str, referer: &str, section: Option<&Section>) -> Result<Vec<Page>> {
-	let (book, parts) = open(url, referer)?;
+	let (book, parts) = download(url, referer)?;
 	let order = book.reading_order(&parts).unwrap_or_default();
 	let order = match section {
 		Some(section) => order.get(section.start..section.end).unwrap_or_default(),
@@ -548,7 +545,7 @@ pub fn illustrations(url: &str, referer: &str, section: Option<&Section>) -> Res
 }
 
 pub fn pages(url: &str, referer: &str, section: Option<&Section>) -> Result<Vec<Page>> {
-	let (book, parts) = open(url, referer)?;
+	let (book, parts) = download(url, referer)?;
 	let Some(order) = book.reading_order(&parts) else {
 		bail!("This volume has no reading order");
 	};
@@ -565,7 +562,7 @@ pub fn pages(url: &str, referer: &str, section: Option<&Section>) -> Result<Vec<
 	let mut pictures = Vec::new();
 	for entry in order {
 		let page = page(entry, &parts)?;
-		// HTML parsing would take everything after an empty <title/> as the title
+		// The parser takes all text after an empty <title/> as the title
 		let body = page
 			.find("<body")
 			.map_or(page.as_str(), |start| &page[start..]);
@@ -578,11 +575,11 @@ pub fn pages(url: &str, referer: &str, section: Option<&Section>) -> Result<Vec<
 		pictures.extend(book.pictures(&page));
 	}
 	if texts.is_empty() {
-		// Color inserts and galleries are pictures alone, and open in the comic reader
+		// Pictures alone open in the comic reader
 		return Ok(picture_pages(url, referer, pictures));
 	}
 	let text = texts.join("\n\n");
-	// The text reader opens only for a chapter that is a single text page
+	// The text reader needs a single text page
 	Ok(vec![Page {
 		content: PageContent::text(match section {
 			Some(section) => section.cut(&text),

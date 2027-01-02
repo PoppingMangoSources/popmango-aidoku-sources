@@ -21,7 +21,7 @@ mod settings;
 mod test;
 
 use epub::{ILLUSTRATIONS, Section};
-use helpers::{book_url, fold, reader_url};
+use helpers::{book_url, chapter_url, normalize};
 use markdown::Styles;
 use models::{DetailsResponse, Kind, Series};
 
@@ -29,22 +29,15 @@ const BASE_URL: &str = "https://cyrisia.com";
 const PAGE_SIZE: usize = 20;
 
 struct Cyrisia {
-	// The site searches its whole library in the browser, and has no request that does
+	// The site has no search request and filters this in the browser
 	library: RefCell<Vec<Series>>,
 }
 
 impl Cyrisia {
 	fn load_library(&self) -> Result<()> {
 		if self.library.borrow().is_empty() {
-			let mut responses = Request::send_all([
-				Request::get(format!("{BASE_URL}/api/bookshelf"))?,
-				Request::get(format!("{BASE_URL}/api/metadata-all"))?,
-			])
-			.into_iter();
-			let (Some(shelf), Some(metadata)) = (responses.next(), responses.next()) else {
-				bail!("Cyrisia didn't answer");
-			};
-			*self.library.borrow_mut() = models::library(&shelf?, &metadata?)?;
+			let mut responses = Request::send_all(helpers::library_requests()?).into_iter();
+			*self.library.borrow_mut() = helpers::library(&mut responses)?;
 		}
 		Ok(())
 	}
@@ -76,7 +69,7 @@ impl Source for Cyrisia {
 					"status" => status = value,
 					_ => {}
 				},
-				// The site looks for both genres and tags in the two lists together
+				// The site looks for both lists in genres and tags together
 				FilterValue::MultiSelect {
 					included: with,
 					excluded: without,
@@ -90,7 +83,7 @@ impl Source for Cyrisia {
 		}
 		let show_mature = settings::show_mature();
 		let hide_mtl = settings::hide_mtl() && !included.iter().any(|label| label == "MTL");
-		let query = fold(&query.unwrap_or_default());
+		let query = normalize(&query.unwrap_or_default());
 
 		self.load_library()?;
 		let library = self.library.borrow();
@@ -112,7 +105,7 @@ impl Source for Cyrisia {
 				Some((rank, series))
 			})
 			.collect();
-		// The library is in order of popularity, which these stable sorts keep for ties
+		// Stable, so ties keep the library's order of popularity
 		match sort {
 			1 => matches.sort_by(|(_, a), (_, b)| b.rating.total_cmp(&a.rating)),
 			2 => matches.sort_by_key(|(_, series)| Reverse(series.week)),
@@ -171,7 +164,7 @@ impl Source for Cyrisia {
 	}
 
 	fn get_page_list(&self, manga: Manga, chapter: Chapter) -> Result<Vec<Page>> {
-		let reader = reader_url(&manga.key, &chapter.key);
+		let reader = chapter_url(&manga.key, &chapter.key);
 		if chapter.key.ends_with(".cbz") {
 			return helpers::comic_pages(&manga.key, &chapter.key, &reader);
 		}
@@ -179,7 +172,7 @@ impl Source for Cyrisia {
 			let illustrated = chapter.key.strip_suffix(ILLUSTRATIONS);
 			let (file, section) = Section::from_key(illustrated.unwrap_or(&chapter.key));
 			let url = book_url(&manga.key, file);
-			let referer = reader_url(&manga.key, file);
+			let referer = chapter_url(&manga.key, file);
 			let pages = if illustrated.is_some() {
 				epub::illustrations(&url, &referer, section.as_ref())?
 			} else {
@@ -198,7 +191,7 @@ impl Source for Cyrisia {
 		if text.is_empty() {
 			bail!("Cyrisia has no text for this chapter");
 		}
-		// The text reader opens only for a chapter that is a single text page
+		// The text reader needs a single text page
 		Ok(vec![Page {
 			content: PageContent::text(text),
 			..Default::default()
@@ -235,7 +228,7 @@ impl PageImageProcessor for Cyrisia {
 		response: ImageResponse,
 		context: Option<PageContext>,
 	) -> Result<ImageRef> {
-		// Only a light novel's pictures are asked for by range, and they arrive packed
+		// Light novel pictures are asked for by range and arrive packed
 		if context.is_some_and(|headers| headers.contains_key("Range")) {
 			let data = response.image.data();
 			if let Some(picture) = epub::unpack(&data, data.len()) {
@@ -275,7 +268,7 @@ impl DeepLinkHandler for Cyrisia {
 		Ok(
 			match (segments.next().as_deref(), segments.next(), segments.next()) {
 				(Some("series"), Some(key), _) => Some(DeepLinkResult::Manga { key }),
-				// The site's reader opens a whole volume, which is many chapters here
+				// The link opens a whole volume, which is many chapters here
 				(Some("read"), Some(key), Some(file)) if file.ends_with(".epub") => {
 					Some(DeepLinkResult::Manga { key })
 				}

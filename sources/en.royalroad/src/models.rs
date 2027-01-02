@@ -18,7 +18,7 @@ pub struct StoryChapter {
 impl StoryChapter {
 	pub fn into_chapter(self, story: &str) -> Chapter {
 		let key = self.id.to_string();
-		let (chapter_number, title) = helpers::chapter_name(self.title.trim());
+		let (chapter_number, title) = helpers::parse_chapter_name(self.title.trim());
 		Chapter {
 			url: Some(helpers::chapter_url(story, &key)),
 			key,

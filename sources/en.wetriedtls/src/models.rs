@@ -8,7 +8,7 @@ use aidoku::{
 };
 
 #[derive(Deserialize)]
-pub struct Paged<T> {
+pub struct Paginated<T> {
 	pub data: Vec<T>,
 	pub meta: Meta,
 }
@@ -62,47 +62,10 @@ pub struct Series {
 }
 
 impl Series {
-	// What a card shows
-	pub fn into_manga(self, label_novels: bool) -> Manga {
-		self.parts(label_novels).0
-	}
-
-	pub fn into_details(self, label_novels: bool) -> Manga {
-		let viewer = if self.series_type == "Comic" {
-			Viewer::Webtoon
-		} else {
-			Viewer::Unknown
-		};
-		let description = self
-			.description
-			.as_ref()
-			.and_then(|html| Html::parse(html).ok()?.select_first("body"))
-			.map(|body| markdown::parse(&body))
-			.filter(|text| !text.is_empty());
-		let authors = self
-			.authors
-			.as_ref()
-			.map(|authors| authors.iter().map(|author| author.name.clone()).collect());
-		let (manga, tags) = self.parts(label_novels);
-		Manga {
-			url: Some(helpers::series_url(&manga.key)),
-			description,
-			authors,
-			tags,
-			viewer,
-			..manga
-		}
-	}
-
-	fn parts(self, label_novels: bool) -> (Manga, Option<Vec<String>>) {
+	pub fn manga(&self, label_novels: bool) -> Manga {
 		let title = self.title.trim();
-		let tags = self.tags.map(|tags| {
-			let mut tags: Vec<String> = tags.into_iter().map(|tag| tag.name).collect();
-			tags.sort_unstable();
-			tags.dedup();
-			tags
-		});
-		let manga = Manga {
+		Manga {
+			key: self.series_slug.clone(),
 			title: if label_novels && self.series_type == "Novel" && !title.ends_with("(Novel)") {
 				format!("{title} (Novel)")
 			} else {
@@ -116,18 +79,43 @@ impl Series {
 				Some("Canceled" | "Dropped") => MangaStatus::Cancelled,
 				_ => MangaStatus::Unknown,
 			},
-			content_rating: tags
+			content_rating: self
+				.tags
 				.as_deref()
 				.map(helpers::content_rating)
 				.unwrap_or_default(),
-			key: self.series_slug,
 			..Default::default()
-		};
-		(manga, tags)
+		}
+	}
+
+	pub fn into_details(self, label_novels: bool) -> Manga {
+		let names = |items: Vec<Named>| items.into_iter().map(|item| item.name).collect();
+		let manga = self.manga(label_novels);
+		Manga {
+			url: Some(helpers::manga_url(&manga.key)),
+			description: self
+				.description
+				.and_then(|html| Html::parse(html).ok()?.select_first("body"))
+				.map(|body| markdown::parse(&body))
+				.filter(|text| !text.is_empty()),
+			authors: self.authors.map(names),
+			tags: self.tags.map(|tags| {
+				let mut tags: Vec<String> = names(tags);
+				tags.sort_unstable();
+				tags.dedup();
+				tags
+			}),
+			viewer: if self.series_type == "Comic" {
+				Viewer::Webtoon
+			} else {
+				Viewer::Unknown
+			},
+			..manga
+		}
 	}
 }
 
-// A number in the latest feed, and text everywhere else
+// A number in the latest feed and text elsewhere
 #[derive(Deserialize)]
 #[serde(untagged)]
 pub enum Index {

@@ -31,7 +31,7 @@ impl Source for RoyalRoad {
 	) -> Result<MangaPageResult> {
 		let qs = helpers::search_query(query.as_deref(), page, &filters);
 		let html = helpers::fetch(&format!("{BASE_URL}/fictions/search?{qs}"))?;
-		Ok(helpers::page_result(&html))
+		Ok(helpers::browse_page(&html))
 	}
 
 	fn get_manga_update(
@@ -40,7 +40,7 @@ impl Source for RoyalRoad {
 		needs_details: bool,
 		needs_chapters: bool,
 	) -> Result<Manga> {
-		let html = helpers::fetch(&helpers::story_url(&manga.key))?;
+		let html = helpers::fetch(&helpers::manga_url(&manga.key))?;
 		if needs_details {
 			manga = Manga {
 				chapters: manga.chapters,
@@ -65,14 +65,14 @@ impl Source for RoyalRoad {
 impl ListingProvider for RoyalRoad {
 	fn get_manga_list(&self, listing: Listing, page: i32) -> Result<MangaPageResult> {
 		let html = helpers::fetch(&format!("{BASE_URL}/fictions/{}?page={page}", listing.id))?;
-		Ok(helpers::page_result(&html))
+		Ok(helpers::browse_page(&html))
 	}
 }
 
 impl DeepLinkHandler for RoyalRoad {
 	fn handle_deep_link(&self, url: String) -> Result<Option<DeepLinkResult>> {
 		Ok(
-			helpers::story_key(&url).map(|manga_key| match helpers::chapter_key(&url) {
+			helpers::manga_key(&url).map(|manga_key| match helpers::chapter_key(&url) {
 				Some(key) => DeepLinkResult::Chapter { manga_key, key },
 				None => DeepLinkResult::Manga { key: manga_key },
 			}),

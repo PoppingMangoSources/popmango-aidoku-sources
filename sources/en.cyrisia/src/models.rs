@@ -1,23 +1,17 @@
-use crate::{
-	BASE_URL,
-	helpers::{
-		content_rating, cover_url, display_title, fold, is_blocked, merge_labels, series_url,
-		status, viewer,
-	},
+use crate::helpers::{
+	content_rating, cover_url, display_title, has_label, manga_url, merge_labels, normalize,
+	status, viewer,
 };
 use aidoku::{
-	Chapter, HashMap, Manga, MangaWithChapter, Result,
+	Chapter, Manga, MangaWithChapter, Result,
 	alloc::{String, Vec},
 	helpers::string::PlainText,
-	imports::{
-		net::{Request, Response},
-		std::{current_date, parse_date_with_options},
-	},
+	imports::std::parse_date_with_options,
 	prelude::*,
 };
-use serde::{Deserialize, de::DeserializeOwned};
+use serde::Deserialize;
 
-// Never listed, offered as a filter or opened, whatever the settings say
+// Never listed or opened, whatever the settings say
 pub const BLOCKED: [&str; 4] = ["loli", "lolicon", "shota", "shotacon"];
 
 #[derive(Clone, Copy, Deserialize, PartialEq)]
@@ -51,11 +45,12 @@ pub struct Metadata {
 }
 
 impl Metadata {
+	pub fn labels(&self) -> impl Iterator<Item = &String> + Clone {
+		self.genres.iter().chain(&self.tags)
+	}
+
 	pub fn has(&self, label: &str) -> bool {
-		self.genres
-			.iter()
-			.chain(&self.tags)
-			.any(|item| item.eq_ignore_ascii_case(label))
+		has_label(self.labels(), &[label])
 	}
 }
 
@@ -63,7 +58,7 @@ impl Metadata {
 pub struct Series {
 	pub name: String,
 	pub kind: Kind,
-	// Light novels list every volume here, everything else only the first chapter
+	// Every volume of a light novel, and the first chapter of anything else
 	pub epubs: Vec<String>,
 	pub count: u32,
 	pub updated: i64,
@@ -86,14 +81,14 @@ impl Series {
 		(show_mature || !self.mature) && !(hide_mtl && self.metadata.has("MTL"))
 	}
 
-	// Lower is closer. An exact title comes first and a genre or tag last, as the site ranks them.
+	// The site's own ranking, closest first
 	pub fn rank(&self, query: &str) -> Option<u8> {
 		self.metadata
 			.aliases
 			.split('\n')
 			.chain([self.name.as_str()])
 			.filter_map(|name| {
-				let name = fold(name);
+				let name = normalize(name);
 				if name == query {
 					Some(0)
 				} else if name.starts_with(query) {
@@ -105,10 +100,8 @@ impl Series {
 			.min()
 			.or_else(|| {
 				self.metadata
-					.genres
-					.iter()
-					.chain(&self.metadata.tags)
-					.any(|label| fold(label).contains(query))
+					.labels()
+					.any(|label| normalize(label).contains(query))
 					.then_some(3)
 			})
 	}
@@ -119,34 +112,10 @@ impl Series {
 			title: display_title(&self.name, self.kind, label_novels),
 			cover: self.epubs.first().map(|file| cover_url(&self.name, file)),
 			status: status(&self.metadata.status),
-			content_rating: content_rating(&self.metadata.genres, &self.metadata.tags),
+			content_rating: content_rating(self.metadata.labels()),
 			..Default::default()
 		}
 	}
-}
-
-// The app can keep an empty copy of a list and answer with it until it expires, so that list is
-// asked for again under an address it hasn't kept
-fn list<T: DeserializeOwned>(response: &Response, path: &str) -> Result<T> {
-	let mut data = response.get_data()?;
-	if data.is_empty() {
-		data = Request::get(format!("{BASE_URL}/api/{path}?fresh={}", current_date()))?.data()?;
-	}
-	if data.is_empty() {
-		bail!("Cyrisia sent an empty library. Try again in a moment.");
-	}
-	Ok(serde_json::from_slice(&data)?)
-}
-
-// The site sends its whole library in one list, in order of popularity, and its genres in another
-pub fn library(shelf: &Response, metadata: &Response) -> Result<Vec<Series>> {
-	let mut library: Vec<Series> = list(shelf, "bookshelf")?;
-	let mut metadata: HashMap<String, Metadata> = list(metadata, "metadata-all")?;
-	library.retain_mut(|series| {
-		series.metadata = metadata.remove(&series.name).unwrap_or_default();
-		!BLOCKED.iter().any(|label| series.metadata.has(label))
-	});
-	Ok(library)
 }
 
 #[derive(Default, Deserialize)]
@@ -167,7 +136,7 @@ pub struct Update {
 }
 
 impl Update {
-	// The feed counts what was added instead of naming it, and the site's row says the same
+	// The feed only counts what was added
 	pub fn with_manga(self, series: &Series, label_novels: bool) -> Option<MangaWithChapter> {
 		let unit = if series.kind == Kind::LightNovel {
 			"Volume"
@@ -175,7 +144,7 @@ impl Update {
 			"Chapter"
 		};
 		let plural = if self.added_volumes == 1 { "" } else { "s" };
-		// The fraction is left out when it is zero
+		// The fraction is left out at zero
 		let date = [
 			"yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX",
 			"yyyy-MM-dd'T'HH:mm:ssXXX",
@@ -206,7 +175,7 @@ pub struct Details {
 	#[serde(default)]
 	pub metadata: DetailsMetadata,
 	#[serde(default)]
-	pub volumes: Vec<Volume>,
+	pub volumes: Vec<VolumeItem>,
 }
 
 #[derive(Default, Deserialize)]
@@ -219,7 +188,7 @@ pub struct DetailsMetadata {
 }
 
 #[derive(Deserialize)]
-pub struct Volume {
+pub struct VolumeItem {
 	pub filename: String,
 }
 
@@ -231,10 +200,9 @@ impl Details {
 			metadata,
 			volumes,
 		} = self;
-		let content_rating = content_rating(&metadata.genres, &metadata.tags);
 		let viewer = viewer(kind, &metadata.genres);
-		let tags = merge_labels(metadata.genres, metadata.tags);
-		if is_blocked(&tags) {
+		let tags = merge_labels(metadata.genres.into_iter().chain(metadata.tags));
+		if has_label(tags.iter(), &BLOCKED) {
 			bail!("This series isn't available");
 		}
 		Ok(Manga {
@@ -247,14 +215,14 @@ impl Details {
 				.synopsis
 				.filter(|synopsis| !synopsis.is_empty())
 				.map(|synopsis| synopsis.escape_markdown()),
-			url: Some(series_url(&name)),
+			url: Some(manga_url(&name)),
+			content_rating: content_rating(tags.iter()),
 			tags: Some(tags),
 			status: metadata
 				.publication_status
 				.as_deref()
 				.map(status)
 				.unwrap_or_default(),
-			content_rating,
 			viewer,
 			key: name,
 			..Default::default()
@@ -262,7 +230,7 @@ impl Details {
 	}
 }
 
-// Each row is a file name, its label and its date
+// File name, label and date
 #[derive(Deserialize)]
 pub struct ChapterRows {
 	pub rows: Vec<(String, String, String)>,

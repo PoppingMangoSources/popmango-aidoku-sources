@@ -1,6 +1,6 @@
 use crate::{
 	BASE_URL, Bunkobon, PAGE_SIZE,
-	helpers::{Section, catalog_query, display_title, label, release_day, volume_title},
+	helpers::{Section, catalog_query, display_title, release_day, title_case, volume_title},
 	markdown::{self, Styles},
 	models::{CatalogResponse, Series},
 };
@@ -256,7 +256,7 @@ fn review_filters_match_details() {
 		assert_eq!(options.len(), ids.len());
 		for (option, id) in options.iter().zip(ids) {
 			assert_eq!(
-				label(id.as_str().expect("id")),
+				title_case(id.as_str().expect("id")),
 				option.as_str().expect("option")
 			);
 		}

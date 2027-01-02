@@ -11,7 +11,7 @@ use aidoku::{
 	prelude::*,
 };
 
-// Each row is one of the site's lists, under the heading its home page gives it
+// The site's lists, under its home page's headings
 pub const ROWS: [(&str, &str); 5] = [
 	("weekly-popular", "Popular This Week"),
 	("rising-stars", "Rising Stars"),
@@ -33,7 +33,7 @@ fn featured(card: &Element) -> Option<Manga> {
 
 fn latest(card: &Element) -> Option<MangaWithChapter> {
 	let link = card.select_first(".list-item a")?;
-	let (number, title) = helpers::chapter_name(&link.select_first("span")?.text()?);
+	let (number, title) = helpers::parse_chapter_name(&link.select_first("span")?.text()?);
 	Some(MangaWithChapter {
 		manga: helpers::card(card)?,
 		chapter: Chapter {
@@ -58,6 +58,7 @@ fn latest(card: &Element) -> Option<MangaWithChapter> {
 
 pub fn row(id: &str, title: &str, html: &Document) -> Option<HomeComponent> {
 	let cards = || html.select(helpers::CARD).into_iter().flatten();
+	cards().next()?;
 	let links = || -> Vec<Link> {
 		cards()
 			.filter_map(|card| helpers::card(&card))
@@ -69,7 +70,6 @@ pub fn row(id: &str, title: &str, html: &Document) -> Option<HomeComponent> {
 		name: title.into(),
 		..Default::default()
 	});
-	cards().next()?;
 	Some(HomeComponent {
 		title: Some(title.into()),
 		subtitle: None,

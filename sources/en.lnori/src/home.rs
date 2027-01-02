@@ -23,7 +23,7 @@ fn slide(element: &Element) -> Option<Manga> {
 	})
 }
 
-// The seasonal row is renamed every season, so rows keep the site's own headings
+// Rows keep the site's headings, since one is renamed every season
 fn row(section: &Element) -> Option<HomeComponent> {
 	let title = title_case(&section.select_first("h2")?.text()?);
 	let entries: Vec<Link> = section

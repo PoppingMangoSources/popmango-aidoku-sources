@@ -3,7 +3,7 @@ use aidoku::{
 	imports::defaults::defaults_get,
 };
 
-// The site's categories: "en" is official English, "ut" unofficial English and "jp" Japanese
+// Official English, unofficial English ("ut") and Japanese
 pub fn categories() -> Vec<String> {
 	let languages =
 		defaults_get::<Vec<String>>("languages").unwrap_or_else(|| vec!["en".into(), "ja".into()]);
