@@ -10,7 +10,7 @@ sources:
   - ext: https://github.com/Aidoku-Community/sources/pull/824
   - ext: https://luacomic.org
   - ext: https://omegascans.org
-verified_at: 0fd59d0
+verified_at: f87bded
 ---
 
 The JSON API behind HeanCMS sites (`api.<site>`). The template replaces a closed upstream submission with
