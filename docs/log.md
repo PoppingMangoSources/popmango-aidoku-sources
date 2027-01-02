@@ -559,3 +559,8 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - Merged upstream as #1035, #1033 and #1044; last copies on `merged-sources` from main `aff923a`.
   [[archives]], [[dante]], [[philiascans]] and [[mangatown]] updated.
+
+## [2027-01-02] update | subsystems/cyrisia
+
+- [[cyrisia]]: illustrations follow the chapter they belong to. [[dante]] and [[readme-and-site]] checked
+  after the archive. Verified at `ff514ff`.

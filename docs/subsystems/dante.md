@@ -11,7 +11,7 @@ sources:
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/blob/aff923a/sources/en.opheliascans/src/lib.rs
   - ext: https://mythtoons.org
   - ext: https://opheliascans.com
-verified_at: aff923a
+verified_at: ff514ff
 ---
 
 Merged upstream as #1035. Both sources moved off `main`; their last copies and the template's tests are on

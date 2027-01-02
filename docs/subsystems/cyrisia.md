@@ -14,7 +14,7 @@ sources:
   - code: sources/en.cyrisia/src/settings.rs
   - code: sources/en.cyrisia/src/test.rs
   - ext: https://cyrisia.com
-verified_at: 2de9084
+verified_at: ff514ff
 ---
 
 Comics, web novels and light novels (about 75,000 series) behind a JSON API, with no bot protection.
@@ -92,10 +92,22 @@ Publishers make headings and drop caps bold with inline styles or stylesheet cla
 tags, so `markdown.rs` reads both.
 
 Illustrations inside the text are left out. The app can't show them there: they have no address of their
-own, and its text reader doesn't draw `data:` images. They are gathered in an "Illustrations" chapter at
-the end of each volume instead (`showIllustrations`, on by default, under Experimental). Pictures under
-20 KB are logos and scene breaks and are skipped there. Sections that are only pictures, such as color
-inserts, open as image pages, and stay listed with the switch off because a list can't tell them apart.
+own, and its text reader doesn't draw `data:` images. Each chapter
+with pictures is followed by one that shows them, "TITLE - Illustrations" (`showIllustrations`, on by
+default, under Experimental). Pictures on skipped pages, such as an unlisted color insert or title page,
+join the next chapter's, without the cover. Pictures under 20 KB are logos and scene breaks and are left
+out, and so is J-Novel Club's larger logo. Sections that are only pictures, such as color inserts, open as
+image pages and get no second chapter.
+
+To place them the chapter list downloads each volume's text (about 200 KB) with its contents, in the same
+requests. For Mushoku Tensei's 29 volumes that took as long as without it. With the switch off, or with
+Whole Volumes on, the text isn't downloaded.
+
+> ⚠️ A page can hold its picture as `<image xlink:href>` in an SVG, which the test runner's parser can't
+> read. `Book::pictures` looks through the tags as text instead, which also spares parsing a whole series.
+
+> ⚠️ Some Yen Press books draw the chapter's title as a picture of 30 to 140 KB, the size of a real
+> illustration in others, so a chapter there can have an Illustrations chapter with only that.
 
 Picture pages download only when shown: each asks for its own stretch of the book by `Range`, and
 `PageImageProcessor` unpacks it.
@@ -104,7 +116,8 @@ Picture pages download only when shown: each asks for its own stretch of the boo
 > page adds `?picture=START`, which the site ignores, so they don't all show the first one.
 
 Whole Volumes (off by default, beside that switch) lists a light novel's volumes as one chapter each, with
-the Illustrations chapter still after it. Its note warns about the Scroll reader.
+one Illustrations chapter for all its pictures after it (`FILE.epub#illustrations`, which was every
+volume's key before version 5 and still opens). Its note warns about the Scroll reader.
 
 ## Sign-in
 
