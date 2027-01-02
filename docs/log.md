@@ -518,3 +518,10 @@ parallel without `Interpreter` actor contention; synced [[swarm]].
 
 - New pages for the three reworked sources and the new template. [[mangahome]], [[mangafruit]],
   [[reimanga]], [[mvlempyr]]
+
+## [2027-01-02] update | Review of Mangago, MangaTown and MangaHere
+
+- Six new rows in the review standards, and a note for Lagoon's next update.
+  [[mangago]], [[mangatown]], [[mangahere]], [[mangahome]], [[mangathemesia-consumers]]
+- MangaBerri's Most Read row is back, and the wrong reason for dropping it is corrected. [[mangafruit]]
+- MVLEMPYR's search rules from the site's search page. [[mvlempyr]]

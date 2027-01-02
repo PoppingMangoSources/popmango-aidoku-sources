@@ -91,7 +91,9 @@ Running them:
 - `Element::next()` found no `dd` after a `dt` in the runner once whitespace sat between them,
   while a fixture without the whitespace passed (verified on `en.vymanga`'s live series page).
   Pair label and value lists by position (`select("dt").zip(select("dd"))`), which reads the
-  same in the runner and the app, and keep the site's whitespace in fixtures.
+  same in the runner and the app, and keep the site's whitespace in fixtures. Where `next()` is the
+  clearer code, as kkantan asked for on #1043, leave the whitespace out of that one fixture and say why:
+  the app's `next()` is `nextElementSibling` and skips it.
 - `ElementHelpers::text_with_newlines()` re-parses the element as a fragment and reads its
   `body`, which the runner's fragment lacks, so it returns `None` there for every input (verified
   on the madara template, whose descriptions use it). The app's fragment has a `body`, so check

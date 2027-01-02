@@ -11,7 +11,7 @@ sources:
   - code: sources/en.mangahome/res/source.json
   - code: sources/en.mangahome/res/filters.json
   - ext: https://www.mangahome.com
-verified_at: 0e3a3dc
+verified_at: 4e3c965
 ---
 
 MangaHome is server-rendered HTML from the same engine as [[mangahere]] and [[mangatown]], on one
@@ -31,7 +31,8 @@ Each of those pages costs one small request, made when the page is shown.
 
 > ⚠️ `/search` ignores the sort, and the directory sorts but takes one filter, so `search_url` picks
 > between them and a note filter says so. `rating` and `released` are ignored without their
-> `_method`, and `released_method=gt` is ignored even with a year of 2100, so "after" is not offered.
+> `_method`, and `released_method=gt` is ignored even with a year of 2100, so the
+> Released select offers only On and Before, beside one year box.
 
 Directory pages are `/{path}/{page}.html?{field}.{az|za}`. `views_w` is the week's views; the sort
 bar lacks it, but the source's two "This Week" listings use it.

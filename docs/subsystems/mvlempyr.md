@@ -11,7 +11,7 @@ sources:
   - code: sources/en.mvlempyr/src/search.rs
   - code: sources/en.mvlempyr/src/test.rs
   - ext: https://www.mvlempyr.io
-verified_at: 0e3a3dc
+verified_at: 4e3c965
 ---
 
 Novels from a WordPress API on another host (`API_URL`), with the site itself read only for home.
@@ -23,7 +23,14 @@ Novels from a WordPress API on another host (`API_URL`), with the site itself re
 > 6.5 MB compressed, paid only once something is searched, filtered or opened from a listing that
 > needs it. An empty search uses the server's own pages instead.
 
-The sorts are the site's. Ties stay newest first, so `sort_novels` needs a stable sort.
+The sorts are the site's. Ties stay newest first, so `sort_novels` needs a stable sort. Average Rating
+is the average times `log10(reviews + 1)`, as the site's search page works it out. Author and Exclude
+Author take several names, separated by commas.
+
+> ⚠️ The API ignores `search` and `_fields`, so the catalogue can't be asked for in a lighter form.
+
+> ⚠️ Novels added on the same day come in a different order than on the site's "New On Site". Matching it
+> needs the whole catalogue just to browse, so it was left.
 
 ## Chapters
 

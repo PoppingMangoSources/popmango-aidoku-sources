@@ -790,8 +790,19 @@ Another assistant had edited both after they were first published; the owner's s
 | Hot This Week sent `views` in the listing and `trending` in the sort menu (#1033) | One name, one value. When the site takes two values for the same list, read its script to see which its own menu sends, and use that one everywhere. | R |
 | Latest Updates showed only comics on home, and comics with novels once opened ("is it possible to adjust that?", #1035) | A listing opened from a home row holds the same kind of series as the row. Test each listing against what its row shows. | R |
 | `sort_unstable_by_key(\|entry\| Reverse(entry.created()))`, which parses a date at every comparison ("some sort of caching might be good for this so it only parses the created date once per entry", #1035) | Use `sort_by_cached_key` when the key parses a date or builds a value, as merged `en.flamecomics` does. A plain field needs no cache. `check-sources.py` notes it. | N |
-| A list requested anew for each page, at an address that changes every five minutes ("I wonder if it's possible for the results to shift as we move on to page 4", #1042) | When the source cuts the pages out of one list itself, later pages use the list the first page opened with. Keep what names it in a `RefCell`, as merged `multi.lanraragi` keeps its offset. | R |
+| A list requested anew for each page, at an address that changes every five minutes ("I wonder if it's possible for the results to shift as we move on to page 4", #1042) | When the source cuts the pages out of one list itself, later pages use the list the first page opened with. Keep what names it in a `RefCell`, as merged `multi.lanraragi` keeps its offset. Keep one for each query and its filters: the source's own search and the global search share the source, so a single value lets one search move the other ("I think technically this isn't sufficient"). | R |
 | Viewers set from the site's types, though its "Manga" and "Comic" titles are long strips too ("we should probably just enforce the webtoon reading mode", #1042) | Open a chapter of each type before mapping types to viewers. When every type is a long strip, set `Viewer::Webtoon` for all. | R |
+
+### From #1043, #1044 and #1045 (`en.mangago`, `en.mangatown`, `en.mangahere`, January 2)
+
+| What was flagged | The rule | |
+|---|---|---|
+| `layout(pages: Vec<Option<Document>>)`, fed by a `.collect()` and turned back into an iterator ("instead of forcing it to be unnecessarily collected into a vector twice", #1043) | Take `impl Iterator<Item = ..>` when the function only walks the values once, and call `next()` on the mapped responses directly. | R |
+| `href.strip_prefix(BASE_URL)?` on a link read with `attr("href")` ("ensure the `href` here is always absolute, since it exits if the base url isn't stripped", #1043) | Accept a relative link too: `abs:href`, or `strip_prefix(BASE_URL).unwrap_or(&href)`. Use the second when a link can hold a raw space, which the app's `abs:` refuses before iOS 17. | R |
+| A heading found by its position, then a second select indexed by it ("there could be some `div:has(> h2)` that doesn't have a `div` sibling", #1043) | Find the element and take its `next()`. | R |
+| Released In and Released Before, two boxes writing one parameter ("do the same thing as the site with a select for on, before, or after, and then an input for a year", #1044, #1045) | One filter for each parameter. Build a comparison as the site does, a select beside one input, and leave out a choice the site ignores. | R |
+| `if let Some(pages) = image_list(&html) { return Ok(pages); }` ("could this list of pages end up empty? I would maybe continue on to the fallback if it is", #1045) | A reader with a fallback treats an empty list as missing. | R |
+| Chapter links from the site's other reader opened nothing ("switching to the scroll reader on the mobile site uses the `/roll_manga/` path", #1045) | Switch the site's reader modes on a phone and a desktop, and take every address they use in the deep link. | R |
 
 ### From the owner's app check (`en.mangahere`, January 1)
 

@@ -2,12 +2,12 @@
 title: Mangago (en.mangago)
 type: subsystem
 created: 2027-01-01
-updated: 2027-01-01
+updated: 2027-01-02
 sources:
   - ext: https://github.com/Aidoku-Community/sources/tree/main/sources/en.mangago
   - ext: https://github.com/PoppingMangoSources/popmango-aidoku-sources/tree/feat/en.mangago/sources/en.mangago
   - ext: https://www.mangago.me
-verified_at: 5260cf0
+verified_at: 4e3c965
 ---
 
 Mangago (`mangago.me`) is upstream's own source, never kept on `main`. The home page and listings
@@ -39,7 +39,7 @@ the phone page and an iPad usually gets the desktop one. Both are read with shar
 
 Five requests at once: new manga, `/topmanga/`, the home page, Popularity and latest updates. The
 order is the owner's: New Manga, Week's Top, Featured Manga, Popular Manga, Latest Update, then
-each genre's list. New Manga's authors, summary, genres and status are all in its list row, the
+each genre's list. Week's Top is on `/topmanga/`, not the site's home page. New Manga's authors, summary, genres and status are all in its list row, the
 status only as an icon (`manga_opened` or `manga_closed`) in the title's style.
 
 Chapter keys are the site's own links. Nearly all end in `/pg-1/`, so an opened link is given that
@@ -47,6 +47,10 @@ ending, whatever page it was copied from.
 
 > ⚠️ A few chapters (`/nbt/<hash>/Ch0/`, `/bt/<id>/Ch0/`) end in `Ch0` instead, and that ending has to
 > be kept. The first version of this page said every link ends in `/pg-1/`, which was wrong.
+
+> ⚠️ Read the genre links with `attr("href")`, not `abs:href`. The phone page's hold a raw space, and the
+> app builds `abs:` links with `URL(string:)`, which refuses one before iOS 17, so School Life and its
+> like would lose their rows there. `layout` takes the links with or without the site's address.
 
 ## Official chapters
 

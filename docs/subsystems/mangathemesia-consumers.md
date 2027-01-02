@@ -2,7 +2,7 @@
 title: MangaThemesia consumers
 type: subsystem
 created: 2026-11-07
-updated: 2026-12-31
+updated: 2027-01-02
 sources:
   - code: templates/mangathemesia/src/imp.rs
   - code: templates/mangathemesia/src/helpers.rs
@@ -120,6 +120,11 @@ and `/series` path. Hades Scans, in maintenance on 2026-11-08, has no crate yet.
 > which changes every five minutes, or new chapters show late. Later pages reuse the first page's `t`,
 > or an update in between would shift the results. The file has no author or year, and
 > the site no longer offers them or Z-A, so those left `filters.json`.
+
+> ⚠️ **For Lagoon's next update.** One `list_time` serves every search, so it isn't enough (kkantan on
+> #1042, who said it isn't pressing): scroll a few pages of the source's own search, run another search
+> from the global search tab, go back, and the first one continues on the other's list. Keep a time for
+> each query and its filters, set on page 1 and looked up on later pages.
 
 > ⚠️ Eva's images go through WordPress.com's proxy (`i1.wp.com/evascans.net/…`), which answers 404
 > to Python's and curl's default clients but 200 to a browser user agent, as the app sends. Fetch

@@ -2,7 +2,7 @@
 title: MangaTown (en.mangatown)
 type: subsystem
 created: 2027-01-01
-updated: 2027-01-01
+updated: 2027-01-02
 sources:
   - code: sources/en.mangatown/src/lib.rs
   - code: sources/en.mangatown/src/helpers.rs
@@ -11,7 +11,7 @@ sources:
   - code: sources/en.mangatown/res/source.json
   - code: sources/en.mangatown/res/filters.json
   - ext: https://www.mangatown.com
-verified_at: 1f37911
+verified_at: 4e3c965
 ---
 
 MangaTown is server-rendered HTML with no JSON API. Its sister site is covered in [[mangahere]]:
@@ -41,8 +41,8 @@ it: the mobile home page, `/latest/` and `/hot/?wviews.za`.
 > (`slice_of_life`). The filter keeps names, and `slug` turns one into the other; no genre in the
 > list breaks that rule.
 
-> ⚠️ "Released after" (`gt`) returns the same results as no filter, so only "in" and "before" are
-> offered. The search also ignores the series type.
+> ⚠️ "Released after" (`gt`) returns the same results as no filter, so the Released select
+> offers only On and Before, beside one year box (kkantan on #1044). The search also ignores the series type.
 
 ## Reader
 
