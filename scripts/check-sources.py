@@ -267,6 +267,9 @@ def check_settings_json(path: Path, rating: object) -> None:
     has_login = any(item.get("type") == "login" for item in items)
     for item in items:
         check_commercial_control(path, item)
+        # SettingView.swift gives a switch's subtitle two lines, about 70 characters on a phone.
+        if len(str(item.get("subtitle", ""))) > 70:
+            note(path, f"the app cuts off the subtitle of {item.get('title')!r}; explain it in the group's footer")
         # kkantan on #916: "a little long winded and confusing".
         footer = str(item.get("footer", ""))
         if len(re.findall(r"[.!?](?:\s|$)", footer)) > max(1, len(item.get("items", []))):

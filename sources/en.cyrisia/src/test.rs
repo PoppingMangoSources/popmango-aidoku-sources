@@ -647,9 +647,11 @@ fn live_home() {
 			_ => panic!("unexpected row"),
 		};
 		println!("{:?} {}", component.title, covers.len());
-		let cover = covers[0].as_deref().expect("cover");
-		let response = Request::get(cover).expect("url").send().expect("cover");
-		assert_eq!(response.status_code(), 200, "{cover}");
+		// The site has no cover yet for some of its newest series
+		assert!(covers.iter().flatten().take(5).any(|cover| {
+			let response = Request::get(cover).expect("url").send().expect("cover");
+			response.status_code() == 200
+		}));
 	}
 }
 
@@ -1036,6 +1038,29 @@ fn live_illustration_places() {
 			assert!(count.is_ok_and(|count| count > 0));
 		}
 	}
+}
+
+// A publisher's sign-up and welcome pages are no part of a book, and the art after them still is
+#[aidoku_test]
+fn live_publisher_pages() {
+	let chapters = update(REZERO, false, true)
+		.expect("chapters")
+		.chapters
+		.expect("chapters");
+	let titles: Vec<&str> = chapters
+		.iter()
+		.rev()
+		.filter_map(|chapter| chapter.title.as_deref())
+		.collect();
+	println!("{}: {:#?}", titles.len(), &titles[..12]);
+	for name in ["Welcome", "Newsletter", "Copyright"] {
+		assert!(titles.iter().all(|title| !title.contains(name)), "{name}");
+	}
+	let insert = chapters
+		.iter()
+		.rfind(|chapter| chapter.title.as_deref() == Some("Volume 1 - Insert"))
+		.expect("insert");
+	assert!(pages(REZERO, &insert.key).expect("pages").len() > 3);
 }
 
 #[aidoku_test]

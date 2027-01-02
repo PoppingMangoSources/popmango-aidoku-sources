@@ -393,6 +393,14 @@ class CardRuleTests(unittest.TestCase):
             checks.check_filter_handling(self.source)
             self.assertEqual(any("ascending arrow" in item for item in checks.notes), noted, body)
 
+    def test_cut_off_subtitles_are_noted(self):
+        path = self.source / "res/settings.json"
+        for length, noted in [(71, True), (70, False)]:
+            checks.notes.clear()
+            path.write_text('[\n\t{"type": "group", "title": "Content", "items": [{"type": "switch", "key": "hide", "title": "Hide", "subtitle": "' + "a" * length + '"}]}\n]\n')
+            checks.check_settings_json(path, 0)
+            self.assertEqual(any("cuts off" in item for item in checks.notes), noted, length)
+
     def test_long_settings_footers_are_noted(self):
         path = self.source / "res/settings.json"
         for footer, noted in [("Hides titles. The site does this too. Search ignores it.", True), ("Hides titles.", False)]:

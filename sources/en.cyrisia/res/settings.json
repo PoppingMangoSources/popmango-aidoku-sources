@@ -53,13 +53,12 @@
 	{
 		"type": "group",
 		"title": "Experimental",
-		"footer": "Refresh a series after changing these. A whole volume can be too long for the Scroll reader and may close the app, so read it in the Paged one.",
+		"footer": "Show Illustrations adds a chapter of pictures after each light novel chapter that has some; refresh a series after changing either setting. Whole volumes can be too long for the Scroll reader and may close the app, so read them in the Paged one.",
 		"items": [
 			{
 				"type": "switch",
 				"key": "showIllustrations",
 				"title": "Show Illustrations",
-				"subtitle": "After each light novel chapter with pictures, add a chapter that shows them.",
 				"default": true
 			},
 			{

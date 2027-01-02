@@ -22,15 +22,22 @@ const GAP: usize = 65_536;
 // The app draws a whole chapter at once and runs out of memory at a volume's length
 const CHAPTER_SIZE: usize = 120_000;
 // Listed in a book's contents without being part of its story, unless the file holds more
-const FRONT_MATTER: [&str; 8] = [
+const FRONT_MATTER: [&str; 15] = [
+	"about j-novel club",
+	"advertisement",
+	"advertisements",
 	"contents",
 	"copyright",
 	"copyright page",
 	"copyrights and credits",
 	"cover",
+	"ize newsletter",
+	"newsletter",
 	"table of contents",
 	"table of contents page",
 	"title page",
+	"welcome",
+	"yen newsletter",
 ];
 const FRONT_MATTER_SIZE: usize = 20_000;
 // Smaller pictures are logos and scene breaks
@@ -59,6 +66,8 @@ impl Entry {
 			&& self.is(&[".jpg", ".jpeg", ".png", ".gif", ".webp"])
 			// The logo on a publisher's sign-up page
 			&& !base_name(&self.name).starts_with("jnovel")
+			// The small copy of the cover on a publisher's welcome page
+			&& !self.name.ends_with("_c.jpg")
 	}
 }
 
