@@ -157,3 +157,12 @@ PR 1032 (Spring Toons, `0afb085`) and PR 1028 (MangaHub, `0d3c709`) merged into 
 
 - `en.springtoons`
 - `en.mangahub`
+
+## Myth Toons, Ophelia Scans, Philia Scans and MangaTown
+
+PR 1035 (the Dante template with Myth Toons and Ophelia Scans, `5cd998e`), PR 1033 (Philia Scans, `776afbe`) and PR 1044 (MangaTown, `f1efc4a`) merged into canonical upstream on 2027-01-01. The complete fork snapshot is main `aff923a94eacccf72d673cb49b61da096d488778`, including every source's tests and the template's. Main keeps upstream's copy of the Dante template for future consumers. This MangaTown copy is newer than upstream's: it has one Released choice beside a Year of Release box, where upstream has two year boxes.
+
+- `en.mythtoons`
+- `en.opheliascans`
+- `en.philiascans`
+- `en.mangatown`
